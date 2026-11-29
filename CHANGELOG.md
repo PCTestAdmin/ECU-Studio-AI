@@ -21,6 +21,11 @@
   jetzt mit richtiger Alternative; 99 Abbilder (MSD80, MSV90, ME9-N40) ohne Familienkennung bleiben „unbekannt“ – es
   wird nichts aus Größe oder Aufbau geraten.
 - **Prüfungen:** TCU-Einträge brauchen eine Getriebebaureihe, unbekannte Felder werden abgelehnt.
+- **KI-Entwicklung (nur Werkzeuge und Messungen, kein Modell ersetzt, Scan-Ergebnisse unverändert):** offener
+  Trainingskorpus aus rusEFI und FOME (GPL-3.0) mit Zählung unabhängiger Basistabellen (40 Kennfelder, 34 Kennlinien,
+  35 Achsen aus 1.811 Fundstellen), versionierter Datenkatalog mit Prüfung, synthetischer Abbild-Generator mit 13
+  Arten falscher Lesarten, Labor für BinaryNet/MapNet/Fusion mit Familien-Kreuzvalidierung und Messung am echten
+  Scanner. Ergebnisse und Grenzen: [docs/KI_HYBRID_1.22.md](docs/KI_HYBRID_1.22.md).
 
 ## Unveröffentlicht (für 1.21.0)
 

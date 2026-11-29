@@ -260,3 +260,36 @@ def test_context_advisor_hook_is_used_only_when_present(monkeypatch):
     seen.clear()
     cand = MapDefinition(name='c', offset=16, rows=10, cols=10, dtype='u16', endian='big', source='test')
     assert 'Preset-Rangwert 0.250' in precision.rank_candidates(image, [cand])[0].notes and not seen
+
+
+class _Stub:
+    def __init__(self, mode):
+        self.mode = mode
+
+    def predict_proba(self, x):
+        n = len(x)
+        s = np.full(n, .9) if self.mode == 'flat' else np.linspace(.2, .95, n)
+        return np.column_stack([1 - s, s])
+
+
+def _found(layout, offset=64):
+    from ecu_studio.core.model import MapDefinition
+    return MapDefinition(name='c', offset=offset, rows=6, cols=8, dtype='u16', endian='big', record_layout=layout)
+
+
+def test_reading_search_keeps_evidenced_candidates_and_needs_a_margin():
+    from ecu_studio.tools.reading_search import Searcher
+    rng = np.random.default_rng(4)
+    buf = bytes(rng.integers(0, 256, 2048, dtype=np.uint8))
+    header = _found('candidate:nx,ny,x,y,z')
+    assert Searcher(_Stub('rise'), None).refine(buf, [header])[0] is header         # own evidence: never searched
+    plain = _found('')
+    assert Searcher(_Stub('flat'), None).refine(buf, [plain])[0] is plain           # no margin: unchanged
+    s = Searcher(_Stub('rise'), None)
+    new = s.refine(buf, [_found('')])[0]
+    assert (new.offset, new.rows, new.cols) != (64, 6, 8) and not new.verified and 'MapNet-Suche' in new.notes
+    blocked = Searcher(_Stub('rise'), None)
+    out = blocked.refine(buf, [_found(''), _found('candidate:code-reference', offset=64 + 96)])
+    assert blocked.stats['blocked_by_overlap'] + blocked.stats['replaced'] == 1
+    assert all(lo_hi[0].offset + lo_hi[0].length <= lo_hi[1].offset or lo_hi[1].offset + lo_hi[1].length <= lo_hi[0].offset
+               for lo_hi in [out])
