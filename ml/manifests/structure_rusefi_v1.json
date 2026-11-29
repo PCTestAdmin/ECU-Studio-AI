@@ -1,0 +1,26 @@
+{
+  "format": "ecu-studio-ml-manifest/1",
+  "title": "Strukturranking – offene rusEFI-Kalibriertabellen",
+  "frozen": "2026-11-29",
+  "note": "Rollen vor der ersten Auswertung festgelegt; gleiche Testgruppen wie calibration_ranker_v113 (Vergleichbarkeit). Keine OEM- oder Nutzer-Firmware.",
+  "sources": [
+    {
+      "id": "rusefi-cf2988a6",
+      "kind": "open-calibration-corpus",
+      "path": "../../src/ecu_studio/recognition/data/training/calibration_corpus.json",
+      "sha256": "c1042bfc2d7a1c45ef93cce23ae40b2a3308d970bd7e20e82d7c876ebaf72568",
+      "license": "GPL-3.0 (rusEFI, Lizenz in training/RUSEFI_LICENSE.txt)",
+      "provenance": "https://github.com/rusefi/rusefi @ cf2988a62a9799ce38b3171a32b93a3b4a6eedd6, Quellen unverändert in training/sources",
+      "training_allowed": true
+    }
+  ],
+  "groups": {
+    "26october": "train",
+    "january_tune": "train",
+    "test-CurrentTune": "train",
+    "simulator_tune": "train",
+    "mazda": "validation",
+    "honda": "test",
+    "hyundai": "test"
+  }
+}
