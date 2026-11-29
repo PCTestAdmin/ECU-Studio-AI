@@ -155,7 +155,9 @@ def rank_candidates(image:BinaryImage, candidates:list[MapDefinition], *,
                 strength*=.88+.12*synthetic_hint['score']
             preset_score=None
             if preset_advisor is not None:
-                preset_score=preset_advisor.assess(a)['score']
+                # A context-aware advisor (1.22 lab, not shipped) may read the bytes around the candidate.
+                judge=getattr(preset_advisor,'assess_candidate',None)
+                preset_score=(judge(image,m,a) if judge else preset_advisor.assess(a))['score']
                 # Open ECU presets improve ordering only; no domain-validated
                 # OEM rejection gate, semantic confidence, or address changes.
                 strength*=.8+.2*preset_score
