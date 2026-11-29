@@ -6,13 +6,20 @@ This guide is for people who want to measure how well ECU Studio detects tables 
 
 ## What you need
 
-- A test build of ECU Studio that contains the tester report (not yet included in 1.21.0-rc1; you get the test build from the developers).
+- ECU Studio AI **1.21.0-rc2** or newer ([download](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)). This is an **experimental pre-release** for testing, not for production use.
 - An original read of your ECU (`.bin`) that you may lawfully use.
 - The definition that belongs to **exactly this** file: A2L, XDF or CSV. If the definition belongs to a different software version, the result is meaningless.
 
 Use only files you are allowed to use. Do not pass on firmware or definitions. The report contains neither.
 
-## Easiest: inside the program (test builds after quality phase 6)
+## Installing the pre-release
+
+- **Installer** `ECU-Studio-AI-1.21.0-rc2-setup.exe` (no administrator rights needed) replaces an older installed version; projects and settings are kept.
+- **Portable ZIP** `ECU-Studio-AI-1.21.0-rc2-windows-x64.zip`: extract into its own folder and start `ECU-Studio-AI.exe`.
+- **Already on 1.21.0-rc1?** With **Settings → Test channel: offer pre-releases (release candidates) …** the program offers rc2 as an update. The stable update channel never offers pre-releases.
+- **Check authenticity:** the SHA-256 of the file (`Get-FileHash <file>` in PowerShell) must match the release's `.sha256` file. The files are **not signed**; Windows SmartScreen may warn on first start ("More info" → "Run anyway").
+
+## Easiest: inside the program (from 1.21.0-rc2)
 
 The menu **Tools → Check map detection (local test) …** opens an assistant with seven steps:
 
@@ -57,6 +64,8 @@ Press Ctrl+C at any time to cancel. Nothing is saved then.
 
 ## Passing on the report
 
+If you want to share the report: open a [detection report issue](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=detection_report.yml) and paste the content of the `.json` file (do not attach firmware or definitions). Questions and experiences without a report belong in the [Discussions](https://github.com/PCTestAdmin/ECU-Studio-AI/discussions).
+
 Whether, how and to whom you pass on the report is your decision. ECU Studio transmits nothing automatically. The tool contains no network code. Before passing it on, open the `.json` file in a text editor and check that it shows exactly what the preview showed.
 
 ## What the report means and what it does not
@@ -70,6 +79,14 @@ Whether, how and to whom you pass on the report is your decision. ECU Studio tra
 - **"Linie: ..."**: the ECU line contains a number, path or special character. Enter only manufacturer and line.
 - **"Die Messung ist fehlgeschlagen (...)"** ("the measurement failed"): often the definition does not belong to the file. Only the error type is shown, because full error messages can contain file paths. The option `--details` shows the full message, on your screen only. Do not pass that on.
 - **"Die Zieldatei existiert bereits"** ("the target file already exists"): choose another file name.
+
+## Bugs, crashes, installation or update problems
+
+- Program bugs and crashes: [report a bug](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=bug_report.yml).
+- Problems with installation, update or uninstall: [report an installation/update problem](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=install_update.yml).
+- Security problems (e.g. a write check that lets something through): please report **privately** via [report a vulnerability](https://github.com/PCTestAdmin/ECU-Studio-AI/security/advisories/new).
+
+Never attach original firmware, A2L, DAMOS or XDF files. ECU line, program version and the steps to reproduce are usually enough.
 
 ## For experienced users (without the assistant)
 

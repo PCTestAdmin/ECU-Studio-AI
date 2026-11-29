@@ -1,5 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Sicherheitslücke melden
+  - name: Sicherheitslücke melden / Report a vulnerability
     url: https://github.com/PCTestAdmin/ECU-Studio-AI/security/advisories/new
-    about: Bitte nicht öffentlich, sondern vertraulich melden.
+    about: Bitte nicht öffentlich, sondern vertraulich melden. · Please report privately, not in public.
+  - name: Fragen und Erfahrungen / Questions and experiences
+    url: https://github.com/PCTestAdmin/ECU-Studio-AI/discussions
+    about: Fragen, Erfahrungen und Ideen ohne Fehlerbericht. · Questions, experiences and ideas without a bug report.
+  - name: Anleitung für Beta-Tester / Beta tester guide
+    url: https://github.com/PCTestAdmin/ECU-Studio-AI/blob/main/docs/BETA_TESTER_ANLEITUNG.md
+    about: Lokalen Testbericht erstellen, ohne Firmware weiterzugeben. · Create a local test report without sharing firmware.

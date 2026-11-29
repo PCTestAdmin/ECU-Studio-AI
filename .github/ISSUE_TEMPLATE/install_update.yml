@@ -1,0 +1,56 @@
+name: Installation oder Update / Installation or update
+description: Probleme mit Installer, ZIP, Update, Rücksicherung oder Deinstallation · Problems with installer, ZIP, update, rollback or uninstall
+labels: [installer]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Die Pakete sind derzeit **nicht code-signiert**; eine SmartScreen-Warnung beim ersten Start ist bekannt (siehe README).
+        The packages are currently **not code-signed**; a SmartScreen warning on first start is known (see README).
+  - type: dropdown
+    id: action
+    attributes:
+      label: Vorgang · Operation
+      options:
+        - Neuinstallation (setup.exe) · Fresh install (setup.exe)
+        - Portable ZIP entpacken/starten · Extract/start portable ZIP
+        - Update im Programm (stabiler Kanal) · In-app update (stable channel)
+        - Update im Programm (Testkanal) · In-app update (test channel)
+        - Installer über eine vorhandene Installation · Installer over an existing installation
+        - Rücksicherung · Rollback
+        - Deinstallation · Uninstall
+    validations:
+      required: true
+  - type: input
+    id: from
+    attributes:
+      label: Von Version · From version
+      placeholder: z. B. / e.g. 1.20.1
+  - type: input
+    id: to
+    attributes:
+      label: Auf Version · To version
+      placeholder: z. B. / e.g. 1.21.0-rc2
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-Version · Windows version
+      placeholder: z. B. / e.g. Windows 11 24H2
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert? · What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Meldung oder Protokoll · Message or log
+      description: |
+        Bei Updates z. B. `update.log` im Update-Ordner. Bitte Benutzernamen und Pfade unkenntlich machen.
+        For updates e.g. `update.log` in the update folder. Please mask user names and paths.
+      render: text
