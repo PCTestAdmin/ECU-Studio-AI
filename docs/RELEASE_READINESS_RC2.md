@@ -5,19 +5,20 @@ Qualitätsphase 6, 25.11.2026). Grundlage: Draft-PR #30 (Zweig `feat/post-rc1-re
 [Entwicklungsbericht § 11–12](ENTWICKLUNG_NEXTGEN.md), [Schreibsicherheit](EDIT_SAFETY_REVIEW.md),
 [Release-Notes-Entwurf](RELEASE_NOTES_1.21.0-rc2.md).
 
-**Nichts davon ist veröffentlicht.** Kein Merge, kein Tag, kein Release, keine Änderung des Update-Kanals ohne
-ausdrückliche Freigabe. Diese Seite sammelt, was für eine Entscheidung über eine öffentliche, experimentelle
-Vorabversion 1.21.0-rc2 bekannt ist, und was nicht.
+**Freigabe am 29.11.2026 erteilt:** PR #30 gemergt, 1.21.0-rc2 als experimentelle Vorabversion veröffentlicht
+([GitHub-Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), nicht „Latest“; der stabile Update-Kanal bietet sie nicht an). Diese Seite war die
+Entscheidungsgrundlage und bleibt mit dem Stand vor der Veröffentlichung erhalten; die akzeptierten Einschränkungen
+(§ 6) gelten für rc2 weiter. 1.21.0 stabil braucht eine gesonderte Freigabe.
 
 ## 1. Versionsplan
 
 | Schritt | Inhalt | Status |
 |---|---|---|
-| PR #30 bleibt Draft | Quellstand nach QP2–QP6 und dem rc2-Release-Fix; Version im Zweig weiter `1.21.0-rc1` | ✅ |
-| Release-Commit (später, nur mit Freigabe) | `__version__` und `pyproject.toml` → `1.21.0-rc2` (PEP 440 `1.21.0rc2`, Windows-Dateiversion `1.21.0.2`); CHANGELOG-Überschrift `## 1.21.0-rc2 (<Datum>) – Release Candidate (experimentelle Vorabversion)`; Kopf der Release Notes mit Datum | 📋 vorbereitet, nicht ausgeführt |
+| PR #30 | Quellstand nach QP2–QP6 und dem rc2-Release-Fix | ✅ nach Freigabe gemergt (29.11.2026) |
+| Release-Commit (später, nur mit Freigabe) | `__version__` und `pyproject.toml` → `1.21.0-rc2` (PEP 440 `1.21.0rc2`, Windows-Dateiversion `1.21.0.2`); CHANGELOG-Überschrift `## 1.21.0-rc2 (<Datum>) – Release Candidate (experimentelle Vorabversion)`; Kopf der Release Notes mit Datum | ✅ ausgeführt (29.11.2026) |
 | Probelauf `release-dry-run/1.21.0-rc2-fix` | baut, testet und paketiert alles für die Version im Quellstand **außer** Veröffentlichen (kein Tag, kein Release, keine Attestierung); Job `publish-plan` zeigt nur, was ein Tag veröffentlichen würde | siehe § 5 |
 | Installer-QA `qa/1.21.0-rc2-fix` | frische GitHub-Windows-Runner (Server 2022/2025): Neuinstallation, Update von 1.20.1, Update von 1.20.0 (alter Updater), **Update von veröffentlichter 1.21.0-rc1 über deren Testkanal**, Kette rc2 → rc3, Reparatur, Rücksicherung, gesperrte Ordner, Deinstallation; Testversionen nur auf dem Runner | siehe § 5 |
-| Tag `v1.21.0-rc2` | nur mit ausdrücklicher Freigabe; der Release-Workflow veröffentlicht einen RC nur als GitHub-Pre-Release, nie „Latest“, und prüft danach, dass kein anderes Release verändert wurde | ⛔ nicht freigegeben |
+| Tag `v1.21.0-rc2` | nur mit ausdrücklicher Freigabe; der Release-Workflow veröffentlicht einen RC nur als GitHub-Pre-Release, nie „Latest“, und prüft danach, dass kein anderes Release verändert wurde | ✅ freigegeben am 29.11.2026 |
 | Stabile 1.21.0 | nicht Gegenstand dieser Vorlage | ⛔ nicht freigegeben |
 
 Der stabile Update-Kanal bietet nie eine Vorabversion an (seit 1.21.0-rc1, getestet im Modus NoOffer). Nutzer von
@@ -177,4 +178,5 @@ keine Gütezahl als allgemeine Erkennungsleistung ausgeben (die Notes tun das ni
 | **Für 1.22.0 geplant** | siehe [ROADMAP](../ROADMAP.md) „1.22.0 und später“: unabhängige Validierung, MEVD17.2.3/MSV90, weitere Familien, Checksummen, gemeinsame Achsen MEVD17.2, Signaturstrategie |
 | Erledigt in dieser Runde | M1 Achszellbreite (`edd926c`), N4 Tester-Assistent (`1713b31`) |
 
-Ohne Freigabe geschieht nichts davon: kein Merge, kein Tag, keine Veröffentlichung, keine Änderung des Update-Kanals.
+Die Freigabe für rc2 wurde am 29.11.2026 erteilt; die Einschränkungen oben bleiben in den Release Notes genannt.
+Eine stabile 1.21.0 braucht eine gesonderte Freigabe.

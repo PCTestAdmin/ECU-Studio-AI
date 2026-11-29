@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="ECU Studio AI Roadmap: veröffentlicht 1.20.1 (stabil) und 1.21.0-rc1 (Vorabversion), in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
+  <img alt="ECU Studio AI Roadmap: veröffentlicht 1.20.1 (stabil) sowie 1.21.0-rc1 und 1.21.0-rc2 (Vorabversionen), in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
 </picture>
 
 <br><br>
@@ -17,7 +17,7 @@
 
 # Roadmap
 
-Stand: 25.11.2026. Diese Seite beschreibt, was veröffentlicht ist, was in Entwicklung ist und was als Nächstes
+Stand: 29.11.2026. Diese Seite beschreibt, was veröffentlicht ist, was in Entwicklung ist und was als Nächstes
 geplant ist. Grundlage sind Code, Tags, [CHANGELOG](CHANGELOG.md), Release Notes, Pull Requests, Tests und
 Prüfberichte.
 
@@ -25,8 +25,8 @@ Prüfberichte.
 |---|---|---|
 | 🟢 | **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** · 14.11.2026 | **aktuelle Version** ([Release Notes](docs/RELEASE_NOTES_1.20.1.md)) |
 | 🧪 | **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** · 20.11.2026 | **veröffentlichte Vorabversion** (GitHub-Pre-Release, nicht „Latest“) für freiwillige Tests, keine stabile Version; der stabile Update-Kanal bietet sie nicht an ([Release Notes](docs/RELEASE_NOTES_1.21.0-rc1.md)) |
-| 📋 | **1.21.0** | **geplante stabile Version, nicht veröffentlicht**; ihr Inhalt ist bisher als Vorabversion 1.21.0-rc1 veröffentlicht ([PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29), [Entwicklungsbericht](docs/ENTWICKLUNG_1.21.0.md)) |
-| 🟠 | **Nach 1.21.0-rc1** | **in Entwicklung, nicht veröffentlicht**: nächste Generation der Kennfelderkennung (Zweig `feat/post-rc1-recognition-nextgen`, Draft-PR, [Bericht](docs/ENTWICKLUNG_NEXTGEN.md)); als experimentelle Vorabversion **1.21.0-rc2 vorbereitet (einschließlich Release-Fix Zellbreite der Achsen), nicht freigegeben** ([Entscheidungsvorlage](docs/RELEASE_READINESS_RC2.md)) |
+| 🧪 | **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** · 29.11.2026 | **veröffentlichte experimentelle Vorabversion** (GitHub-Pre-Release, nicht „Latest“) für freiwillige Tests, keine stabile Version: nächste Generation der Kennfelderkennung, zentrale Schreibprüfung mit Zellbreite der Achsen, Tester-Assistent; der stabile Update-Kanal bietet sie nicht an, nur der eingeschaltete Testkanal ([Release Notes](docs/RELEASE_NOTES_1.21.0-rc2.md), [Bericht](docs/ENTWICKLUNG_NEXTGEN.md), [Freigabestand](docs/RELEASE_READINESS_RC2.md)) |
+| 📋 | **1.21.0** | **geplante stabile Version, nicht veröffentlicht**; ihr Inhalt ist bisher als Vorabversionen 1.21.0-rc1 und 1.21.0-rc2 veröffentlicht ([PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29), [Entwicklungsbericht](docs/ENTWICKLUNG_1.21.0.md)) |
 
 Termine gibt es bewusst nicht: Ein Punkt gilt erst als fertig, wenn er an echten, rechtmäßig nutzbaren Daten
 gemessen und veröffentlicht ist.
@@ -42,8 +42,8 @@ gemessen und veröffentlicht ist.
 | Status | Bedeutung |
 |---|---|
 | ✅ **veröffentlicht** | In einem GitHub-Release enthalten |
-| 🧪 **Vorabversion** | In der veröffentlichten Vorabversion 1.21.0-rc1 enthalten (GitHub-Pre-Release, nie „Latest“), noch in keinem stabilen Release |
-| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit: Zweig nach 1.21.0-rc1, Draft-PR) |
+| 🧪 **Vorabversion** | In einer veröffentlichten Vorabversion (1.21.0-rc1 oder 1.21.0-rc2) enthalten (GitHub-Pre-Release, nie „Latest“), noch in keinem stabilen Release |
+| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit keiner: der Stand nach 1.21.0-rc1 ist in 1.21.0-rc2 enthalten) |
 | ⚗️ **experimentell** | Ausdrücklich als ungeprüft/experimentell gekennzeichnet (veröffentlicht oder nicht); Ergebnisse sind Vorschläge |
 | 🟡 **teilweise** | Veröffentlicht, deckt aber nur einen Teil ab (welcher, steht in der Zeile) |
 | 📋 **geplant** | Noch nicht begonnen oder ohne lauffähigen Stand |
@@ -58,8 +58,8 @@ veröffentlicht; sie stehen nur im [CHANGELOG](CHANGELOG.md).
 
 | Version | Datum | Status | Schwerpunkte | Belege |
 |---|---|---|---|---|
+| **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** | 29.11.2026 | 🧪 Vorabversion veröffentlicht (Pre-Release, nicht „Latest“) | Nächste Generation: Codebeleg aus direkt geladenen Werten gegen Datenmuster-Fehlfunde, Funktionsebene (Prototyp, Status Bestätigt/Stark gestützt/Vermutet/Unbekannt), Datentyp-Status je Eigenschaft und Umrechnung mit Herkunft; nicht unabhängig validiert; zentrale Schreibprüfung aller Schreibwege mit Zellbreite der Achsen, Tester-Assistent mit lokalem Bericht | [Notes](docs/RELEASE_NOTES_1.21.0-rc2.md), [Bericht](docs/ENTWICKLUNG_NEXTGEN.md), PR [#30](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/30) |
 | **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** | 20.11.2026 | 🧪 Vorabversion veröffentlicht (Pre-Release, nicht „Latest“) | Vorabversion des Stands unten zum Praxistest; Testkanal für Vorabversionen (stabiler Kanal bietet sie nie an), Versionsschema `X.Y.Z-rcN`, Release-Workflow nur als Pre-Release mit Schutzprüfungen; TriCore-Vorzeichen nur bei einheitlichen Ladebefehlen belegt | [Notes](docs/RELEASE_NOTES_1.21.0-rc1.md), [PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29) |
-| **Nach 1.21.0-rc1** | – | 🟠 in Entwicklung, nicht veröffentlicht | Nächste Generation: Codebeleg aus direkt geladenen Werten gegen Datenmuster-Fehlfunde, Funktionsebene (Prototyp, Status Bestätigt/Stark gestützt/Vermutet/Unbekannt), Datentyp-Status je Eigenschaft und Umrechnung mit Herkunft; nicht unabhängig validiert | [Bericht](docs/ENTWICKLUNG_NEXTGEN.md) |
 | **1.21.0** | – | 📋 stabile Version geplant; Inhalt als 1.21.0-rc1 veröffentlicht | Kennfelderkennung mit privaten A2L-/HEX-Referenzdaten: verlagerte TriCore-Kalibrierung, Zeigertripel, gemischte Achsbreiten, Wertebreite aus Datensatzgrenzen, widersprochene Datenmuster verworfen, Datentyp mit „?“, unbelegte Byte-Reihenfolge sichtbar, Prüfhilfen (Filter, fehlender Beleg, Lesarten nebeneinander), gelber Preflight-Befund für ungeprüfte Vorschläge; Testisolierung der Einstellungen (Registry) | [PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29), [Bericht](docs/ENTWICKLUNG_1.21.0.md) |
 | **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** | 14.11.2026 | ✅ veröffentlicht, aktuelle stabile Version | Deinstallation nach In-App-Update ohne Rückstände (Inventar), Updates von Installer-Installationen über den geprüften Installer, weitere ME7-Prüfsummen (nur Prüfung), Signaturstatus mit sechs Zuständen, Release-Prüfungen | [Notes](docs/RELEASE_NOTES_1.20.1.md), PR [#24](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/24)–[#28](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/28) |
 | **1.20.0** | 11.11.2026 | ✅ veröffentlicht | Checksummen & Integrität mit fünf Status, Bosch-Multipoint unabhängig belegt (199/199), sichere Korrektur, getrennte Preflight-Stufen, stabiler Definitionseditor | [Notes](docs/RELEASE_NOTES_1.20.0.md), PR [#19](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/19)–[#22](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/22) |
@@ -186,7 +186,9 @@ Die öffentlichen Messungen bis 1.19.1 an anderen Referenzen: [docs/ECU_SUPPORT.
 | Neue unabhängige Referenzdaten | 📋 offen: zweimal öffentlich gesucht (15. und 17.11.2026), keine rechtmäßig nutzbaren Paare realer Steuergeräte; nur eine synthetische externe Stichprobe |
 | Release-Prüfung (Tests, Smoke, Firmware-Guard, Leistung) und **ausdrückliche Freigabe** | 🧪 1.21.0-rc1: Prüfung abgeschlossen, Freigabe erteilt, am 20.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1) veröffentlicht (Leistung nur unter Fremdlast gemessen). Für die stabile Version 1.21.0: Rückmeldungen der Tester, neue Prüfung und neue Freigabe offen |
 
-### Nach 1.21.0-rc1 – nächste Generation (🟠 in Entwicklung, nicht veröffentlicht)
+### Nach 1.21.0-rc1 – nächste Generation (🧪 in der Vorabversion 1.21.0-rc2 veröffentlicht)
+
+Die Einordnung „Draft-PR“ in den Tabellen dieses Abschnitts heißt seit dem 29.11.2026: in der experimentellen Vorabversion [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) enthalten, in keiner stabilen Version.
 
 Zweig `feat/post-rc1-recognition-nextgen`, Draft-PR, Bericht [ENTWICKLUNG_NEXTGEN.md](docs/ENTWICKLUNG_NEXTGEN.md).
 Kein Teil davon ist unabhängig validiert; gemessen nur an den Entwicklungsdaten, der Holdout nur als Regression.
@@ -274,7 +276,7 @@ Einordnung wie oben. Zahlen:
 | Testerablauf in der Oberfläche | nur Idee | nicht gebaut |
 | Unabhängige Validierung | – (nicht erreicht) | keine neuen rechtmäßig nutzbaren Daten |
 
-#### Stand nach Qualitätsphase 6 (25.11.2026, PR #30, nicht veröffentlicht)
+#### Stand nach Qualitätsphase 6 (25.11.2026, PR #30, in 1.21.0-rc2)
 
 Einordnung wie oben. Zahlen:
 [Bericht § 11](docs/ENTWICKLUNG_NEXTGEN.md#11-qualitätsphase-6-25112026-schreibsicherheit-erkennungsqualität-tester-assistent-vorbereitung-rc2).
@@ -288,10 +290,10 @@ Release-Entscheidung: [Vorlage rc2](docs/RELEASE_READINESS_RC2.md).
 | Restliche 1D-Typfehler, gemeinsame Achsen MEVD17.2 | untersucht | keine Regel ohne Fehlmarkierung; Ursache MEVD17.2: Nutzertabellen nicht gefunden |
 | Tester-Assistent in der Oberfläche | Draft-PR | sieben Schritte, nur Zählwerte, keine Übertragung |
 | Benchmark-Vorprüfung (Importpfad, Commit, Quellbaum, Herkunft) | Draft-PR | ein verunreinigter Lauf erkannt und verworfen |
-| 1.21.0-rc2 | 📋 vorbereitet, nicht veröffentlicht | Review, Versionsplan, Signaturstatus (nicht signiert), Release-Notes-Entwurf, Testbuild nur auf Runnern |
+| 1.21.0-rc2 | 🧪 am 29.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) veröffentlicht | Review, Versionsplan, Signaturstatus (nicht signiert), Release-Notes-Entwurf, Testbuild nur auf Runnern |
 | Unabhängige Validierung | – (nicht erreicht) | erneute Suche ohne Paar; keine neuen rechtmäßig nutzbaren Daten |
 
-#### rc2-Release-Fix (26.11.2026, PR #30, nicht veröffentlicht)
+#### rc2-Release-Fix (26.11.2026, PR #30, in 1.21.0-rc2)
 
 Letzter Schreibsicherheits-Fix vor rc2, keine Erkennungsarbeit. Einzelheiten:
 [Schreibsicherheit § 4a](docs/EDIT_SAFETY_REVIEW.md#4a-zellbreite-gespeicherter-achsen-rc2-release-fix),
@@ -305,11 +307,11 @@ Letzter Schreibsicherheits-Fix vor rc2, keine Erkennungsarbeit. Einzelheiten:
 
 | Punkt | Stand |
 |---|---|
-| Abschluss der sechs Qualitätsphasen (Erkennung, Achsidentität, Funktionsebene, Tester-Assistent, Schreibprüfung) | 🟠 im Draft-PR #30 |
-| Letzter Schreibsicherheits-Fix: Zellbreite gespeicherter Achsen | 🟠 umgesetzt und getestet ([§ 4a](docs/EDIT_SAFETY_REVIEW.md#4a-zellbreite-gespeicherter-achsen-rc2-release-fix)) |
-| Probelauf und Installer-QA für rc2 auf frischen Runnern | siehe [Vorlage rc2](docs/RELEASE_READINESS_RC2.md) |
-| Veröffentlichung als Pre-Release (nie „Latest“, stabiler Kanal bietet sie nicht an) | ⛔ nur nach ausdrücklicher Freigabe |
-| Danach: Rückmeldungen und lokale Testberichte der Tester sammeln | 📋 |
+| Abschluss der sechs Qualitätsphasen (Erkennung, Achsidentität, Funktionsebene, Tester-Assistent, Schreibprüfung) | 🧪 in 1.21.0-rc2 (PR #30) |
+| Letzter Schreibsicherheits-Fix: Zellbreite gespeicherter Achsen | 🧪 in 1.21.0-rc2, getestet ([§ 4a](docs/EDIT_SAFETY_REVIEW.md#4a-zellbreite-gespeicherter-achsen-rc2-release-fix)) |
+| Probelauf und Installer-QA für rc2 auf frischen Runnern | ✅ bestanden ([Vorlage rc2](docs/RELEASE_READINESS_RC2.md) § 5) |
+| Veröffentlichung als Pre-Release (nie „Latest“, stabiler Kanal bietet sie nicht an) | 🧪 Freigabe erteilt, am 29.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) veröffentlicht; Latest bleibt 1.20.1 |
+| Danach: Rückmeldungen und lokale Testberichte der Tester sammeln | 📋 ab jetzt |
 
 ### 1.21.0 stabil
 

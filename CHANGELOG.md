@@ -1,7 +1,7 @@
-## 1.21.0-rc2 – Release Candidate (experimentelle Vorabversion; geplant, nicht veröffentlicht)
+## 1.21.0-rc2 (29.11.2026) – Release Candidate (experimentelle Vorabversion)
 
 Experimentelle Vorabversion zum Testen, nicht für den produktiven Einsatz. Inhalt: die Entwicklung nach 1.21.0-rc1 (Abschnitt
-darunter, Draft-PR #30). Alle automatisch erkannten Kennfelder, Achsen und Funktionsnamen bleiben **ungeprüfte
+darunter, PR #30). Alle automatisch erkannten Kennfelder, Achsen und Funktionsnamen bleiben **ungeprüfte
 Vorschläge**. Messwerte stehen bewusst nicht hier: Sie stammen aus privaten Referenzdaten eines Datengebers und sind
 nicht unabhängig bestätigt ([Entwicklungsbericht](docs/ENTWICKLUNG_NEXTGEN.md)).
 
@@ -26,7 +26,7 @@ nicht unabhängig bestätigt ([Entwicklungsbericht](docs/ENTWICKLUNG_NEXTGEN.md)
   Zustimmung, nichts wird gesendet.
 - **Nicht signiert** (weder Authenticode noch Update-Signatur); Prüfung per SHA-256.
 
-## Nach 1.21.0-rc1 (in Entwicklung, nicht veröffentlicht)
+## Nach 1.21.0-rc1 – Einzelheiten (enthalten in 1.21.0-rc2)
 
 Entwicklungszweig `feat/post-rc1-recognition-nextgen`, Draft-PR. Messung und Grenzen:
 [ENTWICKLUNG_NEXTGEN.md](docs/ENTWICKLUNG_NEXTGEN.md). Alle automatisch erkannten Kennfelder bleiben **ungeprüfte

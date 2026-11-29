@@ -1,7 +1,8 @@
 # Nächste Generation der Kennfelderkennung – Entwicklungsbericht (nach 1.21.0-rc1)
 
 Stand: 26.11.2026 (Qualitätsphase 2: § 7, Qualitätsphase 3: § 8, Qualitätsphase 4: § 9, Qualitätsphase 5: § 10, Qualitätsphase 6: § 11, rc2-Release-Fix: § 12). Zweig `feat/post-rc1-recognition-nextgen` (Basis: `v1.21.0-rc1`, Commit `c27796c`), Draft-PR.
-**Nichts davon ist veröffentlicht.** Die Zahlen stammen aus privaten A2L-/HEX-Referenzdaten eines Datengebers
+**Als experimentelle Vorabversion [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) veröffentlicht (29.11.2026, GitHub-Pre-Release, nicht
+„Latest“); in keiner stabilen Version.** Die Zahlen stammen aus privaten A2L-/HEX-Referenzdaten eines Datengebers
 (BMW-Linien, siehe [ENTWICKLUNG_1.21.0.md](ENTWICKLUNG_1.21.0.md) § 2). Die Daten bleiben lokal; öffentlich sind nur
 zusammengefasste Zahlen. Kein Modelltraining. Alle Regeln wurden nur an den Entwicklungsdaten (58 Abbilder)
 untersucht; der Holdout (105 Abbilder) dient nur noch als bekannte Regressionsprüfung und ist **keine unabhängige

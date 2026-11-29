@@ -48,7 +48,8 @@ Sie liest den Programmcode des Steuergeräts, findet Kennfelder samt Achsen und 
   (only where the algorithm is proven on the original), flash preflight. The original file is never changed.
 - **Measured, not promised:** e.g. Siemens MSD85 279 of 1026 maps found exactly at 81 % precision on held-out test
   data (historical measurement of 21 Oct 2026); all results per ECU in the [support matrix](docs/ECU_SUPPORT.md).
-  Version 1.21.0 is in development and not released; its measurements are in the [roadmap](ROADMAP.md).
+  Version 1.21.0 is not released as a stable version; it is available only as experimental pre-releases
+  (latest: [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), never "Latest"); its measurements are in the [roadmap](ROADMAP.md).
 - **English interface:** *Einstellungen → Sprache / Language → English* (defaults to the system language).
 - **Deliberately out of scope:** automatic "stage 1" tuning, disabling emission or protection functions, flash approval.
 
@@ -204,8 +205,8 @@ wo die Referenz vollständig ist. **Test** = Daten, die nie zum Einstellen der E
 > [!NOTE]
 > Die Hersteller-A2L-Zeilen sind die **historische Messung vom 21.10.2026** (Stand 1.16.0); diese Referenzpaare
 > liegen lokal nicht mehr vor und ließen sich nicht wiederholen. Neuere Messungen an anderen, privaten Referenzdaten
-> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) gehören zu **1.21.0, das noch nicht veröffentlicht ist**:
-> [Roadmap, Abschnitt B](ROADMAP.md#b-erkennungsgüte-1201--1210-in-entwicklung).
+> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) gehören zu **1.21.0, bisher nur als experimentelle Vorabversion veröffentlicht** (zuletzt
+> [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), keine stabile Version): [Roadmap, Abschnitt B](ROADMAP.md#b-erkennungsgüte-1201--1210-rc1-vorabversion).
 
 | Steuergerät | Referenz | Exakt erkannte Kennfelder | Präzision |
 |---|---|---|---:|
@@ -253,7 +254,7 @@ Programmcode; die TriCore-Codeanalyse wirkt nur auf Vollflashs.</sub>
 | Continental SIM2K (Hyundai) | TriCore | – | 🟡 | 🟡 gemessen, Erkennung unzureichend |
 | Speeduino (Open Source) | AVR / ARM | – | – | 🟡 gemessen (14 Abstimmungen), ohne Definition schwach – `.ini` ist öffentlich |
 | Delco Multec S („D98…“) | HC12 | – | – | ⚪ keine rechtlich nutzbaren Referenzdaten – [Recherche](docs/DELCO_D98_RESEARCH.md) |
-| Bosch MEVD17.2 / MEVD17.2.3 · Siemens MSV90 (BMW) | TriCore | 🧪 <sub>Vollflash</sub> | ✅ | 🟠 nur in 1.21.0 (nicht veröffentlicht) an privaten A2L gemessen – [Roadmap B](ROADMAP.md#b-erkennungsgüte-1201--1210-in-entwicklung) |
+| Bosch MEVD17.2 / MEVD17.2.3 · Siemens MSV90 (BMW) | TriCore | 🧪 <sub>Vollflash</sub> | ✅ | 🧪 nur in den Vorabversionen 1.21.0-rc1/-rc2 (keine stabile Version) an privaten A2L gemessen – [Roadmap B](ROADMAP.md#b-erkennungsgüte-1201--1210-rc1-vorabversion) |
 | EDC17 (weitere) · MED17.5/17.7 · MG1 · MD1 · Simos · SID | – | – | – | ⚪ nicht validiert – keine rechtlich sicheren Referenzdaten öffentlich |
 
 <sub>✅ gemessen · 🟡 teilweise · 🟠 nur im Entwicklungsstand gemessen · ⚪ noch keine Referenzdaten. Code-Verweise = Kennfeldadressen aus dem Programmcode.
@@ -339,7 +340,7 @@ Echtheit prüfen: Die SHA-256 der Datei (`Get-FileHash <datei>`) muss mit der `.
 
 | Schritt | Was passiert |
 |---|---|
-| Prüfen | Nur wenn du es willst: **Einstellungen → Jetzt nach Updates suchen**, oder automatisch beim Start und höchstens einmal täglich, sobald du **Automatisch nach Updates suchen** einschaltest (ab Werk aus). Abgefragt wird nur die GitHub-Releases-API, nur **stabile** Versionen; es wird nichts hochgeladen. Ohne Internet passiert still nichts. Ab 1.21.0-rc1 (Vorabversion) zusätzlich: **Einstellungen → Testkanal: Vorabversionen (Release Candidates) anbieten …** nach einer Rückfrage; ohne diesen Schalter wird nie eine Vorabversion angeboten. |
+| Prüfen | Nur wenn du es willst: **Einstellungen → Jetzt nach Updates suchen**, oder automatisch beim Start und höchstens einmal täglich, sobald du **Automatisch nach Updates suchen** einschaltest (ab Werk aus). Abgefragt wird nur die GitHub-Releases-API, nur **stabile** Versionen; es wird nichts hochgeladen. Ohne Internet passiert still nichts. Ab 1.21.0-rc1 (Vorabversion; aktuell 1.21.0-rc2) zusätzlich: **Einstellungen → Testkanal: Vorabversionen (Release Candidates) anbieten …** nach einer Rückfrage; ohne diesen Schalter wird nie eine Vorabversion angeboten. |
 | Fragen | Fenster mit Version und Änderungen: **Jetzt aktualisieren** · **Später erinnern** · **Diese Version überspringen**. |
 | Laden | Nur von den Releases dieses Repositorys; SHA-256 gegen die veröffentlichte Prüfsumme **und** GitHubs eigene Angabe. |
 | Installieren | Erst nach dem Schließen (ungespeicherte Arbeit wird abgefragt) durch einen separaten Updater: jede Datei geprüft, eigene Dateien übernommen, alte Version gesichert. |
@@ -398,7 +399,7 @@ build_exe_windows.bat                     :: Windows-Paket bauen (ZIP + Installe
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="Roadmap: veröffentlicht 1.20.1, in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
+  <img alt="Roadmap: veröffentlicht 1.20.1 (stabil) sowie 1.21.0-rc1 und 1.21.0-rc2 (Vorabversionen), in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
 </picture></a>
 
 **→ [Ganze Roadmap](ROADMAP.md)** – Versionen, Erkennungsgüte, Funktionsstand und Plan
