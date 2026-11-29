@@ -304,7 +304,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     pairs = [(Path(x.split('=', 1)[0]), x.split('=', 1)[1]) for x in a.checkouts]
     data = build(pairs)
-    a.out.write_text(json.dumps(data, ensure_ascii=False, indent=0), encoding='utf-8')
+    a.out.write_bytes(json.dumps(data, ensure_ascii=False, indent=0).encode('utf-8'))   # LF on every platform: pinned by SHA-256
     print(json.dumps(data['summary'], ensure_ascii=False, indent=1))
     return 0
 
