@@ -10,6 +10,7 @@ Pieces:
   * ``build_image``: a byte image laid out like a calibration area - plain tables, count-prefixed records
     (nx, ny, axis x, axis y, values), tables before their axes, curves, padding, text, adjacent tables without gap,
     and **synthetic** code-like blocks. Returns the bytes and the exact truth (offset, rows, cols, dtype, endian).
+  * ``build_image_b``: the same kind of image under different placement rules (test of generator dependence).
   * ``alternatives``: wrong readings of the same bytes - the failure modes of a scan: width +-1, start +-1 byte /
     one cell / one row, other byte order, other type, rows and columns swapped, half a table, two tables merged,
     an axis read as a table, code read as a table.
@@ -203,6 +204,99 @@ def build_image(rng, tables01: list[np.ndarray] | None = None, *, size: int = 16
                             + b'\x00' for _ in range(int(rng.integers(2, 12))))
             truth.append({'kind': 'text', 'offset': len(buf), 'rows': 1, 'cols': len(text), 'dtype': 'u8', 'endian': endian})
             buf.extend(text)
+    return bytes(buf), truth
+
+
+# ---------------------------------------------------------------- layout B (independent placement rules)
+
+LAYOUTS_B = ('plain', 'record-u8', 'record-rows-first', 'counts-after-axes', 'axes-y-first', 'packed', 'curve-after')
+
+
+def build_image_b(rng, tables01: list[np.ndarray] | None = None, *, size: int = 16384, synthetic_share: float = .5,
+                  dtypes=('u8', 'u16', 'u16', 's16'), endian: str | None = None) -> tuple[bytes, list[dict]]:
+    """A second, independently ruled image generator to test whether a model learned ``build_image``'s habits.
+
+    Differences to ``build_image``: no 0x00/0xFF alignment padding (gaps are filled with scalar constants), counts
+    as u8 or rows-first, counts after the axes, y axis before x axis, packed series of two or three tables with the
+    same column count, curves directly after a table, typical OEM sizes (8, 12, 16, 20 and odd sizes), scalar blocks
+    between records, and no text. Truth entries have the same keys as in ``build_image``.
+    """
+    endian = endian or str(rng.choice(['big', 'little']))
+    pool = list(tables01 or [])
+    rng.shuffle(pool)
+    buf, truth = bytearray(), []
+
+    def scalars(n_bytes):                               # calibration constants instead of fill bytes
+        if n_bytes <= 0:
+            return
+        vals = rng.integers(1, 4000, (n_bytes + 1) // 2)
+        buf.extend(pack(vals.astype(float), 'u16', endian)[:n_bytes])
+
+    def align(k):
+        scalars((-len(buf)) % k)
+
+    def put(kind, raw, dtype, rows, cols, **extra):
+        align(DTYPES[dtype][1])
+        truth.append({'kind': kind, 'offset': len(buf), 'rows': rows, 'cols': cols, 'dtype': dtype,
+                      'endian': endian, **extra})
+        buf.extend(pack(raw, dtype, endian))
+
+    def dims():
+        common = (8, 12, 16, 16, 20, 10, 6)
+        pick = lambda: int(rng.choice(common)) if rng.random() < .6 else int(rng.integers(3, 23))
+        return pick(), pick()
+
+    def table():
+        if pool and rng.random() >= synthetic_share:
+            return pool.pop(), 'real'
+        rows, cols = dims()
+        return surface(rng, rows, cols), 'synthetic'
+
+    while len(buf) < size:
+        r = rng.random()
+        if r < .6:
+            z, source = table()
+            rows, cols = z.shape
+            dtype = str(rng.choice(dtypes))
+            layout = str(rng.choice(LAYOUTS_B))
+            ax_dtype = str(rng.choice(['u16', 'u16', 'u8'])) if dtype in ('u8', 's8') else 'u16'
+            ax, ay = quantise(axis(rng, cols), ax_dtype, rng), quantise(axis(rng, rows), ax_dtype, rng)
+            if layout == 'record-u8':
+                put('header', np.asarray([cols, rows]), 'u8', 1, 2)
+                put('axis', ax, ax_dtype, 1, cols)
+                put('axis', ay, ax_dtype, 1, rows)
+            elif layout == 'record-rows-first':
+                put('header', np.asarray([rows, cols]), 'u16', 1, 2)
+                put('axis', ay, ax_dtype, 1, rows)
+                put('axis', ax, ax_dtype, 1, cols)
+            elif layout == 'counts-after-axes':
+                put('axis', ax, ax_dtype, 1, cols)
+                put('axis', ay, ax_dtype, 1, rows)
+                put('header', np.asarray([cols, rows]), 'u16', 1, 2)
+            elif layout == 'axes-y-first':
+                put('axis', ay, ax_dtype, 1, rows)
+                put('axis', ax, ax_dtype, 1, cols)
+            put('map', quantise(z, dtype, rng), dtype, rows, cols, layout=layout, source=source)
+            if layout == 'packed':                       # series of tables with the same column count, no gap
+                for _ in range(int(rng.integers(1, 3))):
+                    twin = surface(rng, int(rng.choice((4, 6, 8, 12, 16))), cols)
+                    put('map', quantise(twin, dtype, rng), dtype, twin.shape[0], cols, layout='packed', source='synthetic')
+            elif layout == 'curve-after':
+                n = int(rng.integers(6, 17))
+                put('curve', quantise(curve(rng, n), dtype, rng), dtype, 1, n)
+            if rng.random() < .4:
+                scalars(int(rng.integers(2, 24)))
+        elif r < .75:                                   # curve with axis behind it
+            n = int(rng.integers(4, 25))
+            dtype = str(rng.choice(['u8', 'u16', 's16']))
+            put('curve', quantise(curve(rng, n), dtype, rng), dtype, 1, n)
+            put('axis', quantise(axis(rng, n), 'u16', rng), 'u16', 1, n)
+        elif r < .9:
+            n = int(rng.integers(256, 2048))
+            truth.append({'kind': 'code', 'offset': len(buf), 'rows': 1, 'cols': n, 'dtype': 'u8', 'endian': endian})
+            buf.extend(code_like(rng, n))
+        else:
+            scalars(int(rng.integers(16, 128)))
     return bytes(buf), truth
 
 

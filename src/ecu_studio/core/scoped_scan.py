@@ -405,6 +405,17 @@ def scan_calibration_candidates(image: BinaryImage, *,
             kept_result.append(m)
     result=kept_result
     if diagnostics is not None:diagnostics['suppressed']=suppressed
+    # 1.22 experimental, off unless ECU_STUDIO_EXPERIMENTAL_MAPNET names a model: MapNet may correct the
+    # geometry of pure data-pattern candidates (never code, structure or definition evidence; never verified).
+    from ..recognition import mapnet
+    mapnet_model=mapnet.installed()
+    if mapnet_model is not None:
+        stage('Experimentelle MapNet-Lesart-Prüfung', 96)
+        mapnet_stats={}
+        result=mapnet.search(raw,result,mapnet_model,mapnet_stats)
+        if mapnet.deep_scan():
+            result=mapnet.propose(raw,result,mapnet_model,mapnet_stats)
+        if diagnostics is not None:diagnostics['mapnet_search']=mapnet_stats
     opened=open_axis_signs(image,result)
     if diagnostics is not None:diagnostics['axis_signs_open']=opened
     apply_confidence(result,family=profile.family if start is not None else 'Unbekannt')
