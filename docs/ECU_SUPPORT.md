@@ -1,8 +1,19 @@
-# ECU-Unterstützung: was gemessen ist und was nicht (Messungen 21.10.2026, ergänzt 31.10.2026)
+# ECU-Unterstützung: Verlauf und historische Messungen (bis 1.21.0-rc2)
 
-Diese Seite und das Fenster **Hilfe → Unterstützte Steuergeräte …** in der App zeigen dieselben Daten
-(`src/ecu_studio/recognition/data/ecu_support.json`, erzeugt mit `python -m ecu_studio.tools.support_matrix`
-aus Ergebnissen von `benchmark_suite`). Die Messwerte der Tabelle stammen aus diesen Läufen.
+> [!IMPORTANT]
+> **Die aktuelle Matrix ist [ECU_SUPPORT_MATRIX.md](ECU_SUPPORT_MATRIX.md)** (geprüft für 1.21.0 am 29.11.2026). Sie
+> und das Fenster **Hilfe → Unterstützte Steuergeräte …** werden mit `python -m ecu_studio.tools.support_matrix build`
+> aus einer einzigen versionierten Quelle erzeugt (`src/ecu_studio/recognition/data/support/`); ein Test schlägt fehl,
+> wenn sie veraltet sind. Statuswerte je Funktion (13 Funktionen, 8 Statuswerte), Messungen mit Programmversion,
+> Commit, Datum, Datenrolle und Abbildart.
+>
+> Diese Seite bleibt als **Verlauf**. Ihre Tabellen sind die **historische Messung vom 21.10.2026** (1.15/1.16, teils
+> mit dem seit 1.19.0 entfernten Lernmodell). Die alten Status „validiert“/„teilweise“ gelten nicht mehr: In der neuen
+> Matrix stehen diese Familien als *historisch gemessen*, bis sie mit der aktuellen Version wiederholt sind
+> (mit 1.21.0-rc2 wiederholt: MS42, MS43, MSD80-Vollflash I8A0S).
+
+Bis 1.21.0-rc2 zeigten diese Seite und das Fenster in der App dieselben Daten
+(`ecu_support.json` im Format 1, erzeugt aus Ergebnissen von `benchmark_suite`).
 
 **Ergänzt am 14.11.2026 (1.21.0, in Entwicklung, nicht veröffentlicht):** Matrixwerte unverändert. Zusätzlich gemessen
 mit privaten Hersteller-A2L eines Datengebers: 163 Abbilder aus BMW-Linien (Bosch ME9, MEVD17.2, MEVD17.2.3;

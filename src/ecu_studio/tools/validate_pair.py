@@ -13,8 +13,9 @@ files often carry a VIN or a name in the file name).
 
 Prints what the file says about itself (identification), the measured detection
 quality (benchmark_suite metrics) and appends the row to a results file. The
-support matrix and docs are then regenerated from all result files:
-  python -m ecu_studio.tools.support_matrix ergebnisse.json [...] --markdown docs-matrix.md
+counts are then imported into the support matrix and the matrix is rebuilt:
+  python -m ecu_studio.tools.support_matrix import-suite ergebnisse.json --label LABEL --date YYYY-MM-DD          --version 1.21.0 --commit COMMIT
+  python -m ecu_studio.tools.support_matrix build
 
 Only counts are written - no firmware bytes, no definition contents. Use only
 files you may lawfully use; they never go into the repository.
@@ -126,7 +127,8 @@ def main(argv=None) -> int:
     results = json.loads(a.results.read_text(encoding='utf-8')) if a.results.exists() else {'format': 1, 'rows': []}
     results['rows'] = [x for x in results['rows'] if x['sha256'] != r['sha256']] + [r]
     a.results.write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding='utf-8')
-    print(f'Gespeichert in {a.results} – Matrix neu erzeugen: python -m ecu_studio.tools.support_matrix {a.results} …')
+    print(f'Gespeichert in {a.results} – in die Matrix übernehmen: python -m ecu_studio.tools.support_matrix '
+          f'import-suite {a.results} --label … --date … --version … --commit …, danach: … support_matrix build')
     return 0
 
 

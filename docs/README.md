@@ -18,7 +18,8 @@
 | [DELCO_D98_BENCHMARK.md](DELCO_D98_BENCHMARK.md) | Multec S: nur synthetische Negativkontrolle messbar |
 | [ANALYSE_2026-10-24.md](ANALYSE_2026-10-24.md) | 1.17-Kandidat: Kennfeldpaket, Workflow, Messnachweise, Windows-Prüfung und offene Referenzdaten |
 | [PROGRESS.md](PROGRESS.md) | Erkennung je Version und Meilenstein, inklusive TriCore-Stufen am MSD80-Vollflash |
-| [ECU_SUPPORT.md](ECU_SUPPORT.md) | Welche Steuergeräte mit welchen Referenzen gemessen sind – Trefferquote, Präzision, was nicht validiert ist |
+| [ECU_SUPPORT_MATRIX.md](ECU_SUPPORT_MATRIX.md) | **Aktuelle Support-Matrix** (erzeugt): Status je Steuergerät und Funktion, Messungen mit Version, Datum, Datenrolle und Abbildart |
+| [ECU_SUPPORT.md](ECU_SUPPORT.md) | Verlauf und historische Messungen bis 1.21.0-rc2, Herkunft der Referenzdaten |
 | [RELEASE.md](RELEASE.md) | Neue Version veröffentlichen: Version, CHANGELOG, Tag, automatischer Build und Update-Verteilung; Release Candidates (Versionsschema `X.Y.Z-rcN`, Testkanal, Probelauf, Schutzprüfungen) und die erst beim Release gesetzten Versionsangaben |
 | [MAP_PACK.md](MAP_PACK.md) | Offenes Kennfeldpaket v2, Grenzen, Herkunft, Vorschau, Undo und Softwarestand-Abgleich |
 | [REFERENCE_VALIDATION.md](REFERENCE_VALIDATION.md) | Hashgebundene lokale Referenzmessung mit Rollen, Fehlfundanalyse und Baseline-Vergleich |

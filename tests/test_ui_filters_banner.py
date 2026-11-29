@@ -49,7 +49,10 @@ def test_identity_banner_names_family_and_status(tmp_path, monkeypatch):
     w.load_state(BinaryImage(bytes(buf)), [], [], '', None)
     w.update_identity_banner()
     text = w.identity_banner_text.text()
-    assert 'EDC17CP09' in text and 'validiert' in text and not w.identity_banner.isHidden()
+    assert 'EDC17CP09' in text and not w.identity_banner.isHidden()
+    # the 21.10.2026 measurement was not repeated: shown as historical, never as a current validation
+    assert 'Historisch gemessen' in text and 'historisch)' in text and 'validiert' not in text
+    assert 'Keine Flashfreigabe' in text
     w.load_state(BinaryImage(bytes(0x4000)), [], [], '', None)
     w.update_identity_banner()
     assert 'nicht aus der Datei bestimmbar' in w.identity_banner_text.text()

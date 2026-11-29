@@ -11,7 +11,7 @@
 &nbsp;
 [![Änderungen](https://img.shields.io/badge/📝_Alle_Änderungen-CHANGELOG-0969da?style=for-the-badge)](CHANGELOG.md)
 &nbsp;
-[![Steuergeräte](https://img.shields.io/badge/🚗_Getestete_Steuergeräte-Übersicht-bf8700?style=for-the-badge)](docs/ECU_SUPPORT.md)
+[![Steuergeräte](https://img.shields.io/badge/🚗_Getestete_Steuergeräte-Übersicht-bf8700?style=for-the-badge)](docs/ECU_SUPPORT_MATRIX.md)
 
 </div>
 
@@ -143,6 +143,8 @@ Byte-Reihenfolge.
 Einzelheiten je Linie, verworfene Ansätze und Grenzen: [docs/ENTWICKLUNG_1.21.0.md](docs/ENTWICKLUNG_1.21.0.md).
 Die öffentlichen Messungen bis 1.19.1 an anderen Referenzen: [docs/ECU_SUPPORT.md](docs/ECU_SUPPORT.md),
 [docs/PROGRESS.md](docs/PROGRESS.md).
+Aktueller Stand je Steuergerät und Funktion (geprüft für 1.21.0, historische Werte gekennzeichnet):
+[docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md).
 
 ---
 

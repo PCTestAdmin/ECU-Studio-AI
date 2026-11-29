@@ -26,7 +26,7 @@ Sie liest den Programmcode des Steuergeräts, findet Kennfelder samt Achsen und 
 &nbsp;
 [![In Aktion](https://img.shields.io/badge/🎬_In_Aktion-Clips-e5534b?style=for-the-badge)](#in-aktion)
 &nbsp;
-[![Steuergeräte](https://img.shields.io/badge/🚗_Steuergeräte-gemessen-d29922?style=for-the-badge)](docs/ECU_SUPPORT.md)
+[![Steuergeräte](https://img.shields.io/badge/🚗_Steuergeräte-gemessen-d29922?style=for-the-badge)](docs/ECU_SUPPORT_MATRIX.md)
 &nbsp;
 [![Fortschritt](https://img.shields.io/badge/📈_Fortschritt-je_Version-8957e5?style=for-the-badge)](docs/PROGRESS.md)
 
@@ -47,7 +47,7 @@ Sie liest den Programmcode des Steuergeräts, findet Kennfelder samt Achsen und 
 - **Edit safely:** hex, table, heatmap, 3D and curve views, ORI/MOD comparison, checksum verification and correction
   (only where the algorithm is proven on the original), flash preflight. The original file is never changed.
 - **Measured, not promised:** e.g. Siemens MSD85 279 of 1026 maps found exactly at 81 % precision on held-out test
-  data (historical measurement of 21 Oct 2026); all results per ECU in the [support matrix](docs/ECU_SUPPORT.md).
+  data (historical measurement of 21 Oct 2026); all results per ECU in the [support matrix](docs/ECU_SUPPORT_MATRIX.md).
   Version 1.21.0 is not released as a stable version; it is available only as experimental pre-releases
   (latest: [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), never "Latest"); its measurements are in the [roadmap](ROADMAP.md).
 - **English interface:** *Einstellungen → Sprache / Language → English* (defaults to the system language).
@@ -203,10 +203,12 @@ Blind gemessen: Die Herstellerdefinition dient **nur als Referenz**, nie als Ein
 wo die Referenz vollständig ist. **Test** = Daten, die nie zum Einstellen der Erkennung verwendet wurden.
 
 > [!NOTE]
-> Die Hersteller-A2L-Zeilen sind die **historische Messung vom 21.10.2026** (Stand 1.16.0); diese Referenzpaare
-> liegen lokal nicht mehr vor und ließen sich nicht wiederholen. Neuere Messungen an anderen, privaten Referenzdaten
-> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) gehören zu **1.21.0, bisher nur als experimentelle Vorabversion veröffentlicht** (zuletzt
-> [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), keine stabile Version): [Roadmap, Abschnitt B](ROADMAP.md#b-erkennungsgüte-1201--1210-rc1-vorabversion).
+> Diese Tabelle ist die **historische Messung vom 21.10.2026** (Stand 1.16.0); die Hersteller-A2L-Paare liegen
+> lokal nicht mehr vor und ließen sich nicht wiederholen. Mit 1.21.0-rc2 wiederholt: MS43 197 von 367 (Präzision 78 %),
+> MS42 22 von 213 (71 %), MSD80-Vollflash 93 von 99. Die aktuellen Messungen an privaten Referenzdaten
+> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) stehen in der [Support-Matrix](docs/ECU_SUPPORT_MATRIX.md) – 1.21.0 ist
+> bisher nur als experimentelle Vorabversion veröffentlicht (zuletzt
+> [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), keine stabile Version).
 
 | Steuergerät | Referenz | Exakt erkannte Kennfelder | Präzision |
 |---|---|---|---:|
@@ -217,7 +219,7 @@ wo die Referenz vollständig ist. **Test** = Daten, die nie zum Einstellen der E
 | Bosch EDC16C31 | Hersteller-A2L | `███████████████████░░░░░░░` **272** / 364 | **82 %** |
 | Siemens MS43 | Community-XDF | `██████████████░░░░░░░░░░░░` **197** / 379 | **79 %** |
 | BMW ME9.2.1 | Hersteller-A2L | `██████████░░░░░░░░░░░░░░░░` **170** / 460 | **72 %** |
-| Siemens MSD80 Vollflash · *Entwicklung* | Community-XDF (Teil) | `███████████████████████░░░` **86** / 99 | – |
+| Siemens MSD80 Vollflash · *Entwicklung* (1.21.0-rc2) | Community-XDF (Teil) | `████████████████████████░░` **93** / 99 | – |
 | Denso SH-2 (Subaru) | RomRaider (Auswahl) | **147–178** | – |
 
 <sub>Balken = Anteil exakt gefundener Kennfelder. Die MSD80/85-Teststände sind reine Kalibrierbereiche ohne
@@ -235,31 +237,28 @@ Programmcode; die TriCore-Codeanalyse wirkt nur auf Vollflashs.</sub>
 
 ## 🚗 Steuergeräte
 
-| Familie | Prozessor | Code-Verweise | Achsen | Status |
-|---|---|:---:|:---:|---|
-| Bosch EDC17CP09 (BMW) | TriCore | – | ✅ | ✅ gemessen · Hersteller-A2L |
-| Siemens MSD80 (BMW) | TriCore | ✅ <sub>Vollflash</sub> | ✅ | ✅ gemessen (Testdaten, 21.10.2026) · Hersteller-A2L |
-| Siemens MSD85 (BMW) | <sub>ungeprüft</sub> | – | ✅ | ✅ gemessen (Testdaten, 21.10.2026) · Hersteller-A2L |
-| Bosch EDC16C31 / C35 (BMW) | PowerPC | – | ✅ | ✅ gemessen · Hersteller-A2L |
-| BMW ME9 / ME9.2.1 | PowerPC | – | ✅ | ✅ validiert · Hersteller-A2L |
-| Siemens MS43 (BMW) | C167 | ✅ | ✅ | ✅ validiert · Standard-XDFs inklusive |
-| Siemens MS41 / MS42 (BMW) | C167 | ✅ | ✅ | 🟡 gemessen, Erkennung gering (MS42: 22 von 213 exakt) |
-| Siemens MS45 | C167 | – | ✅ | 🟡 gemessen, Erkennung gering (30 von 472 exakt) |
-| Bosch ME7 / ME7.5 (Volvo, VAG) | C167 | ✅ | ✅ | 🟡 gemessen · nur Teil-Referenz (Community-XDF) |
-| BMW MSS54 | CPU32 | – | ✅ | ✅ gemessen · vollständige XDF |
-| GM P01 | 68k | ✅ | – | 🟡 gemessen · nur Teil-Referenz |
-| Denso SH-2 (Subaru) | SH-2 | ✅ | ✅ | 🟡 gemessen · nur Teil-Referenz (RomRaider-Auswahl) |
-| Bosch M4.4 · Motronic · Renault Fenix | 8051 · 68HC11 | 🟡 | – | 🟡 gemessen · nur Teil-Referenz |
-| Bosch MED17.1.62 · MED9 | TriCore · PowerPC | – | ✅ | 🟡 nur Teil-Referenz |
-| Continental SIM2K (Hyundai) | TriCore | – | 🟡 | 🟡 gemessen, Erkennung unzureichend |
-| Speeduino (Open Source) | AVR / ARM | – | – | 🟡 gemessen (14 Abstimmungen), ohne Definition schwach – `.ini` ist öffentlich |
-| Delco Multec S („D98…“) | HC12 | – | – | ⚪ keine rechtlich nutzbaren Referenzdaten – [Recherche](docs/DELCO_D98_RESEARCH.md) |
-| Bosch MEVD17.2 / MEVD17.2.3 · Siemens MSV90 (BMW) | TriCore | 🧪 <sub>Vollflash</sub> | ✅ | 🧪 nur in den Vorabversionen 1.21.0-rc1/-rc2 (keine stabile Version) an privaten A2L gemessen – [Roadmap B](ROADMAP.md#b-erkennungsgüte-1201--1210-rc1-vorabversion) |
-| EDC17 (weitere) · MED17.5/17.7 · MG1 · MD1 · Simos · SID | – | – | – | ⚪ nicht validiert – keine rechtlich sicheren Referenzdaten öffentlich |
+Stand der [Support-Matrix](docs/ECU_SUPPORT_MATRIX.md): geprüft für **1.21.0** am 29.11.2026, erzeugt aus einer
+einzigen versionierten Quelle. Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig erkannt
+werden; eine gemessene Erkennung ist **keine Flashfreigabe**.
 
-<sub>✅ gemessen · 🟡 teilweise · 🟠 nur im Entwicklungsstand gemessen · ⚪ noch keine Referenzdaten. Code-Verweise = Kennfeldadressen aus dem Programmcode.
-Alle Softwarestände und Zahlen: <a href="docs/ECU_SUPPORT.md">docs/ECU_SUPPORT.md</a> · in der App:
-<b>Hilfe → Unterstützte Steuergeräte …</b></sub>
+| Familie | Prozessor | Status | Exakt erkannte 2D-Kennfelder (gemessen mit 1.21.0-rc2) |
+|---|---|---|---|
+| Bosch MEVD17.2 (BMW N55) | TriCore | 🔵 Entwicklungsdaten | Vollflash 8 545 / 9 894 · Kalibrierbereich 4 837 / 9 894 <sub>(ab 2 × 2, 18 Abbilder)</sub> |
+| Bosch MEVD17.2.3 (BMW B38/B48) | TriCore | 🔵 Entwicklungsdaten¹ | Vollflash 17 356 / 23 511 · Kalibrierbereich 11 874 / 23 511 <sub>(ab 2 × 2, 46 Abbilder)</sub> |
+| Siemens MSD80 (BMW N43/N53/N54) | TriCore | 🔵 Entwicklungsdaten¹ | Vollflash 23 564 / 24 622 · Kalibrierbereich 11 492 / 27 360 <sub>(ab 2 × 2, 61 Abbilder)</sub> |
+| Siemens MSV90 (BMW N52) | TriCore | 🔵 Entwicklungsdaten¹ | Vollflash 9 727 / 10 722 · Kalibrierbereich 4 156 / 13 340 <sub>(ab 2 × 2, 35 Abbilder)</sub> |
+| Bosch ME9 (BMW N40) | PowerPC | 🔵 Entwicklungsdaten¹ | Kalibrierbereich 413 / 1 024 <sub>(ab 2 × 2, 3 Abbilder)</sub> |
+| Siemens MS43 | C167 | 🔵 Entwicklungsdaten | 197 / 367, Präzision 78 % <sub>(ab 4 × 4, Community-XDF)</sub> |
+| Siemens MS42 | C167 | 🔵 Regression | 22 / 213, Präzision 71 % – Erkennung gering |
+| Bosch EDC17CP09 · EDC16C31/C35 · ME9.2.1 · MED9.1 · MED17.1.62 · ME7/ME7.5 · M4.4 · Siemens MSD85 · MS45 · BMW MSS54 · Denso SH-2 (Subaru) · GM P01 · Hyundai/Kia SIM2K · Speeduino | – | 🕓 historisch | Messung vom 21.10.2026 (1.15/1.16); Referenzpaare liegen nicht mehr vor, nicht wiederholt |
+| Bosch EDC17 (weitere) · EDC16C34 · MED17.5/17.7 · MEVD17.4.6 · MG1 · MD1 · Continental Simos · SID · Siemens MSD81/MSV70/MSV80 | – | 🏷️ nur Identifikation | Familie aus Kennungen benennbar; Erkennung **nicht gemessen** |
+| Delco Multec S („D98…“) · Siemens MSS60 | – | ⚪ nicht getestet | keine rechtlich nutzbaren Referenzpaare – [Delco-Recherche](docs/DELCO_D98_RESEARCH.md) |
+
+<sub>🔵 Auf Entwicklungsdaten gemessen = echte Firmware mit Hersteller-A2L, die Regeln wurden an diesen oder verwandten
+Daten entwickelt. ¹ Teilweise Holdout eines Datengebers, nur als Regression genutzt – **nichts davon ist unabhängig
+validiert**. Private Referenzen, veröffentlicht werden nur Zählwerte. Vollflash und Kalibrierbereich sind getrennt
+angegeben (gleiche Softwarestände). Alle Werte, Grenzen und Quellen: <a href="docs/ECU_SUPPORT_MATRIX.md">docs/ECU_SUPPORT_MATRIX.md</a>
+· in der App: <b>Hilfe → Unterstützte Steuergeräte …</b></sub>
 
 > 🤝 **Du hast ein Original mit passender, rechtmäßig nutzbarer Definition?** Genau solche Messungen bringen das
 > Projekt weiter – siehe [CONTRIBUTING.md](CONTRIBUTING.md). Bitte **keine Original-Firmware hochladen**.

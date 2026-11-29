@@ -1,0 +1,1992 @@
+{
+ "format": 2,
+ "reviewed_for": "1.21.0",
+ "reviewed_on": "2026-11-29",
+ "note": "Messwerte: aktuelle Messungen mit der Erkennung von v1.21.0-rc2 (Commit edd926c, Erkennung byte-identisch zu 0df29ee) bzw. direkt mit 0df29ee; ältere Werte als historisch markiert. Private Referenzen bleiben lokal, veröffentlicht werden nur Zählwerte. Prozessorangaben mit Quelle; Drittquellen sind gekennzeichnet.",
+ "entries": [
+  {
+   "id": "bosch-edc17cp09",
+   "kind": "ECU",
+   "family": "Bosch EDC17CP09",
+   "manufacturer": "Bosch",
+   "platform": "EDC17",
+   "match": [
+    "EDC17CP09"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1796"
+   ],
+   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand (BMW). Gruppenkennfelder mit gemeinsamen Achsen (MapG) werden kaum erkannt; TriCore-Code-Verweise auf Kennfelder ließen sich nicht nutzen (Zugriff nicht über movh.a/lea).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Familie aus EPK richtig (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "siemens-msd80",
+   "kind": "ECU",
+   "family": "Siemens MSD80",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MSD8x",
+   "match": [
+    "MSD80"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [
+    "TC1796"
+   ],
+   "limits": "N53/N54 Entwicklungsdaten, N43 Holdout (nur Regression), I8A0S-Vollflash mit Community-Teil-XDF (Entwicklung). Gemessen ohne Lernmodell; die Messung vom 21.10.2026 (37IIA…, mit Lernmodell) ist historisch.",
+   "needed": "",
+   "vehicles": [
+    {
+     "make": "BMW",
+     "detail": "Motoren N53, N54, N43",
+     "evidence": "measured-data",
+     "source": "A2L-Projekte des privaten Messbestands (nur Linie)"
+    }
+   ],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "partial",
+     "note": "Aus der Datei 0 von 62 Abbildern bestimmbar (keine Kennung); Identität über die EPK-Prüfung einer passenden A2L (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "experimental",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet."
+    },
+    "function_identification": {
+     "status": "experimental",
+     "note": "QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 stabil ab Werk aus (Vorschlag E1)."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "siemens-msd85",
+   "kind": "ECU",
+   "family": "Siemens MSD85",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MSD8x",
+   "match": [
+    "MSD85"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1796"
+   ],
+   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand; Identität nur über A2L-EPK.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Keine Kennung in der Datei (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc16c35",
+   "kind": "ECU",
+   "family": "Bosch EDC16C35",
+   "manufacturer": "Bosch",
+   "platform": "EDC16",
+   "match": [
+    "EDC16C35"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (NXP/ST)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "MPC562",
+    "MPC564"
+   ],
+   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "EDC16-Bereiche rechnerisch implementiert; OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Mehrdeutig: Datei nennt C31 und C35 (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc16c31",
+   "kind": "ECU",
+   "family": "Bosch EDC16C31",
+   "manufacturer": "Bosch",
+   "platform": "EDC16",
+   "match": [
+    "EDC16C31"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (MPC5xx)",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig. Drittquelle nennt zusätzlich TC299, TC389 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "EDC16-Bereiche rechnerisch implementiert; OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Mehrdeutig: Datei nennt C31 und C35 (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-me9",
+   "kind": "ECU",
+   "family": "Bosch ME9",
+   "manufacturer": "Bosch",
+   "platform": "ME9",
+   "match": [
+    "ME9"
+   ],
+   "aliases": [],
+   "processor": "PowerPC",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "N40-Kalibrierbereiche (Holdout, nur Regression); die Messung ME9 770115XE vom 21.10.2026 ist historisch.",
+   "needed": "",
+   "vehicles": [
+    {
+     "make": "BMW",
+     "detail": "Motor N40",
+     "evidence": "measured-data",
+     "source": "A2L-Projekte des privaten Messbestands (nur Linie)"
+    }
+   ],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "independent",
+     "note": "Bosch-Multipoint-Tabellen: 199/199 Herstellerwerte in drei Originalen (ME7.x, ME9, MED9); deckt nur die Tabellen ab."
+    },
+    "checksum_correction": {
+     "status": "partial",
+     "note": "Nur Multipoint-Tabellen, nur bei eindeutiger Identifikation oder ausreichendem Beleg am Original; Vorschau."
+    },
+    "ecu_identification": {
+     "status": "partial",
+     "note": "ME9-N40-Kalibrierbereiche: 0 von 3 aus der Datei bestimmbar (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-me9.2.1",
+   "kind": "ECU",
+   "family": "Bosch ME9.2.1",
+   "manufacturer": "Bosch",
+   "platform": "ME9",
+   "match": [
+    "ME9.2.1"
+   ],
+   "aliases": [],
+   "processor": "PowerPC",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Ein Softwarestand; keine Kennung in der Datei.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "independent",
+     "note": "Bosch-Multipoint-Tabellen: 199/199 Herstellerwerte in drei Originalen (ME7.x, ME9, MED9); deckt nur die Tabellen ab."
+    },
+    "checksum_correction": {
+     "status": "partial",
+     "note": "Nur Multipoint-Tabellen, nur bei eindeutiger Identifikation oder ausreichendem Beleg am Original; Vorschau."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Keine Kennung in der Datei (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "siemens-ms45",
+   "kind": "ECU",
+   "family": "Siemens MS45",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MS4x",
+   "match": [
+    "MS45"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (NXP/ST)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "MPC555"
+   ],
+   "limits": "Niedrige Abdeckung (Datensatzformat ohne Kopf). Gemessen, Erkennung unzureichend (bestenfalls 30 von 472 exakt, Präzision höchstens 66%). Prozessor: frühere Katalogangabe C167 widerspricht der Drittquelle (MPC555); ungeklärt.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Keine Kennung in der Datei (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "siemens-ms43",
+   "kind": "ECU",
+   "family": "Siemens MS43",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MS4x",
+   "match": [
+    "MS43"
+   ],
+   "aliases": [],
+   "processor": "C16x/ST10",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [],
+   "limits": "Community-XDF (vollständig). Bis 1.18.2 Trainingsdaten des entfernten Lernmodells; Regeln daran entwickelt.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "development",
+     "note": "Signatur im Abbild (core/profiles), am Original erkannt (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "development",
+     "note": "C16x-Codeverweise; mit rc2 gemessen (Entwicklungsdaten)."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "siemens-ms42",
+   "kind": "ECU",
+   "family": "Siemens MS42",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MS4x",
+   "match": [
+    "MS42"
+   ],
+   "aliases": [],
+   "processor": "C16x/ST10",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [],
+   "limits": "Community-XDF (vollständig). BIN nur als Regression freigegeben (kein Training).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "development",
+     "note": "Signatur im Abbild (core/profiles), am Original erkannt (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "development",
+     "note": "C16x-Codeverweise; mit rc2 gemessen (Entwicklungsdaten)."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-med17.1.62",
+   "kind": "ECU",
+   "family": "Bosch MED17.1.62",
+   "manufacturer": "Bosch",
+   "platform": "MED17",
+   "match": [
+    "MED17.1.62",
+    "MED17.1"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1793"
+   ],
+   "limits": "Nur Kalibrierbereich (496 KB) mit Teil-XDF: Präzision nicht messbar.",
+   "needed": "Hersteller-A2L zu einem der Stände",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Nur Teilenummer, keine Familie (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-med9.1",
+   "kind": "ECU",
+   "family": "Bosch MED9.1",
+   "manufacturer": "Bosch",
+   "platform": "MED9",
+   "match": [
+    "MED9.1",
+    "MED9"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (NXP/ST)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "MPC562"
+   ],
+   "limits": "Teil-XDF mit 43 Kennfeldern.",
+   "needed": "vollständige A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "independent",
+     "note": "Bosch-Multipoint-Tabellen: 199/199 Herstellerwerte in drei Originalen (ME7.x, ME9, MED9); deckt nur die Tabellen ab."
+    },
+    "checksum_correction": {
+     "status": "partial",
+     "note": "Nur Multipoint-Tabellen, nur bei eindeutiger Identifikation oder ausreichendem Beleg am Original; Vorschau."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Familie aus EPK richtig (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-me7.5",
+   "kind": "ECU",
+   "family": "Bosch ME7.5",
+   "manufacturer": "Bosch",
+   "platform": "ME7",
+   "match": [
+    "ME7.5"
+   ],
+   "aliases": [],
+   "processor": "C16x/ST10",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [
+    "MPC562",
+    "TC1724"
+   ],
+   "limits": "Community-XDFs (Teilreferenz).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "development",
+     "note": "Multipoint unabhängig belegt; zusätzlich ROMSYS, CRC-Tabelle, Hauptdaten-Prüfsumme, Hauptprogramm am Original ME7.5 gemessen (8/8). Hauptdaten-CRC32 nicht unterstützt."
+    },
+    "checksum_correction": {
+     "status": "partial",
+     "note": "Nur Multipoint-Tabellen, nur bei eindeutiger Identifikation oder ausreichendem Beleg am Original; Vorschau."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Familie aus EPK richtig, 2 Dateien (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-me7-volvo",
+   "kind": "ECU",
+   "family": "Bosch ME7 (Volvo)",
+   "manufacturer": "Bosch",
+   "platform": "ME7",
+   "match": [
+    "ME7.0.1",
+    "ME7"
+   ],
+   "aliases": [],
+   "processor": "C16x/ST10",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [],
+   "limits": "Community-XDFs (Teilreferenz).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "development",
+     "note": "Multipoint unabhängig belegt; zusätzlich ROMSYS, CRC-Tabelle, Hauptdaten-Prüfsumme, Hauptprogramm am Original ME7.5 gemessen (8/8). Hauptdaten-CRC32 nicht unterstützt."
+    },
+    "checksum_correction": {
+     "status": "partial",
+     "note": "Nur Multipoint-Tabellen, nur bei eindeutiger Identifikation oder ausreichendem Beleg am Original; Vorschau."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Familie aus EPK richtig, 2 Dateien (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-m4.4",
+   "kind": "ECU",
+   "family": "Bosch M4.4",
+   "manufacturer": "Bosch",
+   "platform": "Motronic",
+   "match": [
+    "M4.4"
+   ],
+   "aliases": [],
+   "processor": "8051",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Teil-XDF.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Familie aus EPK richtig (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "gm-p01",
+   "kind": "ECU",
+   "family": "GM P01",
+   "manufacturer": "GM/Delco",
+   "platform": "P01",
+   "match": [],
+   "aliases": [
+    "P01"
+   ],
+   "processor": "Motorola 68k",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Teil-XDF; keine Kennung in der Datei.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Keine Kennung in der Datei (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "denso-sh2-subaru",
+   "kind": "ECU",
+   "family": "Denso SH-2 (Subaru 5EAT)",
+   "manufacturer": "Denso",
+   "platform": "Denso SH",
+   "match": [],
+   "aliases": [
+    "Subaru 5EAT"
+   ],
+   "processor": "Renesas SuperH",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "RomRaider-Auswahl (Teilreferenz).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "historical",
+     "note": "Keine Kennung in der Datei (21.10.2026)."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "kefico-sim2k",
+   "kind": "ECU",
+   "family": "Hyundai/Kia SIM2K (Hyundai N)",
+   "manufacturer": "Hyundai Kefico",
+   "platform": "SIM2K",
+   "match": [],
+   "aliases": [
+    "SIM2K"
+   ],
+   "processor": "Infineon TriCore",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Community-XDF; zur Konfidenz-Kalibrierung verwendet. Code-Verweise über Basisregister nicht gelöst. Gemessen, Erkennung unzureichend (bestenfalls 15 von 555 exakt, Präzision höchstens 18%).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "unsupported",
+     "note": "Kein Muster für diese Familie."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bmw-mss54",
+   "kind": "ECU",
+   "family": "BMW MSS54",
+   "manufacturer": "BMW",
+   "platform": "MSS5x",
+   "match": [
+    "MSS54"
+   ],
+   "aliases": [],
+   "processor": "Motorola CPU32",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Community-XDF; zur Konfidenz-Kalibrierung verwendet.",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "unsupported",
+     "note": "Kein Muster für diese Familie."
+    },
+    "code_detection": {
+     "status": "historical",
+     "note": "Codeanalysator für diese Architektur vorhanden; nur in der Messung vom 21.10.2026 enthalten."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "speeduino",
+   "kind": "ECU",
+   "family": "Speeduino (Open Source, TunerStudio)",
+   "manufacturer": "Speeduino (Open Source)",
+   "platform": "Speeduino",
+   "match": [
+    "Speeduino"
+   ],
+   "aliases": [],
+   "processor": "AVR / ARM",
+   "processor_source": "Projektdokumentation",
+   "mcu": [],
+   "limits": "Kalibrierabbild aus offizieller Definition (GPL-2.0) und Abstimmungen (CC BY-NC 4.0), mit tools/tunerstudio_image erzeugt. Tabellen liegen vor ihren Achsen (ohne Anzahl-Kopf); dieses Muster erkennt die Suche ohne Definition nicht zuverlässig – für offene Steuergeräte ist die öffentliche .ini die Definition. Gemessen, Erkennung unzureichend (bestenfalls 2 von 20 exakt, Präzision höchstens 75%).",
+   "needed": "",
+   "vehicles": [],
+   "sources": [],
+   "status_override": "partial",
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "unsupported",
+     "note": "Kein Muster für diese Familie."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc17cp14-group",
+   "kind": "ECU",
+   "family": "Bosch EDC17CP14 / CP20 / CP44 / CP45 / CP46",
+   "manufacturer": "Bosch",
+   "platform": "EDC17",
+   "match": [
+    "EDC17CP14",
+    "EDC17CP20",
+    "EDC17CP44",
+    "EDC17CP45",
+    "EDC17CP46"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1796",
+    "TC1797"
+   ],
+   "limits": "",
+   "needed": "Original-BIN (vollständiger Flash) + passende Hersteller-A2L mit EPK, je 2 Softwarestände",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc17c46-group",
+   "kind": "ECU",
+   "family": "Bosch EDC17C46 / C64 / C74",
+   "manufacturer": "Bosch",
+   "platform": "EDC17",
+   "match": [
+    "EDC17C46",
+    "EDC17C64",
+    "EDC17C74"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1767",
+    "TC1797",
+    "TC1793"
+   ],
+   "limits": "",
+   "needed": "Original-BIN + passende A2L, je 2 Softwarestände",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc17cp02",
+   "kind": "ECU",
+   "family": "Bosch EDC17CP02",
+   "manufacturer": "Bosch",
+   "platform": "EDC17",
+   "match": [
+    "EDC17CP02"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1766"
+   ],
+   "limits": "Nur A2L vorhanden (4P1C2558), keine Firmware. Drittquelle nennt zusätzlich SH7254x (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "needed": "Firmware zum Softwarestand 4P1C2558",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "bosch-med17.5-group",
+   "kind": "ECU",
+   "family": "Bosch MED17.5 / 17.5.5 / 17.5.25 / 17.7 / 17.7.2",
+   "manufacturer": "Bosch",
+   "platform": "MED17",
+   "match": [
+    "MED17.5",
+    "MED17.5.5",
+    "MED17.5.25",
+    "MED17.7",
+    "MED17.7.2"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1766",
+    "TC1767",
+    "TC1782",
+    "TC1797"
+   ],
+   "limits": "",
+   "needed": "Original-BIN + passende A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "bosch-mevd17.2",
+   "kind": "ECU",
+   "family": "Bosch MEVD17.2",
+   "manufacturer": "Bosch",
+   "platform": "MED17",
+   "match": [
+    "MEVD17.2"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [],
+   "limits": "Nur BMW-N55-Stände eines Datengebers (Entwicklungsdaten). Präzision nicht ausweisbar (A2L beschreibt nicht jede Tabelle). TriCore-Codeerkennung experimentell.",
+   "needed": "",
+   "vehicles": [
+    {
+     "make": "BMW",
+     "detail": "Motor N55",
+     "evidence": "manufacturer",
+     "source": "BMW-Schulungsunterlage N55 (DME MEVD17.2), https://manualslib.com/manual/1590417/Bmw-N55.html?page=87"
+    },
+    {
+     "make": "BMW",
+     "detail": "Motor N55",
+     "evidence": "measured-data",
+     "source": "A2L-Projekte des privaten Messbestands (nur Linie)"
+    }
+   ],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "partial",
+     "note": "18 von 18 Abbildern (9 Vollflash, 9 Kalibrierbereiche) über die Bosch-EPK benannt: 14 × MEVD17.2, 4 × nur Plattform MED17 (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "experimental",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet."
+    },
+    "function_identification": {
+     "status": "experimental",
+     "note": "QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 stabil ab Werk aus (Vorschlag E1)."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-mevd17.2.3",
+   "kind": "ECU",
+   "family": "Bosch MEVD17.2.3",
+   "manufacturer": "Bosch",
+   "platform": "MED17",
+   "match": [
+    "MEVD17.2.3"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [
+    "TC1793"
+   ],
+   "limits": "Holdout eines Datengebers (B38, B38I12, B48), nur als Regression genutzt; eine Regel (QP6) wurde für B38I12 eingeführt, daher nicht unabhängig.",
+   "needed": "",
+   "vehicles": [
+    {
+     "make": "BMW",
+     "detail": "Motoren B38, B48",
+     "evidence": "measured-data",
+     "source": "A2L-Projekte des privaten Messbestands (nur Linie)"
+    }
+   ],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "partial",
+     "note": "46 von 46 Abbildern mit Bosch-EPK erkannt, die Familie aber nur als „MEVD“ benannt (Variante 17.2.3 nicht aufgelöst; Messung rc2)."
+    },
+    "code_detection": {
+     "status": "experimental",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "bosch-mevd17.4.6",
+   "kind": "ECU",
+   "family": "Bosch MEVD17.4.6",
+   "manufacturer": "Bosch",
+   "platform": "MED17",
+   "match": [
+    "MEVD17.4.6"
+   ],
+   "aliases": [],
+   "processor": "",
+   "processor_source": "",
+   "mcu": [],
+   "limits": "Nur Namenserkennung über die Bosch-EPK; keine Firmware/Referenz-Paare, Erkennungsqualität unbekannt.",
+   "needed": "Originalabbild + passende Hersteller-A2L desselben Softwarestands (mindestens zwei Stände), Herkunft dokumentiert.",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Architektur unbekannt."
+    }
+   }
+  },
+  {
+   "id": "bosch-md1-group",
+   "kind": "ECU",
+   "family": "Bosch MD1 (MD1CS001, MD1CS004, MD1CP002)",
+   "manufacturer": "Bosch",
+   "platform": "MD1",
+   "match": [
+    "MD1CS001",
+    "MD1CS004",
+    "MD1CP002"
+   ],
+   "aliases": [],
+   "processor": "uneinheitlich in der Drittquelle (Infineon AURIX (TriCore) / PowerPC (NXP/ST))",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "SPC5777M",
+    "TC298"
+   ],
+   "limits": "",
+   "needed": "Original-BIN + passende A2L (DAMOS) mit EPK",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Architektur nicht eindeutig belegt."
+    }
+   }
+  },
+  {
+   "id": "bosch-mg1-group",
+   "kind": "ECU",
+   "family": "Bosch MG1 (MG1CS001, MG1CS002, MG1CS011, MG1CS201)",
+   "manufacturer": "Bosch",
+   "platform": "MG1",
+   "match": [
+    "MG1CS001",
+    "MG1CS002",
+    "MG1CS011",
+    "MG1CS201"
+   ],
+   "aliases": [],
+   "processor": "Infineon AURIX (TriCore)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC298"
+   ],
+   "limits": "Drittquelle nennt zusätzlich SPC5777M (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "needed": "Original-BIN + passende A2L mit EPK",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "conti-simos-group",
+   "kind": "ECU",
+   "family": "Continental Simos 8 / 10 / 12 / 18.1 / 18.2 / 18.10 / 19",
+   "manufacturer": "Siemens/Continental",
+   "platform": "Simos",
+   "match": [
+    "SIMOS8",
+    "SIMOS10",
+    "SIMOS12",
+    "SIMOS18",
+    "SIMOS19"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "",
+   "needed": "Original-BIN + A2L",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "conti-sid-group",
+   "kind": "ECU",
+   "family": "Continental SID208 / SID807 / SID807EVO / SID310 / SID321",
+   "manufacturer": "Siemens/Continental",
+   "platform": "SID",
+   "match": [
+    "SID208",
+    "SID807",
+    "SID310",
+    "SID321"
+   ],
+   "aliases": [],
+   "processor": "uneinheitlich in der Drittquelle (Infineon AURIX (TriCore) / Infineon TriCore (AUDO) / PowerPC (NXP/ST))",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1797",
+    "TC298",
+    "MPC555",
+    "MPC5674F",
+    "TC1796",
+    "TC1791",
+    "TC297"
+   ],
+   "limits": "",
+   "needed": "Original-BIN + A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Architektur nicht eindeutig belegt."
+    }
+   }
+  },
+  {
+   "id": "siemens-msd81-msv70-msv80",
+   "kind": "ECU",
+   "family": "Siemens MSD81 / MSV70 / MSV80",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MSD8x/MSV",
+   "match": [
+    "MSD81",
+    "MSV70",
+    "MSV80"
+   ],
+   "aliases": [],
+   "processor": "uneinheitlich in der Drittquelle (Infineon TriCore (AUDO) / PowerPC (NXP/ST))",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "TC1796",
+    "MPC563"
+   ],
+   "limits": "",
+   "needed": "Original-BIN + A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Architektur nicht eindeutig belegt."
+    }
+   }
+  },
+  {
+   "id": "siemens-msv90",
+   "kind": "ECU",
+   "family": "Siemens MSV90",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MSV",
+   "match": [
+    "MSV90"
+   ],
+   "aliases": [],
+   "processor": "Infineon TriCore (AUDO)",
+   "processor_source": "eigene Analyse (Programmcode dieser Familie dekodiert)",
+   "mcu": [
+    "TC1796"
+   ],
+   "limits": "Holdout eines Datengebers (N52), nur Regression.",
+   "needed": "",
+   "vehicles": [
+    {
+     "make": "BMW",
+     "detail": "Motor N52",
+     "evidence": "measured-data",
+     "source": "A2L-Projekte des privaten Messbestands (nur Linie)"
+    }
+   ],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "partial",
+     "note": "Aus der Datei 0 von 35 Abbildern bestimmbar; Identität über die EPK-Prüfung einer passenden A2L (Messung rc2)."
+    },
+    "code_detection": {
+     "status": "experimental",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet."
+    },
+    "scaling_units": {
+     "status": "partial",
+     "note": "Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition."
+    }
+   }
+  },
+  {
+   "id": "delco-multec-s",
+   "kind": "ECU",
+   "family": "Delphi/Delco Multec S („D98…“)",
+   "manufacturer": "Delphi/Delco",
+   "platform": "Multec",
+   "match": [
+    "Multec S",
+    "Multec-S"
+   ],
+   "aliases": [],
+   "processor": "Motorola HC12",
+   "processor_source": "frühere Katalogangabe (unbelegt)",
+   "mcu": [],
+   "limits": "Kein rechtlich nutzbares Abbild öffentlich gefunden; kein Multec-S-Profil.",
+   "needed": "Unverändertes 128-KiB-Original mit Kennungsblock + passende Definition zur selben D-Nummer, je 2 Stände",
+   "vehicles": [],
+   "sources": [],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "unsupported",
+     "note": "Kein Muster für diese Familie."
+    },
+    "code_detection": {
+     "status": "untested",
+     "note": "Codeanalysator für diese Architektur vorhanden (TriCore experimentell); für diese Familie nicht gemessen."
+    }
+   }
+  },
+  {
+   "id": "bosch-edc16c34-group",
+   "kind": "ECU",
+   "family": "Bosch EDC16C34 / EDC16CP34",
+   "manufacturer": "Bosch",
+   "platform": "EDC16",
+   "match": [
+    "EDC16C34",
+    "EDC16CP34"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (NXP/ST)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "MPC562",
+    "MPC564"
+   ],
+   "limits": "Drittquelle nennt zusätzlich C167 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "needed": "Original-BIN + A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "experimental",
+     "note": "EDC16-Bereiche rechnerisch implementiert; OEM-Nachweis fehlt."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Korrektur gesperrt bis zum OEM-Nachweis."
+    },
+    "ecu_identification": {
+     "status": "experimental",
+     "note": "Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    }
+   }
+  },
+  {
+   "id": "siemens-mss60",
+   "kind": "ECU",
+   "family": "Siemens MSS60",
+   "manufacturer": "Siemens/Continental",
+   "platform": "MSS6x",
+   "match": [
+    "MSS60"
+   ],
+   "aliases": [],
+   "processor": "PowerPC (NXP/ST)",
+   "processor_source": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+   "mcu": [
+    "MPC563"
+   ],
+   "limits": "Nur WinOLS-Projekt (.ols) vorhanden.",
+   "needed": "Original-BIN + A2L",
+   "vehicles": [],
+   "sources": [
+    {
+     "title": "AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text)",
+     "url": "https://autotuner.com/cdn/shop/files/compatibility-list.pdf"
+    }
+   ],
+   "capabilities": {
+    "editing": {
+     "status": "partial",
+     "note": "Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.",
+     "note_en": "Editing through a definition or reviewed finds with the central write check (all write paths tested synthetically); independent of the family. No flash release."
+    },
+    "vehicle_identification": {
+     "status": "unsupported",
+     "note": "Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.",
+     "note_en": "The app does not identify vehicles. Listed vehicles are catalogue data with a source."
+    },
+    "checksum_check": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "checksum_correction": {
+     "status": "unsupported",
+     "note": "Kein Verfahren für diese Familie."
+    },
+    "ecu_identification": {
+     "status": "unsupported",
+     "note": "Kein Muster für diese Familie."
+    },
+    "code_detection": {
+     "status": "unsupported",
+     "note": "Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster."
+    }
+   }
+  }
+ ]
+}
