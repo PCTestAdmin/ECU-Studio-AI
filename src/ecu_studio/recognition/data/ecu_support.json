@@ -137,7 +137,7 @@
    "processor": "PowerPC (MPC5xx)",
    "processor_source": "frühere Katalogangabe (unbelegt)",
    "mcu": [],
-   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig. Drittquelle nennt zusätzlich TC299, TC389 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "limits": "Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig. Drittquelle nennt zusätzlich TC299, TC389 (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).",
    "needed": "",
    "vehicles": [],
    "sources": [],
@@ -260,7 +260,7 @@
     "MPC562",
     "MPC564"
    ],
-   "limits": "Drittquelle nennt zusätzlich C167 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "limits": "Drittquelle nennt zusätzlich C167 (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).",
    "needed": "Original-BIN + A2L",
    "vehicles": [],
    "sources": [
@@ -579,7 +579,7 @@
    "mcu": [
     "TC1766"
    ],
-   "limits": "Nur A2L vorhanden (4P1C2558), keine Firmware. Drittquelle nennt zusätzlich SH7254x (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "limits": "Nur A2L vorhanden (4P1C2558), keine Firmware. Drittquelle nennt zusätzlich SH7254x (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).",
    "needed": "Firmware zum Softwarestand 4P1C2558",
    "vehicles": [],
    "sources": [
@@ -2795,7 +2795,7 @@
    "mcu": [
     "TC298"
    ],
-   "limits": "Drittquelle nennt zusätzlich SPC5777M (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).",
+   "limits": "Drittquelle nennt zusätzlich SPC5777M (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).",
    "needed": "Original-BIN + passende A2L mit EPK",
    "vehicles": [],
    "sources": [

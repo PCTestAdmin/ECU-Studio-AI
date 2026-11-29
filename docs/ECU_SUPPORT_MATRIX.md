@@ -158,7 +158,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 
 **Bosch EDC16C31**
 
-- Grenzen: Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig. Drittquelle nennt zusätzlich TC299, TC389 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).
+- Grenzen: Historische Messung vom 21.10.2026 mit Hersteller-A2L, die lokal nicht mehr vorliegt: am 01.11.2026 nicht wiederholbar. Ein Softwarestand. Datei nennt C31 und C35 – Familie per Kennung mehrdeutig. Drittquelle nennt zusätzlich TC299, TC389 (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).
 - Steuergeräteidentifikation: Mehrdeutig: Datei nennt C31 und C35 (21.10.2026).
 - Fahrzeugidentifikation: Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.
 - Codegestützte Erkennung: Kein Codeanalysator für diese Architektur; nur Datensätze und Datenmuster.
@@ -169,7 +169,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 
 **Bosch EDC16C34 / EDC16CP34**
 
-- Grenzen: Drittquelle nennt zusätzlich C167 (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).
+- Grenzen: Drittquelle nennt zusätzlich C167 (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).
 - Benötigt: Original-BIN + A2L
 - Mikrocontroller: MPC562, MPC564 (AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text))
 - Steuergeräteidentifikation: Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen.
@@ -207,7 +207,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 
 **Bosch EDC17CP02**
 
-- Grenzen: Nur A2L vorhanden (4P1C2558), keine Firmware. Drittquelle nennt zusätzlich SH7254x (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).
+- Grenzen: Nur A2L vorhanden (4P1C2558), keine Firmware. Drittquelle nennt zusätzlich SH7254x (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).
 - Benötigt: Firmware zum Softwarestand 4P1C2558
 - Mikrocontroller: TC1766 (AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text))
 - Steuergeräteidentifikation: Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen.
@@ -394,7 +394,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 
 **Bosch MG1 (MG1CS001, MG1CS002, MG1CS011, MG1CS201)**
 
-- Grenzen: Drittquelle nennt zusätzlich SPC5777M (passt nicht zur Plattform, vermutlich Zeilenverschiebung im PDF; verworfen).
+- Grenzen: Drittquelle nennt zusätzlich SPC5777M (weicht von der Mehrheit der Plattform ab; nicht übernommen, ungeprüft).
 - Benötigt: Original-BIN + passende A2L mit EPK
 - Mikrocontroller: TC298 (AutoTuner Compatibility List, Export 28.10.2026 (Drittanbieter-Werkzeugliste; Spaltenzuordnung aus PDF-Text))
 - Steuergeräteidentifikation: Klartext-/EPK-Muster vorhanden, an echten Dateien dieser Familie nicht gemessen.
