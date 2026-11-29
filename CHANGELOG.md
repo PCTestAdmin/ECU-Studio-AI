@@ -1,3 +1,24 @@
+## Unveröffentlicht (für 1.21.0)
+
+- **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
+  (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
+  [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,
+  1D/2D-Erkennung, Achsen, Checksum-Prüfung/-Korrektur) mit acht Statuswerten von „unabhängig validiert“ bis „nicht
+  unterstützt“. Messungen mit Programmversion, Commit, Datum, Datenrolle (Entwicklung, Holdout, Regression) und
+  Abbildart (Vollflash/Kalibrierbereich); 2D ab 2 × 2 und ab 4 × 4 werden nie zusammengezählt, fehlende Werte stehen
+  als „–“, nie als 0 %.
+- **Veraltete Angaben korrigiert:** Messungen vom 21.10.2026 (1.15/1.16) sind als *historisch* gekennzeichnet; die alten
+  Status „validiert“/„teilweise“ entfallen. Neu aufgenommen mit den Messungen von 1.21.0-rc2: Bosch MEVD17.2,
+  MEVD17.2.3, ME9 (N40) und Siemens MSD80, MSV90 (auf Entwicklungsdaten gemessen, Holdout nur als Regression); mit
+  rc2 wiederholt: MS42, MS43, MSD80-Vollflash. Nichts davon ist unabhängig validiert. 33 → 36 Einträge
+  (ECU), keine TCU.
+- **Prüfungen:** `python -m ecu_studio.tools.support_matrix validate|build --check` und Tests erkennen doppelte
+  Einträge, widersprüchliche Familiennamen, Präzision ohne vollständige Referenz, lokale Pfade und Messungen einer
+  anderen Versionslinie; die Matrix muss für die Programmversion geprüft sein, sonst schlägt ein Test fehl.
+- **Fenster „Unterstützte Steuergeräte“:** neue Spalten (Art, Hersteller, Status, gemessene 2D-Erkennung,
+  Identifikation, Checksum-Prüfung) und eine Detailansicht je Eintrag mit allen Funktionen, Messungen, Grenzen und
+  Quellen. Keine Angabe ist eine Flashfreigabe.
+
 ## 1.21.0-rc2 (29.11.2026) – Release Candidate (experimentelle Vorabversion)
 
 Experimentelle Vorabversion zum Testen, nicht für den produktiven Einsatz. Inhalt: die Entwicklung nach 1.21.0-rc1 (Abschnitt

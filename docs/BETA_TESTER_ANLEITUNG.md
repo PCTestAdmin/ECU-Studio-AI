@@ -6,13 +6,20 @@ Diese Anleitung ist für Menschen, die messen möchten, wie gut ECU Studio Kennf
 
 ## Was du brauchst
 
-- Ein Testbuild von ECU Studio mit dem Testbericht (in 1.21.0-rc1 noch nicht enthalten; den Testbuild bekommst du von den Entwicklern).
+- ECU Studio AI **1.21.0-rc2** oder neuer ([Download](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)). Das ist eine **experimentelle Vorabversion** zum Testen, nicht für den produktiven Einsatz.
 - Eine Originalauslesung deines Steuergeräts (`.bin`), die du rechtmäßig nutzen darfst.
 - Die Definition zu **genau dieser** Datei: A2L, XDF oder CSV. Gehört die Definition zu einem anderen Softwarestand, ist das Ergebnis wertlos.
 
 Verwende nur Dateien, die du nutzen darfst. Gib keine Firmware oder Definitionen weiter. Der Bericht enthält beides nicht.
 
-## Am einfachsten: im Programm (ab dem Testbuild nach Qualitätsphase 6)
+## Vorabversion installieren
+
+- **Installer** `ECU-Studio-AI-1.21.0-rc2-setup.exe` (ohne Administratorrechte) ersetzt eine installierte ältere Version; Projekte und Einstellungen bleiben erhalten.
+- **Portable ZIP** `ECU-Studio-AI-1.21.0-rc2-windows-x64.zip`: in einen eigenen Ordner entpacken, `ECU-Studio-AI.exe` starten.
+- **Schon 1.21.0-rc1 installiert?** Mit **Einstellungen → Testkanal: Vorabversionen (Release Candidates) anbieten …** bietet das Programm rc2 als Update an. Der stabile Update-Kanal bietet Vorabversionen nie an.
+- **Echtheit prüfen:** Die SHA-256 der Datei (`Get-FileHash <datei>` in PowerShell) muss mit der `.sha256`-Datei des Releases übereinstimmen. Die Dateien sind **nicht signiert**; Windows SmartScreen kann beim ersten Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
+
+## Am einfachsten: im Programm (ab 1.21.0-rc2)
 
 Menü **Werkzeuge → Kennfelderkennung überprüfen (lokaler Test) …** öffnet einen Assistenten mit sieben Schritten:
 
@@ -57,6 +64,8 @@ Mit Strg+C brichst du jederzeit ab. Dann wird nichts gespeichert.
 
 ## Weitergabe
 
+Wenn du den Bericht teilen möchtest: Öffne ein [Erkennungsbericht-Issue](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=detection_report.yml) und füge den Inhalt der `.json`-Datei ein (keine Firmware, keine Definition anhängen). Fragen und Erfahrungen ohne Bericht gehören in die [Discussions](https://github.com/PCTestAdmin/ECU-Studio-AI/discussions).
+
 Ob, wie und an wen du den Bericht weitergibst, entscheidest allein du. ECU Studio überträgt nichts automatisch. Das Werkzeug enthält keinen Netzwerkcode. Öffne die `.json`-Datei vor der Weitergabe in einem Texteditor und prüfe, dass dort genau das steht, was die Vorschau gezeigt hat.
 
 ## Was der Bericht aussagt und was nicht
@@ -70,6 +79,14 @@ Ob, wie und an wen du den Bericht weitergibst, entscheidest allein du. ECU Studi
 - **„Linie: …“**: Die Steuergerätelinie enthält eine Nummer, einen Pfad oder Sonderzeichen. Gib nur Hersteller und Linie ein.
 - **„Die Messung ist fehlgeschlagen (…)“**: Oft gehört die Definition nicht zur Datei. Angezeigt wird nur die Fehlerart, weil vollständige Fehlermeldungen Dateipfade enthalten können. Die Option `--details` zeigt die ganze Meldung, nur auf deinem Bildschirm. Gib sie nicht weiter.
 - **„Die Zieldatei existiert bereits“**: Wähle einen anderen Dateinamen.
+
+## Fehler, Abstürze, Installations- oder Update-Probleme
+
+- Programmfehler und Abstürze: [Fehler melden](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=bug_report.yml).
+- Probleme bei Installation, Update oder Deinstallation: [Installation/Update melden](https://github.com/PCTestAdmin/ECU-Studio-AI/issues/new?template=install_update.yml).
+- Sicherheitsprobleme (z. B. eine Schreibprüfung, die etwas durchlässt): bitte **vertraulich** über [Sicherheitslücke melden](https://github.com/PCTestAdmin/ECU-Studio-AI/security/advisories/new).
+
+Bitte nie Original-Firmware, A2L-, DAMOS- oder XDF-Dateien anhängen. Steuergerätelinie, Programmversion und die Schritte zum Nachstellen reichen meistens.
 
 ## Für Geübte (ohne Assistent)
 

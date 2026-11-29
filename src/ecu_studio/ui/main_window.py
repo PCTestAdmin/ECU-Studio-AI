@@ -3540,12 +3540,11 @@ class Window(QMainWindow):
             self.identity_banner.hide();return
         ident,entry=self._identity()
         if entry:
-            measured=[s for s in entry.software if s.get('exact_2d') is not None]
-            best=max(measured,key=lambda s:s['exact_2d'],default=None)
-            quality=(f" – gemessen an {len(measured)} {'Softwarestand' if len(measured)==1 else 'Softwareständen'}, z. B. {best['exact_2d']} von {best['reference_2d']} Kennfeldern exakt"
-                     + (f", Präzision {best['precision_2d']:.0%}" if best and best.get('precision_2d') is not None else '')
-                     if best else '')
-            text=f'<b>{entry.family}</b> erkannt, Identifikation <b>{ident.level}</b> ({ident.level_reason}). Unterstützung: <b>{entry.status}</b>{quality}.'
+            from ..core import i18n
+            from ..core.support import status_label
+            en=i18n.language()=='en'
+            text=(f'<b>{entry.family}</b> erkannt, Identifikation <b>{ident.level}</b> ({ident.level_reason}). '
+                  f'Unterstützung: <b>{status_label(entry.status,en)}</b> – {entry.quality(en)}. Keine Flashfreigabe.')
         elif ident.family:
             text=(f'<b>{ident.family}</b> erkannt, Identifikation <b>{ident.level}</b> ({ident.level_reason}). Für diese Familie gibt es <b>keine Messung</b> – '
                   'Suchvorschläge sind ungeprüft.')
@@ -3560,7 +3559,9 @@ class Window(QMainWindow):
     def identity_text(self) -> str:
         """Identity markers found in the loaded image and the measured support status."""
         ident, entry = self._identity()
-        status = (f'Unterstützung: {entry.status} – {entry.family}' if entry
+        from ..core import i18n
+        from ..core.support import status_label
+        status = (f'Unterstützung: {status_label(entry.status, i18n.language() == "en")} – {entry.family}' if entry
                   else 'Unterstützung: keine Messung für diese Kennung' if ident.family
                   else 'Unterstützung: Familie nicht aus der Datei bestimmbar')
         return f'Kennung: {ident.summary()}' + chr(10) + status

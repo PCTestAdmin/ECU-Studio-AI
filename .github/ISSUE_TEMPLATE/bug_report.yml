@@ -1,37 +1,77 @@
-name: Fehler melden
-description: Etwas funktioniert nicht wie erwartet
+name: Fehler melden / Bug report
+description: Etwas funktioniert nicht wie erwartet, Absturz oder Fehlermeldung · Something does not work as expected, crash or error message
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        **Bitte keine Original-Firmware (BIN/ORI/OLS) anhängen.** Prüfsumme, Größe und Kennung reichen.
+        **Bitte keine Original-Firmware (BIN/ORI/OLS) und keine A2L-, DAMOS- oder XDF-Dateien anhängen.** Steuergerätelinie, Größe und Schritte reichen meistens.
+        **Please do not attach original firmware (BIN/ORI/OLS) or A2L, DAMOS or XDF files.** ECU line, size and steps are usually enough.
+
+        Sicherheitsprobleme (z. B. eine Schreibprüfung, die etwas durchlässt) bitte **vertraulich** melden:
+        security problems (e.g. a write check that lets something through) please report **privately**:
+        [Security advisory](https://github.com/PCTestAdmin/ECU-Studio-AI/security/advisories/new)
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht im Fenstertitel · Shown in the window title
+      placeholder: z. B. / e.g. 1.21.0-rc2
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installationsart · Installation type
+      options:
+        - Installer (setup.exe)
+        - Portable ZIP
+        - Aus dem Quellcode · From source
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-Version · Windows version
+      placeholder: z. B. / e.g. Windows 11 24H2
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bereich · Area
+      options:
+        - Kennfelderkennung ohne Definition · Map detection without definition
+        - A2L / DAMOS / XDF / CSV laden · Loading definitions
+        - Bearbeiten, Schreibprüfung, Rückgängig · Editing, write check, undo
+        - Vergleich, Wiedererkennung, Übertragung · Compare, re-identification, transfer
+        - Checksummen · Checksums
+        - Tester-Assistent · Tester assistant
+        - Oberfläche, Darstellung · User interface, display
+        - Absturz oder Hängen · Crash or hang
+        - Sonstiges · Other
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
-      label: Was ist passiert?
-      description: Was hast du gemacht, was hast du erwartet, was kam stattdessen?
+      label: Was ist passiert? · What happened?
+      description: Was hast du gemacht, was hast du erwartet, was kam stattdessen? · What did you do, what did you expect, what happened instead?
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Schritte zum Nachstellen
+      label: Schritte zum Nachstellen · Steps to reproduce
       placeholder: |
-        1. BIN öffnen …
-        2. Scan starten …
-  - type: input
-    id: version
-    attributes:
-      label: Version / Commit
-      placeholder: z. B. 1.14.0 oder Commit-Hash
+        1. BIN öffnen … / Open BIN …
+        2. Scan starten … / Start scan …
   - type: input
     id: ecu
     attributes:
-      label: Steuergerät (falls relevant)
-      placeholder: z. B. Siemens MS43 430069, 512 KB, SHA-256 …
+      label: Steuergerät (falls relevant) · ECU (if relevant)
+      placeholder: z. B. / e.g. Bosch ME7.5, 1 MiB
   - type: textarea
     id: log
     attributes:
-      label: Fehlermeldung / Log
+      label: Fehlermeldung / Log · Error message / log
+      description: Pfade und Dateinamen vor dem Einfügen bitte entfernen · Please remove paths and file names before pasting
       render: text

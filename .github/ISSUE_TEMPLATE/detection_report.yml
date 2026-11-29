@@ -1,40 +1,73 @@
-name: Erkennungsbericht
-description: Messergebnis der Kennfelderkennung für ein Steuergerät teilen
+name: Erkennungsbericht / Detection report
+description: Testbericht des lokalen Assistenten teilen (nur Zählwerte) · Share the local assistant's test report (counts only)
 labels: [detection]
 body:
   - type: markdown
     attributes:
       value: |
-        Danke fürs Messen! **Keine Original-Firmware anhängen** – nur Ergebnisse und Quellen.
-        Messung: `python -m ecu_studio.tools.structure_benchmark <bin> <xdf>`
+        Danke fürs Testen! · Thank you for testing!
+
+        **Keine Firmware (BIN/ORI/OLS), keine A2L-, DAMOS- oder XDF-Dateien anhängen.** Der Bericht enthält nur Zählwerte.
+        **Do not attach firmware (BIN/ORI/OLS) or A2L, DAMOS or XDF files.** The report contains counts only.
+
+        Bericht erstellen · Create the report: **Werkzeuge → Kennfelderkennung überprüfen (lokaler Test) …** /
+        **Tools → Check map detection (local test) …**
+        ([Anleitung](https://github.com/PCTestAdmin/ECU-Studio-AI/blob/main/docs/BETA_TESTER_ANLEITUNG.md) ·
+        [guide](https://github.com/PCTestAdmin/ECU-Studio-AI/blob/main/docs/BETA_TESTER_GUIDE.md))
   - type: input
-    id: ecu
+    id: line
     attributes:
-      label: Steuergerät und Software
-      placeholder: z. B. Bosch ME7.5, 8E0909518AL 0005
+      label: Steuergerätelinie · ECU line
+      description: Nur Hersteller und Linie, keine Software-, Teile- oder Fahrgestellnummern · Manufacturer and line only, no software, part or vehicle numbers
+      placeholder: z. B. / e.g. Bosch MED17.5, Siemens MSD80, Continental Simos 18
     validations:
       required: true
-  - type: input
-    id: cpu
+  - type: dropdown
+    id: reference
     attributes:
-      label: Prozessor (falls bekannt)
-      placeholder: z. B. C167, TriCore, PowerPC, 68HC11
-  - type: input
+      label: Art der Definition · Kind of definition
+      options:
+        - A2L / DAMOS
+        - XDF
+        - CSV
+    validations:
+      required: true
+  - type: dropdown
     id: source
     attributes:
-      label: Quelle der Definition und Lizenz
-      placeholder: z. B. öffentliches GitHub-Repository … , GPL-3.0
+      label: Herkunft der Definition · Origin of the definition
+      description: Hilft bei der Einordnung; die Definition selbst bitte nicht teilen · Helps the assessment; please do not share the definition itself
+      options:
+        - Hersteller-A2L/DAMOS zu genau dieser Software · OEM A2L/DAMOS for exactly this software
+        - Eigene oder gekaufte XDF/Definition · Own or purchased XDF/definition
+        - Öffentliche Definition (bitte Quelle unten nennen) · Public definition (please name the source below)
+        - Sonstiges · Other
     validations:
       required: true
   - type: textarea
-    id: result
+    id: report
     attributes:
-      label: Benchmark-Ergebnis (JSON)
+      label: Testbericht (Inhalt der .json-Datei) · Test report (content of the .json file)
+      description: Format `ecu-studio-tester-report/2`. Bitte vorher im Texteditor prüfen · Please check it in a text editor first.
       render: json
     validations:
       required: true
   - type: textarea
+    id: feedback
+    attributes:
+      label: Freiwilliges Feedback (.json, optional) · Voluntary feedback (.json, optional)
+      render: json
+  - type: textarea
     id: notes
     attributes:
-      label: Auffälligkeiten
-      description: Welche Kennfelder fehlen oder sind falsch? Adressen und Größen helfen.
+      label: Auffälligkeiten (optional) · Observations (optional)
+      description: |
+        Z. B. Arten von Kennfeldern, die fehlen oder falsch erkannt werden. Keine Adressen, Namen oder Nummern, die einen Softwarestand verraten.
+        E.g. kinds of maps that are missing or wrong. No addresses, names or numbers that reveal a software version.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Bestätigung · Confirmation
+      options:
+        - label: Ich habe den Bericht geprüft; er enthält keine Firmware, Definitionen, Pfade oder Kennungen. · I checked the report; it contains no firmware, definitions, paths or identifiers.
+          required: true

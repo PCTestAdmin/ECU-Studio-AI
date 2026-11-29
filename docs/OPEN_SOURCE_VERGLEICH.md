@@ -29,7 +29,7 @@ verglichen. Angaben zu fremden Projekten geben deren Stand vom 20.10.2026 wieder
 gespeicherten Achsen (`STD_AXIS`, `COM_AXIS`), WinOLS-.ols-Import, Vollständigkeitsanzeige je Familie.
 **Heute:** Checksummen-Suche und A2L-Datensätze sind umgesetzt (siehe unten); `.ols` wird bewusst nicht importiert
 (Inhalt nicht verifizierbar lesbar); statt einer Liste „erwarteter Kennfelder“ gibt es die gemessene
-Unterstützungsmatrix ([ECU_SUPPORT.md](ECU_SUPPORT.md), in der App **Hilfe → Unterstützte Steuergeräte …**).
+Unterstützungsmatrix ([ECU_SUPPORT_MATRIX.md](ECU_SUPPORT_MATRIX.md), in der App **Hilfe → Unterstützte Steuergeräte …**).
 
 **Eigenständig in ECU Studio AI:** familienübergreifende Erkennung ohne Definition mit Code-Verweisen
 (C16x, 68k, Denso, HC11, 8051, seit dem 30.10.2026 TriCore-Interpolationsaufrufe mit Achsen und Zelltyp) und Kopf-Datensätzen, gemessene Trefferquoten je Beweisart, Fehlalarm-Messung,
