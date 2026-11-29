@@ -1,25 +1,80 @@
-"""Help dialog: ECU/TCU support matrix with overall status, capabilities, measurements and limits."""
+"""Help dialog: ECU/TCU support matrix - search, filters, sortable table and a detail view.
+
+Model/view (QAbstractTableModel + QSortFilterProxyModel), so hundreds of entries filter instantly. Colours come
+from the application palette (light and dark theme). Interface texts come in German and English pairs (TEXT);
+catalogue notes and limits are German unless the entry carries an English version.
+A listed family is never a claim that its maps are recognised; no entry is a release for flashing.
+"""
 from __future__ import annotations
 import html
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHeaderView, QLabel, QSplitter, QTableWidget,
-                               QTableWidgetItem, QTextBrowser, QVBoxLayout)
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QGridLayout, QHeaderView, QLabel, QLineEdit,
+                               QSplitter, QTableView, QTextBrowser, QVBoxLayout)
 from ..core import i18n
-from ..core.support import CAPABILITIES, STATUSES, capability_label, document, load, status_label
+from ..core.support import CAPABILITIES, KINDS, STATUSES, capability_label, document, load, status_label
 
 MARK = {'independent': '✅', 'development': '🔵', 'partial': '🟡', 'experimental': '🧪', 'historical': '🕓',
         'identification': '🏷️', 'untested': '⚪', 'unsupported': '⛔'}
-COLUMNS = ('Steuergerät', 'Art', 'Hersteller', 'Architektur', 'Status', 'Automatische 2D-Erkennung (gemessen)',
-           'Steuergeräteidentifikation', 'Checksum-Prüfung')
+TEXT = {
+    'title': ('Unterstützte Steuergeräte', 'Supported control units'),
+    'col_family': ('Steuergerät', 'Control unit'), 'col_kind': ('Art', 'Kind'),
+    'col_maker': ('Hersteller', 'Manufacturer'), 'col_arch': ('Architektur', 'Architecture'),
+    'col_status': ('Status', 'Status'), 'col_2d': ('Automatische 2D-Erkennung (gemessen)', 'Automatic 2D detection (measured)'),
+    'col_ident': ('Steuergeräteidentifikation', 'ECU identification'), 'col_cs': ('Checksum-Prüfung', 'Checksum verification'),
+    'col_stand': ('Stand', 'Measured with'),
+    'all': ('Alle', 'All'), 'kind': ('Art', 'Kind'), 'vehicle': ('Fahrzeughersteller (mit Quelle)', 'Vehicle make (sourced)'),
+    'maker': ('Steuergerätehersteller', 'Control-unit manufacturer'), 'arch': ('Architektur', 'Architecture'),
+    'status': ('Status', 'Status'), 'cap': ('Funktion vorhanden', 'Function available'),
+    'search': ('Suchen: Familie, Hersteller, Prozessor, Fahrzeug, Kennung …',
+               'Search: family, manufacturer, processor, vehicle, identifier …'),
+    'count': ('{0} von {1} Einträgen ({2} ECU, {3} TCU)', '{0} of {1} entries ({2} ECU, {3} TCU)'),
+    'file': ('Geladene Datei', 'Loaded file'),
+    'stand': ('Stand der Matrix: geprüft für {0} am {1}. ', 'Matrix reviewed for {0} on {1}. '),
+    'claim': ('Eine aufgeführte Familie heißt nicht, dass ihre Kennfelder zuverlässig erkannt werden. '
+              'Kein Ergebnis ist eine Flashfreigabe.',
+              'A listed family does not mean that its maps are recognised reliably. No result is a release for flashing.'),
+    'historical': ('historisch', 'historical'), 'measurements': ('Messungen', 'Measurements'),
+    'no_measurement': ('Keine Messung.', 'No measurement.'),
+    'vehicles': ('Fahrzeuge (nur mit Quelle)', 'Vehicles (sourced only)'), 'limits': ('Grenzen', 'Limits'),
+    'needed': ('Benötigt', 'Needed'), 'sources': ('Quellen', 'Sources'),
+    'no_flash': ('Kein Ergebnis ist eine Flashfreigabe.', 'No result is a release for flashing.'),
+    'transmission': ('Getriebe: {0} (Getriebebaureihe, nicht Steuergerät, Hardware oder Softwarestand)',
+                     'Transmission: {0} (transmission series, not the control unit, hardware or software)'),
+    'maker_source': ('Herstellerangabe: {0}', 'Manufacturer: {0}'),
+    'exact': ('{0} / {1} 2D exakt (ab {2}), Datenrolle {3}', '{0} / {1} 2D exact (from {2}), data role {3}'),
+}
+COLUMN_KEYS = ('col_family', 'col_kind', 'col_maker', 'col_arch', 'col_status', 'col_2d', 'col_ident', 'col_cs',
+               'col_stand')
+# A capability "is there" for the function filter when it was shown to work at least partly.
+PRESENT = ('independent', 'development', 'partial', 'experimental', 'historical')
+STATUS_RANK = {k: i for i, k in enumerate(STATUSES)}
 
 
 def _english() -> bool:
     return i18n.language() == 'en'
 
 
+def tx(key: str, *args) -> str:
+    text = TEXT[key][1 if _english() else 0]
+    return text.format(*args) if args else text
+
+
 def _cap(e, key: str, en: bool) -> str:
     c = e.capability(key)
     return f'{MARK.get(c.status, "")} {status_label(c.status, en)}'
+
+
+def stand(e) -> str:
+    """Program version and date of the newest current measurement; 'historisch' or '–' otherwise."""
+    current = e.current_measurements()
+    if current:
+        newest = max(current, key=lambda m: m.date)
+        return f'{newest.program_version}, {newest.date}'
+    return tx('historical') if e.measurements else '–'
+
+
+def architecture(e) -> str:
+    return e.processor or '–'
 
 
 def detail_html(e) -> str:
@@ -34,9 +89,9 @@ def detail_html(e) -> str:
         ref, ex = m.metrics.get('reference_2d'), m.metrics.get('exact_2d')
         size = '2 × 2' if m.method.startswith('a2l') else '4 × 4'
         meas += (f"<li>{esc(m.label)} – {esc(m.program_version or '?')} {esc(m.date or '')}"
-                 f"{' (historisch)' if m.historical else ''}: "
-                 f"{ex if ex is not None else '–'} / {ref if ref is not None else '–'} 2D exakt (ab {size}), "
-                 f"Datenrolle {esc(m.data_role or '?')}{' – ' + esc(m.limits) if m.limits else ''}</li>")
+                 f"{' (' + tx('historical') + ')' if m.historical else ''}: "
+                 + esc(tx('exact', ex if ex is not None else '–', ref if ref is not None else '–', size, m.data_role or '?'))
+                 + (' – ' + esc(m.limits) if m.limits else '') + '</li>')
     vehicles = ''.join(f"<li>{esc(v.get('make', ''))} {esc(v.get('detail', ''))} – {esc(v.get('evidence', ''))}: "
                        f"{esc(v.get('source', ''))}</li>" for v in e.vehicles)
     limits = e.limits_en if en and e.limits_en else e.limits
@@ -48,77 +103,204 @@ def detail_html(e) -> str:
         head += f' ({esc(e.processor_source)})'
     if e.mcu:
         head += ' · MCU ' + esc(', '.join(e.mcu))
-    return (f'<h3>{esc(e.family)}</h3><p>{head}</p>'
+    extra = ''
+    if e.transmission:
+        extra += f"<p>{esc(tx('transmission', e.transmission))}</p>"
+    if e.manufacturer_source:
+        extra += f"<p>{esc(tx('maker_source', e.manufacturer_source))}</p>"
+    return (f'<h3>{esc(e.family)}</h3><p>{head}</p>{extra}'
             f'<p><b>{MARK.get(e.status, "")} {esc(status_label(e.status, en))}</b> – {esc(e.quality(en))}</p>'
             f"<table cellspacing='4'>{rows}</table>"
-            + (f'<p><b>Messungen</b></p><ul>{meas}</ul>' if meas else '<p>Keine Messung.</p>')
-            + (f'<p><b>Fahrzeuge (nur mit Quelle)</b></p><ul>{vehicles}</ul>' if vehicles else '')
-            + (f'<p><b>Grenzen:</b> {esc(limits)}</p>' if limits else '')
-            + (f'<p><b>Benötigt:</b> {esc(needed)}</p>' if needed else '')
-            + (f'<p><b>Quellen</b></p><ul>{sources}</ul>' if sources else '')
-            + '<p>Kein Ergebnis ist eine Flashfreigabe.</p>')
+            + (f"<p><b>{tx('measurements')}</b></p><ul>{meas}</ul>" if meas else f"<p>{tx('no_measurement')}</p>")
+            + (f"<p><b>{tx('vehicles')}</b></p><ul>{vehicles}</ul>" if vehicles else '')
+            + (f"<p><b>{tx('limits')}:</b> {esc(limits)}</p>" if limits else '')
+            + (f"<p><b>{tx('needed')}:</b> {esc(needed)}</p>" if needed else '')
+            + (f"<p><b>{tx('sources')}</b></p><ul>{sources}</ul>" if sources else '')
+            + f"<p>{tx('no_flash')}</p>")
 
 
-def build_table(entries) -> QTableWidget:
-    en = _english()
-    table = QTableWidget(len(entries), len(COLUMNS))
-    table.setHorizontalHeaderLabels(COLUMNS)
-    for row, e in enumerate(entries):
-        values = (e.family, e.kind, e.manufacturer or '–', e.processor or '–',
-                  f'{MARK.get(e.status, "")} {status_label(e.status, en)}', e.quality(en),
-                  _cap(e, 'ecu_identification', en), _cap(e, 'checksum_check', en))
-        for col, value in enumerate(values):
-            item = QTableWidgetItem(value)
-            item.setFlags(item.flags() & ~Qt.ItemIsEditable)
-            if col == 0:
-                item.setData(Qt.UserRole, e.id or e.family)
-            table.setItem(row, col, item)
-    table.setSelectionBehavior(QTableWidget.SelectRows)
-    table.setSelectionMode(QTableWidget.SingleSelection)
-    table.horizontalHeader().setSortIndicator(0, Qt.AscendingOrder)
-    table.setSortingEnabled(True)
-    table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-    table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
-    return table
+class SupportModel(QAbstractTableModel):
+    def __init__(self, entries, parent=None):
+        super().__init__(parent)
+        self.entries = list(entries)
+        en = _english()
+        # Display texts are computed once: hundreds of rows sort and filter without recomputing summaries.
+        self._rows = [(e.family, e.kind, e.manufacturer or '–', architecture(e),
+                       f'{MARK.get(e.status, "")} {status_label(e.status, en)}', e.quality(en),
+                       _cap(e, 'ecu_identification', en), _cap(e, 'checksum_check', en), stand(e))
+                      for e in self.entries]
+        self._sort = [tuple(v.lower() for v in r) for r in self._rows]
+        self._search = [e.search_text() for e in self.entries]
+        self._headers = [tx(k) for k in COLUMN_KEYS]
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.entries)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(COLUMN_KEYS)
+
+    def data(self, index, role=Qt.DisplayRole):
+        if not index.isValid():
+            return None
+        e = self.entries[index.row()]
+        if role == Qt.DisplayRole:
+            return self._rows[index.row()][index.column()]
+        if role == Qt.ToolTipRole and index.column() == 4:
+            return STATUSES[e.status][2] if not _english() else STATUSES[e.status][1]
+        if role == Qt.UserRole:   # sort key: status by rank, not alphabetically
+            if index.column() == 4:
+                return STATUS_RANK.get(e.status, 99)
+            return self._sort[index.row()][index.column()]
+        return None
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+            return self._headers[section]
+        return None
+
+
+class SupportFilter(QSortFilterProxyModel):
+    """All filters at once; None means no restriction. Search: every word must occur."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.words: list[str] = []
+        self.kind = self.vehicle = self.maker = self.arch = self.status = self.capability = None
+        self.setSortRole(Qt.UserRole)
+
+    def set(self, **kw):
+        if hasattr(self, 'beginFilterChange'):        # Qt >= 6.9; invalidateFilter() is deprecated there
+            self.beginFilterChange()
+            for k, v in kw.items():
+                setattr(self, k, v)
+            self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+            return
+        for k, v in kw.items():
+            setattr(self, k, v)
+        self.invalidateFilter()
+
+    def filterAcceptsRow(self, row, parent):
+        m = self.sourceModel()
+        e = m.entries[row]
+        if self.words and not all(w in m._search[row] for w in self.words):
+            return False
+        if self.kind and e.kind != self.kind:
+            return False
+        if self.vehicle and not any(v.get('make') == self.vehicle for v in e.vehicles):
+            return False
+        if self.maker and e.manufacturer != self.maker:
+            return False
+        if self.arch and architecture(e) != self.arch:
+            return False
+        if self.status and e.status != self.status:
+            return False
+        if self.capability and e.capability(self.capability).status not in PRESENT:
+            return False
+        return True
 
 
 class SupportDialog(QDialog):
     def __init__(self, parent=None, current: str | None = None):
         super().__init__(parent)
-        self.setWindowTitle('Unterstützte Steuergeräte')
-        self.resize(1280, 760)
-        layout = QVBoxLayout(self)
-        doc = document()
+        self.setWindowTitle(tx('title'))
+        self.resize(1400, 820)
         en = _english()
+        doc = document()
+        entries = load()
+        layout = QVBoxLayout(self)
         legend = ' · '.join(f'{MARK[k]} {status_label(k, en)}' for k in STATUSES)
-        stand = (f"Stand der Matrix: geprüft für {doc.get('reviewed_for', '?')} am {doc.get('reviewed_on', '?')}. "
-                 if doc.get('format', 1) >= 2 else '')
-        info = QLabel('<p>' + (f'Geladene Datei: <b>{html.escape(current)}</b></p><p>' if current else '') + legend +
-                      f'</p><p>{stand}Eine aufgeführte Familie heißt nicht, dass ihre Kennfelder zuverlässig '
-                      'erkannt werden. Kein Ergebnis ist eine Flashfreigabe.</p>')
-        info.setWordWrap(True)
-        layout.addWidget(info)
-        self.entries = {e.id or e.family: e for e in load()}
-        self.table = build_table(list(self.entries.values()))
+        stand_text = (tx('stand', doc.get('reviewed_for', '?'), doc.get('reviewed_on', '?'))
+                      if doc.get('format', 1) >= 2 else '')
+        self.info = QLabel('<p>' + (f"{tx('file')}: <b>{html.escape(current)}</b></p><p>" if current else '') + legend +
+                           f"</p><p>{stand_text}{tx('claim')}</p>")
+        self.info.setWordWrap(True)
+        layout.addWidget(self.info)
+
+        grid = QGridLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tx('search'))
+        self.search.setClearButtonEnabled(True)
+        grid.addWidget(self.search, 0, 0, 1, 6)
+
+        def combo(key, values, col, labels=None):
+            box = QComboBox()
+            # long values ("uneinheitlich in der Drittquelle …") must not widen the filter row
+            box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            box.setMinimumContentsLength(16)
+            box.addItem(tx('all'), None)
+            for v in values:
+                box.addItem((labels or {}).get(v, v), v)
+            grid.addWidget(QLabel(tx(key)), 1, col)
+            grid.addWidget(box, 2, col)
+            return box
+
+        self.kind_box = combo('kind', list(KINDS), 0, labels={k: f'{k} – {v[1 if en else 0]}' for k, v in KINDS.items()})
+        self.vehicle_box = combo('vehicle', sorted({v['make'] for e in entries for v in e.vehicles if v.get('make')}), 1)
+        self.maker_box = combo('maker', sorted({e.manufacturer for e in entries if e.manufacturer}), 2)
+        self.arch_box = combo('arch', sorted({architecture(e) for e in entries}), 3)
+        self.status_box = combo('status', list(STATUSES), 4, labels={k: f'{MARK[k]} {status_label(k, en)}' for k in STATUSES})
+        self.cap_box = combo('cap', list(CAPABILITIES), 5, labels={k: capability_label(k, en) for k in CAPABILITIES})
+        layout.addLayout(grid)
+
+        self.model = SupportModel(entries, self)
+        self.proxy = SupportFilter(self)
+        self.proxy.setSourceModel(self.model)
+        self.table = QTableView()
+        self.table.setModel(self.proxy)
+        self.table.setSortingEnabled(True)
+        self.table.sortByColumn(0, Qt.AscendingOrder)
+        self.table.setSelectionBehavior(QTableView.SelectRows)
+        self.table.setSelectionMode(QTableView.SingleSelection)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setWordWrap(False)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
+        for col, width in enumerate((260, 50, 170, 220, 210, 420, 190, 170, 160)):
+            self.table.setColumnWidth(col, width)
+        self.count = QLabel()
         self.detail = QTextBrowser()
         self.detail.setOpenExternalLinks(False)
         split = QSplitter(Qt.Vertical)
         split.addWidget(self.table)
         split.addWidget(self.detail)
-        split.setSizes([440, 280])
+        split.setSizes([470, 300])
         layout.addWidget(split)
-        self.table.itemSelectionChanged.connect(self._show_detail)
+        layout.addWidget(self.count)
         buttons = QDialogButtonBox(QDialogButtonBox.Close)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
-        if self.entries:
+
+        self.search.textChanged.connect(self._apply)
+        for box in (self.kind_box, self.vehicle_box, self.maker_box, self.arch_box, self.status_box, self.cap_box):
+            box.currentIndexChanged.connect(self._apply)
+        self.table.selectionModel().selectionChanged.connect(self._show_detail)
+        self._apply()
+        if self.proxy.rowCount():
             self.table.selectRow(0)
 
-    def _show_detail(self):
+    def _apply(self, *_):
+        self.proxy.set(words=self.search.text().lower().split(), kind=self.kind_box.currentData(),
+                       vehicle=self.vehicle_box.currentData(), maker=self.maker_box.currentData(),
+                       arch=self.arch_box.currentData(), status=self.status_box.currentData(),
+                       capability=self.cap_box.currentData())
+        shown, total = self.proxy.rowCount(), self.model.rowCount()
+        ecu = sum(1 for e in self.model.entries if e.kind == 'ECU')
+        self.count.setText(tx('count', shown, total, ecu, total - ecu))
+        selection = getattr(self.table, 'selectionModel', lambda: None)()
+        if selection is not None and shown and not selection.selectedRows():
+            self.table.selectRow(0)
+            self.table.scrollToTop()
+
+    def select_family(self, family: str) -> bool:
+        for row in range(self.proxy.rowCount()):
+            if self.proxy.index(row, 0).data(Qt.DisplayRole) == family:
+                self.table.selectRow(row)
+                return True
+        return False
+
+    def _show_detail(self, *_):
         rows = self.table.selectionModel().selectedRows()
         if not rows:
+            self.detail.clear()
             return
-        key = self.table.item(rows[0].row(), 0).data(Qt.UserRole)
-        entry = self.entries.get(key)
-        if entry:
-            self.detail.setHtml(detail_html(entry))
+        entry = self.model.entries[self.proxy.mapToSource(rows[0]).row()]
+        self.detail.setHtml(detail_html(entry))

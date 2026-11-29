@@ -53,7 +53,7 @@ def test_continental_plain_text_names_and_parent_lookup():
     assert identify(_image(b'SID807EVO')).family == 'SID807EVO'
     assert identify(_image(b'MG1CS002')).family == 'MG1CS002'
     assert identify(_image(b'xxSIDE')).family is None                 # no digits, no family
-    assert support.lookup('SIMOS18.1').family.startswith('Continental Simos')
+    assert 'Simos 18.1' in support.lookup('SIMOS18.1').family          # own variant entry since 1.22
     assert support.lookup('MED17.1.62.9').family == 'Bosch MED17.1.62'
 
 
@@ -74,3 +74,29 @@ def test_epk_contradicted_by_plain_text_is_ambiguous():
     assert ident.ambiguous == ['MED9.1', 'EDC17C46'] and 'Klartext nennt EDC17C46' in ident.level_reason
     # A refinement of the same family is no contradiction.
     assert identify(_image(b'40/1/ME7.5/3/4019.20//24B/', b'ME7')).level == 'eindeutig'
+
+
+def test_epk_naming_only_the_family_start_is_refined_by_the_plain_text():
+    # MEVD17.2.3: the EPK names only "MEVD", the plain text names the variant once.
+    ident = identify(_image(b'40/1/MEVD/12///123456A7_100_200_300///', b'MEVD17.2.3'))
+    assert ident.family == 'MEVD17.2.3' and ident.level == 'eindeutig'
+    assert 'EPK nennt MEVD' in ident.family_evidence
+    # two different continuations: no choice is made
+    two = identify(_image(b'40/1/MEVD/12///123456A7_100_200_300///', b'MEVD17.2.3', b'MEVD17.4.6'))
+    assert two.family != 'MEVD17.2.3' and two.family != 'MEVD17.4.6'
+    # a shorter plain text never changes a more specific EPK
+    assert identify(_image(b'40/1/ME7.5/3/4019.20//24B/', b'ME7')).family == 'ME7.5'
+
+
+def test_platform_epk_project_gives_an_alternative_not_a_family():
+    ident = identify(_image(b'40/1/MED17/11/MEVD172X//1234567A/Abc12//'))
+    assert ident.family == 'MED17'
+    assert [f for f, _ in ident.alternatives] == ['MEVD17.2']
+    assert 'kein Klartext' in ident.alternatives[0][1] and 'Alternative MEVD17.2' in ident.summary()
+    confirmed = identify(_image(b'40/1/MED17/11/MEVD172X//1234567A/Abc12//', b'MEVD17.2'))
+    assert confirmed.family == 'MEVD17.2' and not confirmed.alternatives
+
+
+def test_no_markers_no_alternatives():
+    ident = identify(BinaryImage(bytes(range(256)) * 64))
+    assert ident.family is None and ident.alternatives == []

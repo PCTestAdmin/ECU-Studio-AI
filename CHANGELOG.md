@@ -1,3 +1,27 @@
+## Unveröffentlicht (Entwicklung 1.22.0)
+
+- **Support-Datenbank erweitert: 36 → 387 Einträge (355 Motor-, 32 Getriebesteuergeräte).** Bosch EDC15/16/17,
+  MD1/MG1, ME7/ME9/MED9/MED17/MEVD17/ME17 je Variante; Siemens/Continental MS41, MSV70/80, MSD81/87, MSS65, Simos,
+  SID; Delphi, GM/Delco, Magneti Marelli, Mitsubishi Electric, Hitachi, Keihin, Valeo, Visteon, Transtron, Denso,
+  Hyundai Kefico. Getriebe: VW-Konzern DQ/DL, ZF 6HP/8HP/9HP, Mercedes-Benz 7G/9G-Tronic und VGS, Aisin, Getrag,
+  Siemens GS20 – Getriebebaureihe getrennt vom Steuergerät (eigenes Feld). Prozessorangaben aus einer Drittquelle
+  (Kompatibilitätsliste eines Werkzeugherstellers) sind gekennzeichnet; unsichere Herstellerzuordnungen tragen einen
+  Vermerk; Fahrzeuge nur mit Quelle (7 Einträge). **Die Erweiterung ist keine Erkennungszusage:** 7 Familien sind auf
+  Entwicklungsdaten gemessen, 16 historisch, 240 nur über Kennungsmuster benennbar (an echten Dateien nicht gemessen),
+  124 nicht getestet; kein Getriebesteuergerät ist gemessen. Nicht gemessene Varianten erhalten Prüfsummenverfahren
+  anderer Varianten höchstens als „experimentell“.
+- **Fenster „Unterstützte Steuergeräte“ neu:** Suche über Familie, Hersteller, Prozessor, Fahrzeug und Kennung;
+  Filter nach Art (ECU/TCU), Fahrzeughersteller, Steuergerätehersteller, Architektur, Status und vorhandener Funktion;
+  sortierbar (Status nach Rang), Detailansicht mit allen 13 Funktionen, Messungen, Grenzen und Quellen; Modell/Ansicht
+  für schnelle Filterung; helles und dunkles Design über das App-Design; Oberfläche Deutsch/Englisch.
+- **Identifikation:** Nennt die Bosch-EPK nur den Anfang einer Familie („MEVD“) und der Klartext genau eine Fortsetzung
+  („MEVD17.2.3“), wird diese benannt. Eine Plattform-EPK (MED17), deren Projekt eine Familie der Matrix buchstabiert,
+  ohne bestätigenden Klartext, liefert diese als **Alternative mit Beleg**, nicht als Ergebnis. An 163 privaten
+  Abbildern (Entwicklungsdaten, Regel daran entworfen): richtig benannte Familie 14 → 60; 4 Abbilder nur mit Plattform,
+  jetzt mit richtiger Alternative; 99 Abbilder (MSD80, MSV90, ME9-N40) ohne Familienkennung bleiben „unbekannt“ – es
+  wird nichts aus Größe oder Aufbau geraten.
+- **Prüfungen:** TCU-Einträge brauchen eine Getriebebaureihe, unbekannte Felder werden abgelehnt.
+
 ## Unveröffentlicht (für 1.21.0)
 
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle

@@ -51,6 +51,9 @@ EVIDENCE = {'measured-data': 'eigene Messdaten', 'manufacturer': 'Herstellerunte
             'third-party': 'Drittquelle (nicht vom Hersteller)'}
 METHODS = {'a2l-benchmark/1': '2D ab 2 × 2 (zusätzlich ab 4 × 4 ausgewiesen), Hersteller-A2L, EPK-Prüfung',
            'benchmark_suite/1': '2D ab 4 × 4, Start/Größe/Zellbreite gleich'}
+ENTRY_KEYS = {'id', 'kind', 'family', 'manufacturer', 'manufacturer_source', 'platform', 'match', 'aliases', 'processor',
+              'processor_source', 'mcu', 'limits', 'needed', 'limits_en', 'needed_en', 'vehicles', 'sources',
+              'capabilities', 'status_override', 'transmission'}
 VERSION = re.compile(r'^\d+\.\d+\.\d+(-[a-z0-9.]+)?$')
 
 
@@ -107,6 +110,13 @@ def validate(catalog: dict, measurements: dict) -> list[str]:
                 errors.append(f'{where}: {key} has unknown status {cap["status"]!r}')
         if e.get('status_override') not in (None, 'partial', 'unsupported', 'experimental'):
             errors.append(f'{where}: status_override may only be partial, unsupported or experimental')
+        if e.get('kind') == 'TCU' and not e.get('transmission'):
+            errors.append(f'{where}: TCU without transmission series')
+        if e.get('kind') == 'ECU' and e.get('transmission'):
+            errors.append(f'{where}: transmission series on an ECU entry')
+        unknown = set(e) - ENTRY_KEYS
+        if unknown:
+            errors.append(f'{where}: unknown keys {sorted(unknown)}')
         if e.get('mcu') and not e.get('processor_source'):
             errors.append(f'{where}: MCU listed without processor_source')
         for v in e.get('vehicles', []):
@@ -416,9 +426,34 @@ def merge_measurements(measurements: dict, new: list[dict]) -> dict:
 
 # ------------------------------------------------------------------ cli
 
+def pack(data: dict) -> str:
+    """App file: every capability note stored once in ``notes`` (entries refer to it by index), one entry per
+    line. Keeps the file small with hundreds of entries (the firmware guard rejects files above 1 MiB)."""
+    notes: dict[str, int] = {}
+
+    def ref(text):
+        return notes.setdefault(text, len(notes))
+
+    entries = []
+    for e in data['entries']:
+        caps = {}
+        for k, c in e['capabilities'].items():
+            caps[k] = {'status': c['status']}
+            if c.get('note'):
+                caps[k]['n'] = ref(c['note'])
+            if c.get('note_en'):
+                caps[k]['ne'] = ref(c['note_en'])
+        entries.append({**e, 'capabilities': caps})
+    head = {k: v for k, v in data.items() if k != 'entries'}
+    head['notes'] = list(notes)
+    line = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    body = ',\n'.join(line(e) for e in entries)
+    return line(head)[:-1] + ',"entries":[\n' + body + '\n]}\n'
+
+
 def outputs(catalog: dict, measurements: dict) -> tuple[str, str]:
     data = build(catalog, measurements)
-    return dump(data), markdown(data)
+    return pack(data), markdown(data)
 
 
 def main(argv=None):

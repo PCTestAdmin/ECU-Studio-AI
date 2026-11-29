@@ -158,16 +158,111 @@ def test_imported_scan_without_reference_is_experimental_only():
     assert not new[0]['independent'] and new[0]['metrics']['precision_2d'] is None
 
 
-def test_support_dialog_lists_every_entry_with_details():
+def _dialog():
     from PySide6.QtWidgets import QApplication
-    from ecu_studio.ui.support_dialog import SupportDialog, detail_html
+    from ecu_studio.ui.support_dialog import SupportDialog
     app = QApplication.instance() or QApplication([])
-    dialog = SupportDialog(None, 'Familie <EDC17CP09>')
-    assert dialog.table.rowCount() == len(support.load())
-    labels = {status_label for status_label in (v[0] for v in STATUSES.values())}
-    cells = [dialog.table.item(r, 4).text() for r in range(dialog.table.rowCount())]
+    return app, SupportDialog(None, 'Familie <EDC17CP09>')
+
+
+def test_support_dialog_lists_every_entry_with_details():
+    from ecu_studio.ui.support_dialog import detail_html
+    app, dialog = _dialog()
+    entries = support.load()
+    assert dialog.proxy.rowCount() == dialog.model.rowCount() == len(entries)
+    labels = [v[0] for v in STATUSES.values()]
+    cells = [dialog.proxy.index(r, 4).data() for r in range(dialog.proxy.rowCount())]
     assert all(any(label in c for label in labels) for c in cells)
     assert 'Flashfreigabe' in dialog.detail.toPlainText()
-    for e in support.load():
+    assert '&lt;EDC17CP09&gt;' in dialog.info.text()   # file name escaped
+    for e in entries:
         assert '<script' not in detail_html(e)
     dialog.close()
+
+
+def test_support_dialog_filters_combine_and_count():
+    app, dialog = _dialog()
+    entries = support.load()
+    total = len(entries)
+    dialog.kind_box.setCurrentIndex(dialog.kind_box.findData('TCU'))
+    tcu = sum(1 for e in entries if e.kind == 'TCU')
+    assert tcu and dialog.proxy.rowCount() == tcu and dialog.count.text().startswith(f'{tcu} von {total}')
+    dialog.kind_box.setCurrentIndex(0)
+    dialog.search.setText('msd80')
+    assert [dialog.proxy.index(r, 0).data() for r in range(dialog.proxy.rowCount())] == ['Siemens MSD80']
+    dialog.search.setText('')
+    dialog.status_box.setCurrentIndex(dialog.status_box.findData('development'))
+    dev = {e.family for e in entries if e.status == 'development'}
+    assert {dialog.proxy.index(r, 0).data() for r in range(dialog.proxy.rowCount())} == dev
+    dialog.status_box.setCurrentIndex(0)
+    dialog.cap_box.setCurrentIndex(dialog.cap_box.findData('checksum_correction'))
+    shown = {dialog.proxy.index(r, 0).data() for r in range(dialog.proxy.rowCount())}
+    assert shown and all(support.lookup(e.match[0]).capability('checksum_correction').status != 'unsupported'
+                         for e in entries if e.family in shown and e.match)
+    dialog.cap_box.setCurrentIndex(0)
+    dialog.vehicle_box.setCurrentIndex(dialog.vehicle_box.findData('BMW'))
+    assert all(any(v['make'] == 'BMW' for v in e.vehicles) for e in entries
+               if e.family in {dialog.proxy.index(r, 0).data() for r in range(dialog.proxy.rowCount())})
+    dialog.vehicle_box.setCurrentIndex(0)
+    assert dialog.proxy.rowCount() == total
+    dialog.close()
+
+
+def test_support_dialog_sorts_status_by_rank_and_shows_detail_of_selection():
+    from PySide6.QtCore import Qt
+    app, dialog = _dialog()
+    dialog.table.sortByColumn(4, Qt.AscendingOrder)
+    ranks = [list(STATUSES).index(dialog.model.entries[dialog.proxy.mapToSource(dialog.proxy.index(r, 0)).row()].status)
+             for r in range(dialog.proxy.rowCount())]
+    assert ranks == sorted(ranks)
+    assert dialog.select_family('Siemens MSD80')
+    assert 'Siemens MSD80' in dialog.detail.toPlainText() and 'Messungen' in dialog.detail.toPlainText()
+    dialog.close()
+
+
+def test_support_dialog_filters_hundreds_of_entries_quickly():
+    import time
+    app, dialog = _dialog()
+    start = time.perf_counter()
+    for text in ('b', 'bo', 'bos', 'bosc', 'bosch', 'bosch m', 'bosch md1', ''):
+        dialog.search.setText(text)
+    assert time.perf_counter() - start < 2.0
+    dialog.close()
+
+
+def test_tcu_entries_name_the_transmission_series_apart_from_the_unit():
+    tcus = [e for e in support.load() if e.kind == 'TCU']
+    assert tcus and all(e.transmission for e in tcus)
+    # a listed TCU is never a measured one
+    assert all(e.capability('detection_2d').status == 'untested' for e in tcus)
+
+
+def test_support_dialog_in_english():
+    from ecu_studio.core import i18n
+    from ecu_studio.ui.support_dialog import TEXT, detail_html
+    before = i18n.language()
+    i18n.set_language('en')
+    try:
+        app, dialog = _dialog()
+        assert dialog.windowTitle() == 'Supported control units'
+        assert dialog.model.headerData(0, __import__('PySide6.QtCore', fromlist=['Qt']).Qt.Horizontal) == 'Control unit'
+        assert ' of ' in dialog.count.text() and 'Einträgen' not in dialog.count.text()
+        text = detail_html(support.lookup('MSD80'))
+        assert 'Measured on development data' in text and 'release for flashing' in text
+        assert all(de != en or de == 'Status' for de, en in TEXT.values())
+        dialog.close()
+    finally:
+        i18n.set_language(before)
+
+
+def test_packed_app_file_round_trips_and_stays_below_the_guard_limit():
+    catalog, measurements = _sources()
+    built = sm.build(catalog, measurements)
+    parsed = {e.id: e for e in support.parse(json.loads(sm.pack(built)))}
+    for e in built['entries']:
+        for k, c in e['capabilities'].items():
+            got = parsed[e['id']].capability(k)
+            assert (got.status, got.note, got.note_en) == (c['status'], c['note'], c['note_en'])
+    # the firmware guard refuses files above 1 MiB; the matrix must stay well inside
+    for path in (support.DATA, sm.CATALOG, sm.MEASUREMENTS):
+        assert path.stat().st_size < 1024 * 1024, path.name

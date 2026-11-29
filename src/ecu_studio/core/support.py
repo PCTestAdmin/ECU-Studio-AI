@@ -111,6 +111,8 @@ class SupportEntry:
     sources: list[dict] = field(default_factory=list)
     limits_en: str = ''
     needed_en: str = ''
+    transmission: str = ''          # TCU: transmission series (not the control unit, hardware or software)
+    manufacturer_source: str = ''   # set when the manufacturer is not certain (where it comes from)
 
     @property
     def software(self) -> list[Measurement]:
@@ -156,7 +158,7 @@ class SupportEntry:
 
     def search_text(self) -> str:
         """Everything a user may type to find this entry (lower case)."""
-        parts = [self.family, self.manufacturer, self.platform, self.processor, self.kind, *self.match,
+        parts = [self.family, self.manufacturer, self.platform, self.processor, self.kind, self.transmission, *self.match,
                  *self.aliases, *self.mcu, *(v.get('make', '') + ' ' + v.get('detail', '') for v in self.vehicles)]
         return ' '.join(p for p in parts if p).lower()
 
@@ -186,8 +188,13 @@ def _from_v1(e: dict) -> SupportEntry:
                         id=e['family'], measurements=ms)
 
 
-def _from_v2(e: dict) -> SupportEntry:
-    caps = {k: Capability(**v) for k, v in e.get('capabilities', {}).items()}
+def _from_v2(e: dict, notes: list[str] = ()) -> SupportEntry:
+    def cap(v: dict) -> Capability:
+        # packed app file: notes by index into the document's ``notes`` table
+        if 'n' in v or 'ne' in v:
+            return Capability(v['status'], notes[v['n']] if 'n' in v else '', notes[v['ne']] if 'ne' in v else '')
+        return Capability(**v)
+    caps = {k: cap(v) for k, v in e.get('capabilities', {}).items()}
     ms = [Measurement(**m) for m in e.get('measurements', [])]
     keep = {k: v for k, v in e.items() if k not in ('capabilities', 'measurements')}
     return SupportEntry(capabilities=caps, measurements=ms, **keep)
@@ -196,7 +203,8 @@ def _from_v2(e: dict) -> SupportEntry:
 def parse(raw: dict) -> tuple[SupportEntry, ...]:
     if raw.get('format', 1) == 1:
         return tuple(_from_v1(e) for e in raw['entries'])
-    return tuple(_from_v2(e) for e in raw['entries'])
+    notes = raw.get('notes', [])
+    return tuple(_from_v2(e, notes) for e in raw['entries'])
 
 
 @lru_cache(maxsize=1)

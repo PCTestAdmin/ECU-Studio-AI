@@ -20,6 +20,7 @@ def test_scan_only_row_is_experimental_and_anonymous(tmp_path):
                           version=support.document()['reviewed_for'], commit='abc1234')
     assert 'Mustermann' not in json.dumps(new) and 'WVWZZZ' not in json.dumps(new)
     data = sm.build(catalog, sm.merge_measurements(measurements, new))
-    mg1 = next(e for e in data['entries'] if e['family'].startswith('Bosch MG1'))
+    mg1 = next(e for e in data['entries'] if e['id'] == new[0]['family_id'])
+    assert 'MG1CS002' in mg1['match']
     assert mg1['status'] == 'experimental'      # never more than experimental without a reference
     assert mg1['capabilities']['definition_import']['status'] == 'untested'

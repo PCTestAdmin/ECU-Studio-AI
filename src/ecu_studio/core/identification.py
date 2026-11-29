@@ -16,6 +16,11 @@ Sources (measured on local reference images, see docs/ECU_SUPPORT.md):
 - The Bosch EPK names platform and project (``40/1/MED17/11/MEVD172X//…``). When the
   platform is generic (MED17) and the plain text names exactly the family the project
   spells (``MEVD17.2`` for ``MEVD172X``), that family is reported (1.21.0).
+- An EPK that names only the start of a family (``MEVD``) is refined when the plain text names
+  exactly one family that continues it (``MEVD17.2.3``) (1.22.0).
+- Alternatives with evidence (1.22.0): a platform EPK whose project spells a family of the support
+  matrix (``MEVD172X`` -> MEVD17.2) without a confirming plain text is reported as an alternative,
+  never as the family. Files without markers get no alternative: nothing is guessed from size or layout.
 Calibration-only dumps (MSD80/MSD85, ME9.2.1) often hold none of these; their
 identity comes from a matching A2L (EPK check in a2l.py).
 
@@ -77,6 +82,7 @@ class Identity:
     markers: list[Marker] = field(default_factory=list)
     level: str = 'unbekannt'
     level_reason: str = 'keine Familienkennung in der Datei'
+    alternatives: list[tuple[str, str]] = field(default_factory=list)   # (family, evidence), never the result
 
     def summary(self) -> str:
         parts = [f'Identifikation {self.level} ({self.level_reason})']
@@ -88,6 +94,8 @@ class Identity:
             parts.append('Familie: keine Kennung in der Datei')
         if self.project:
             parts.append('Projekt ' + self.project)
+        for family, evidence in self.alternatives:
+            parts.append(f'Alternative {family} ({evidence})')
         if self.hardware:
             parts.append('HW ' + ', '.join(self.hardware))
         if self.software:
@@ -126,6 +134,19 @@ def _spells(project: str, family: str) -> bool:
     """The EPK project spells the family without dots, at most a one-letter variant after it."""
     key = family.upper().replace('.', '')
     return project.upper().startswith(key) and len(project) - len(key) <= 1
+
+
+def _continues(text: str, family: str) -> bool:
+    """The plain-text name continues the EPK name (EPK ``MEVD``, text ``MEVD17.2.3``)."""
+    a, b = text.upper().replace('.', ''), family.upper().replace('.', '')
+    return a.startswith(b) and len(a) > len(b)
+
+
+def _project_families(project: str) -> list[str]:
+    """Families of the support matrix whose name the EPK project spells (``MEVD172X`` -> MEVD17.2)."""
+    from .support import load
+    names = {m for e in load() for m in (*e.match, *e.aliases)}
+    return sorted(n for n in names if re.fullmatch(r'[A-Z]+[0-9][0-9.]*', n.upper()) and _spells(project, n))
 
 
 def _grade(ident: Identity, texts: list[str], profile_version: bool) -> None:
@@ -175,6 +196,15 @@ def identify(image: BinaryImage) -> Identity:
         if len(refined) == 1:
             ident.family = refined[0]
             ident.family_evidence += f' (Plattform {families_first}, Projekt {ident.project}, Klartext {refined[0]})'
+        else:
+            ident.alternatives = [(f, f'EPK-Projekt {ident.project}; kein Klartext bestätigt die Variante')
+                                  for f in _project_families(ident.project) if f != ident.family]
+    if ident.family and ident.family == families_first:
+        # EPK names only the start of the family; the plain text continues it with exactly one name.
+        longer = [t for t in texts if _continues(t, ident.family)]
+        if len(longer) == 1:
+            ident.family = longer[0]
+            ident.family_evidence += f' (EPK nennt {families_first}, Klartext {longer[0]})'
     for marker in _first(SIEMENS_DATASET, data, 'Siemens-Datensatz'):
         ident.software.append(marker.value)
         ident.markers.append(marker)
