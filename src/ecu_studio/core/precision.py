@@ -15,8 +15,17 @@ STRUCTURAL_LAYOUTS = ('candidate:nx,ny,x,y,z', 'candidate:code-reference', 'cand
                       'candidate:code-reference-generic', 'candidate:pointer-descriptor', 'candidate:code-call')
 
 
+# 1.22: the synthetic structure model v110 is no longer part of the active detection (clean ablation on 58
+# development + 105 holdout images and the regression group: no exact map lost, scan 9-16 % faster; see
+# docs/KI_HYBRID_1.22.md). Kept for reproduction: ECU_STUDIO_LEGACY_V110=1 switches it back on.
+LEGACY_V110_ENV = 'ECU_STUDIO_LEGACY_V110'
+
+
 @lru_cache(maxsize=1)
 def _structure_advisor():
+    import os
+    if os.environ.get(LEGACY_V110_ENV, '').strip() != '1':
+        return None
     try:
         from ecu_studio.recognition.structure_rejector import installed_rejector
         return installed_rejector()

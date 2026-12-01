@@ -68,15 +68,23 @@ def test_existing_semantic_predict_uses_only_once_standardized_ood():
     assert model.predict(raw,family='Bosch MG1')['status']=='abstain'
 
 
-def test_ranker_keeps_sample_maps_and_does_not_invent_type():
+def test_ranker_keeps_sample_maps_and_does_not_invent_type(monkeypatch):
     here=Path(__file__).parents[1]
     raw=(here/'examples/demo/demo_synthetic.bin').read_bytes()
     # sample map coordinates known from preexisting regression test
+    from ecu_studio.core import precision
     from ecu_studio.core.scoped_scan import scan_calibration_candidates
-    out=scan_calibration_candidates(BinaryImage(raw))
-    assert {0x1000,0x2000}.issubset({m.offset for m in out})
-    assert all(m.kind=='Unbekannt' and not m.verified for m in out)
-    assert any('Synthetisch trainierter KI-Strukturwert' in m.notes for m in out)
+    # 1.22: v110 is no longer active by default; the legacy switch reproduces the old behaviour
+    for legacy,expect_note in (('', False), ('1', True)):
+        monkeypatch.setenv(precision.LEGACY_V110_ENV, legacy)
+        precision._structure_advisor.cache_clear()
+        try:
+            out=scan_calibration_candidates(BinaryImage(raw))
+        finally:
+            precision._structure_advisor.cache_clear()
+        assert {0x1000,0x2000}.issubset({m.offset for m in out})
+        assert all(m.kind=='Unbekannt' and not m.verified for m in out)
+        assert any('Synthetisch trainierter KI-Strukturwert' in m.notes for m in out)==expect_note
 
 
 def test_trainer_is_reproducible_independent_split():

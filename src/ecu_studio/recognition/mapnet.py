@@ -56,17 +56,67 @@ def reading(buf, it) -> np.ndarray:
 
 # ---------------------------------------------------------------- features
 
+def _lerp(a, b, t):
+    # numpy's own interpolation for the 'linear' percentile method (same rounding)
+    return np.where(t >= .5, b - (b - a) * (1 - t), a + (b - a) * t)
+
+
+def _q(sorted_values: np.ndarray, qs) -> np.ndarray:
+    """Percentiles of already sorted values, as ``np.percentile`` (linear) computes them, without its overhead."""
+    n = sorted_values.size
+    pos = np.asarray(qs, dtype=np.float64) / 100. * (n - 1)
+    lo = np.floor(pos).astype(np.int64)
+    hi = np.minimum(lo + 1, n - 1)
+    return _lerp(sorted_values[lo], sorted_values[hi], pos - lo)
+
+
+def _pct(x, qs) -> np.ndarray:
+    return _q(np.sort(x, axis=None), qs)
+
+
+def _median(x) -> float:
+    s = np.sort(x, axis=None)
+    n = s.size
+    return float(s[n // 2]) if n % 2 else float((s[n // 2 - 1] + s[n // 2]) / 2)
+
+
 def _spread(a) -> float:
-    lo, hi = np.percentile(a, [5, 95])
+    lo, hi = _pct(a, (5, 95))
     return float(hi - lo) or 1.
 
 
 def _vjump(a2: np.ndarray, spread: float) -> float:
-    return float(np.median(np.abs(np.diff(a2, axis=0)))) / spread if a2.shape[0] > 1 else 1.
+    return _median(np.abs(np.diff(a2, axis=0))) / spread if a2.shape[0] > 1 else 1.
 
 
 def _hjump(a2: np.ndarray, spread: float) -> float:
-    return float(np.median(np.abs(np.diff(a2, axis=1)))) / spread if a2.shape[1] > 1 else 1.
+    return _median(np.abs(np.diff(a2, axis=1))) / spread if a2.shape[1] > 1 else 1.
+
+
+def structural(a: np.ndarray) -> np.ndarray:
+    """``structure_rejector.structural_features`` with the same values, computed with fewer NumPy calls (that
+    function also serves the shipped ranker and stays untouched)."""
+    a = np.asarray(a, dtype=np.float64)
+    if a.ndim != 2 or min(a.shape) < 3 or a.size > 4096 or not np.isfinite(a).all():
+        raise ValueError('Ungültige 2D-Oberfläche')
+    s = np.sort(a, axis=None)
+    p05, p95 = _q(s, (5, 95))
+    scale = max(1., float(p95 - p05))
+    n = s.size
+    med = float(s[n // 2]) if n % 2 else float((s[n // 2 - 1] + s[n // 2]) / 2)
+    z = np.clip((a - med) / scale, -6., 6.)
+    dx, dy = np.diff(z, axis=1), np.diff(z, axis=0)
+    ax, ay = np.abs(dx), np.abs(dy)
+    ddx = np.abs(np.diff(z, n=2, axis=1)) if z.shape[1] > 3 else np.array([0.])
+    ddy = np.abs(np.diff(z, n=2, axis=0)) if z.shape[0] > 3 else np.array([0.])
+    x50, x90, x99 = _pct(ax, (50, 90, 99))
+    y50, y90, y99 = _pct(ay, (50, 90, 99))
+    flat = z.ravel()
+    return np.array([np.log1p(a.shape[0]), np.log1p(a.shape[1]), np.std(z), x50, y50, x90, y90, x99, y99,
+                     _pct(ddx, (75,))[0], _pct(ddy, (75,))[0], np.std(z.mean(axis=0)), np.std(z.mean(axis=1)),
+                     np.mean(ax < .004), np.mean(ay < .004), np.mean(dx > 0), np.mean(dy > 0),
+                     np.mean(np.abs(flat) < .03), (1 + np.count_nonzero(np.diff(s))) / a.size,
+                     max(a.max() - a.min(), 0.) / max(scale, 1.)], dtype=np.float64)
 
 
 def _restride(flat: np.ndarray, cols: int) -> np.ndarray | None:
@@ -95,13 +145,13 @@ def context_features(buf: bytes, it: dict, a: np.ndarray) -> np.ndarray:
     end = o + r * c * size
     try:
         around = decode(buf, o - c * size, c, it['dtype'], it['endian'])
-        row_above = min(float(np.median(np.abs(around - a[0]))) / spread / typical, 50.)
+        row_above = min(_median(np.abs(around - a[0])) / spread / typical, 50.)
         jump_before = min(abs(around[-1] - a[0, 0]) / spread / typical, 50.)
     except ValueError:
         row_above = jump_before = 50.
     try:
         after = decode(buf, end, c, it['dtype'], it['endian'])
-        row_below = min(float(np.median(np.abs(after - a[-1]))) / spread / typical, 50.)
+        row_below = min(_median(np.abs(after - a[-1])) / spread / typical, 50.)
         jump_after = min(abs(after[0] - a[-1, -1]) / spread / typical, 50.)
     except ValueError:
         row_below = jump_after = 50.
@@ -137,8 +187,8 @@ def context_features(buf: bytes, it: dict, a: np.ndarray) -> np.ndarray:
     wrap = float(np.mean(np.abs(np.diff(flat)) > full / 2)) if flat.size > 1 else 0.
     rows_d = np.abs(np.diff(a, axis=0)).mean(axis=1) if r > 1 else np.zeros(1)
     cols_d = np.abs(np.diff(a, axis=1)).mean(axis=0) if c > 1 else np.zeros(1)
-    row_break = min(float(rows_d.max() / (np.median(rows_d) + spread * 1e-3)), 50.)
-    col_break = min(float(cols_d.max() / (np.median(cols_d) + spread * 1e-3)), 50.)
+    row_break = min(float(rows_d.max() / (_median(rows_d) + spread * 1e-3)), 50.)
+    col_break = min(float(cols_d.max() / (_median(cols_d) + spread * 1e-3)), 50.)
     counts = np.bincount(region, minlength=256) / max(region.size, 1)
     entropy = float(-(counts[counts > 0] * np.log2(counts[counts > 0])).sum()) / 8
     header = 0.
@@ -155,9 +205,8 @@ def context_features(buf: bytes, it: dict, a: np.ndarray) -> np.ndarray:
 
 
 def features(buf: bytes, it: dict, a: np.ndarray | None = None) -> np.ndarray:
-    from ecu_studio.recognition.structure_rejector import structural_features
     a = reading(buf, it) if a is None else a
-    return np.concatenate([structural_features(a), context_features(buf, it, a)])
+    return np.concatenate([structural(a), context_features(buf, it, a)])
 
 
 # ---------------------------------------------------------------- model
@@ -348,9 +397,9 @@ def cheap_readings(buf: bytes, it: dict, margin_rows: int | None = None, top: in
 
 
 def variants(it: dict) -> list[dict]:
+    """The other cell width. The byte order is not varied: it comes from the architecture detection (evidence
+    MapNet must not overrule), and the open-data lab showed byte-order alternatives as the least reliable class."""
     out = []
-    if CELL[it['dtype']][1] > 1:
-        out.append(dict(it, endian='little' if it['endian'] == 'big' else 'big'))
     other = OTHER_WIDTH.get(it['dtype'])
     if other:
         k = CELL[it['dtype']][1] / CELL[other][1]
@@ -439,16 +488,81 @@ GEN_MIN_SCORE = .70          # stricter than a correction: a proposal has no sca
 GEN_DTYPES = ('u8', 'u16', 's16')
 
 
-def _axis_pairs(found) -> list[tuple]:
-    """Adjacent 1D axis candidates (gap <= 4 bytes) that no 2D candidate explains (none within 8 bytes)."""
-    axes = sorted((m for m in found if min(m.rows, m.cols) == 1 and m.record_layout in AXIS_LAYOUTS
-                   and max(m.rows, m.cols) >= 3), key=lambda m: m.offset)
-    maps = [(m.offset, m.offset + m.length) for m in found if min(m.rows, m.cols) > 1]
-    pairs = []
-    for a, b in zip(axes, axes[1:]):
-        lo, hi = a.offset, b.offset + b.length
-        if 0 <= b.offset - (a.offset + a.length) <= 4 and not any(s < hi + 8 and lo - 8 < e for s, e in maps):
-            pairs.append((a, b))
+class _Axis:
+    """A strictly increasing run of cells: axis evidence found by ``monotonic_runs``."""
+    def __init__(self, offset, n, dtype, endian):
+        self.offset, self.rows, self.cols, self.dtype, self.endian = offset, 1, n, dtype, endian
+        self.length = n * CELL[dtype][1]
+
+
+def monotonic_runs(buf: bytes, min_len: int = 4, max_len: int = 32) -> list:
+    """Strictly increasing runs (u8, u16 both byte orders, cell aligned) of ``min_len``..``max_len`` cells with at
+    least three different steps sizes or a non-trivial range - typical axis point lists. Vectorised."""
+    out = []
+    for dtype, endian in (('u16', 'big'), ('u16', 'little'), ('u8', 'big')):
+        size = CELL[dtype][1]
+        n = len(buf) // size
+        if n < min_len:
+            continue
+        a = np.frombuffer(buf, dtype=('>' if endian == 'big' else '<') + CELL[dtype][0], count=n).astype(np.int64)
+        up = np.diff(a) > 0
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], up.astype(np.int8), [0]])))
+        for s0, e0 in zip(edges[::2], edges[1::2]):
+            steps = np.diff(a[s0:e0 + 1])
+            # split at a step far above the run's typical step: an axis followed by a rising table row
+            cut = np.flatnonzero(steps > 4 * np.median(steps)) if steps.size >= 3 else np.zeros(0, int)
+            bounds = [0] + [int(c) + 1 for c in cut] + [steps.size + 1]
+            for b0, b1 in zip(bounds, bounds[1:]):
+                length = b1 - b0
+                if not min_len <= length <= max_len:
+                    continue
+                v = a[s0 + b0:s0 + b1]
+                if len(np.unique(np.diff(v))) < 2 or v[-1] - v[0] < length:   # plain counters are no axes
+                    continue
+                out.append(_Axis(int((s0 + b0) * size), int(length), dtype, endian))
+    return out
+
+
+def _axis_pairs(found, buf: bytes | None = None) -> list[tuple]:
+    """Adjacent axes (gap <= 4 bytes, same cell type and byte order) that no 2D candidate explains (none within
+    8 bytes). Axes: 1D axis candidates of the scan, plus monotonic runs when ``buf`` is given."""
+    axes = [m for m in found if min(m.rows, m.cols) == 1 and m.record_layout in AXIS_LAYOUTS
+            and max(m.rows, m.cols) >= 3]
+    if buf is not None:
+        axes += monotonic_runs(buf)
+    axes.sort(key=lambda m: m.offset)
+    maps = sorted((m.offset, m.offset + m.length) for m in found if min(m.rows, m.cols) > 1)
+    starts = np.asarray([s for s, _ in maps], dtype=np.int64)
+    ends = np.maximum.accumulate(np.asarray([e for _, e in maps], dtype=np.int64)) if maps else starts
+
+    def explained(lo, hi):
+        j = int(np.searchsorted(starts, hi + 8))          # maps starting before hi + 8
+        return j > 0 and ends[j - 1] > lo - 8
+    by_start = {}
+    for m in axes:
+        by_start.setdefault(m.offset, []).append(m)
+    by_end = {}
+    for m in axes:
+        by_end.setdefault(m.offset + m.length, []).append(m)
+
+    def chained(x, before):
+        # rows of a monotonic table: another run of the same length and type directly before / after
+        keys = [x.offset - g for g in range(5)] if before else [x.offset + x.length + g for g in range(5)]
+        pool = by_end if before else by_start
+        return any(y is not x and y.length == x.length and (y.dtype, y.endian) == (x.dtype, x.endian)
+                   for k in keys for y in pool.get(k, ()))
+    pairs, seen = [], set()
+    for a in axes:
+        end = a.offset + a.length
+        for gap in range(0, 5):
+            for b in by_start.get(end + gap, ()):
+                if (b.dtype, b.endian) != (a.dtype, a.endian) or (a.offset, b.offset) in seen:
+                    continue
+                if (a.length == b.length and (chained(a, True) or chained(b, False))):
+                    continue
+                if not explained(a.offset, b.offset + b.length):
+                    seen.add((a.offset, b.offset))
+                    pairs.append((a, b))
     return pairs
 
 
@@ -459,7 +573,7 @@ def propose(buf: bytes, found: list, model: MapNet, stats: dict | None = None, l
     stats = stats if stats is not None else {}
     spans = [(m.offset, m.offset + m.length) for m in found]
     new = []
-    for a, b in _axis_pairs(found)[:limit]:
+    for a, b in _axis_pairs(found, buf)[:limit]:
         nx, ny = max(a.rows, a.cols), max(b.rows, b.cols)
         stats['axis_pairs'] = stats.get('axis_pairs', 0) + 1
         pool = []
@@ -475,10 +589,36 @@ def propose(buf: bytes, found: list, model: MapNet, stats: dict | None = None, l
                     it = {'offset': off, 'rows': rows, 'cols': cols, 'dtype': dtype, 'endian': a.endian or 'big'}
                     if off >= 0 and off + n <= len(buf) and min(rows, cols) >= 3:
                         pool.append(it)
-        rows_x, keep = [], []
+        quick = []                                         # cheap measures first: the model sees the two smoothest readings, the best one swapped and the best width contrast
         for it in pool:
             try:
-                rows_x.append(features(buf, it))
+                z = reading(buf, it)
+            except ValueError:
+                continue
+            sp, flat, c = _spread(z), z.ravel(), it['cols']
+            near = [_vjump(w, sp) for w in (_restride(flat, c - 1), _restride(flat, c + 1)) if w is not None]
+            v0 = _vjump(z, sp)
+            # smoothest reading and the reading whose width stands out most against width +-1
+            quick.append((v0 + _hjump(z, sp), v0 / (min(near, default=1.) + 1e-3), it, z))
+        picks = []
+        uniq = {}
+        for q in quick:                                    # s16 identical to u16 (no negative cells): one of them
+            uniq.setdefault((q[2]['offset'], q[2]['rows'], q[2]['cols'], CELL[q[2]['dtype']][1], q[3].tobytes()), q)
+        quick = list(uniq.values())
+        smooth = sorted(quick, key=lambda q: q[0])
+        if smooth:
+            picks += smooth[:2]
+            top = smooth[0][2]                             # rows and columns swapped: only the model can tell
+            picks += [q for q in quick if q[2]['offset'] == top['offset'] and q[2]['dtype'] == top['dtype']
+                      and (q[2]['rows'], q[2]['cols']) == (top['cols'], top['rows']) and top['rows'] != top['cols']
+                      and all(q[2] is not p[2] for p in picks)][:1]
+        for q in sorted(quick, key=lambda q: q[1])[:1]:
+            if all(q[2] is not p[2] for p in picks):
+                picks.append(q)
+        rows_x, keep = [], []
+        for _, _, it, z in picks:
+            try:
+                rows_x.append(features(buf, it, z))
                 keep.append(it)
             except ValueError:
                 continue

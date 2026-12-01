@@ -170,21 +170,34 @@ def detection(model, tables, rng, images, builder) -> dict:
             st = {}
             after = M.search(buf, found, model, st)
             t2 = time.perf_counter()
+            st2 = {}
+            deep = M.propose(buf, after, model, st2)
+            t3 = time.perf_counter()
             tot['scan_s'] += t1 - t0
             tot['search_s'] += t2 - t1
+            tot['propose_s'] += t3 - t2
             for k, v in st.items():
                 tot['search_' + k] += v
+            for k, v in st2.items():
+                tot['propose_' + k] += v
             ref = [u for u in truth if u['kind'] == 'map' and min(u['rows'], u['cols']) >= 3]
 
+            def hit(m, u):
+                return m.offset == u['offset'] and {m.rows, m.cols} == {u['rows'], u['cols']}                     and m.width == S.DTYPES[u['dtype']][1]
+
             def exact(ms, u):
-                return any(m.offset == u['offset'] and {m.rows, m.cols} == {u['rows'], u['cols']}
-                           and m.width == S.DTYPES[u['dtype']][1] for m in ms)
+                return any(hit(m, u) for m in ms)
+            for m in deep[len(after):]:
+                tot['propose_exact'] += any(hit(m, u) for u in ref)
+                tot['propose_on_non_map'] += not any(m.offset < u['offset'] + u['rows'] * u['cols'] * S.DTYPES[u['dtype']][1]
+                                                     and u['offset'] < m.offset + m.length for u in ref)
             for u in ref:
-                b, a = exact(found, u), exact(after, u)
+                b, a, d = exact(found, u), exact(after, u), exact(deep, u)
                 src = 'real' if u.get('source') == 'real' else 'synthetic'
                 tot[f'{src}:tables'] += 1
                 tot[f'{src}:exact_before'] += b
                 tot[f'{src}:exact_after'] += a
+                tot[f'{src}:exact_deep'] += d
                 tot[f'{src}:won'] += a and not b
                 tot[f'{src}:lost'] += b and not a
     out = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in sorted(tot.items())}

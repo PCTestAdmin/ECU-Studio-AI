@@ -151,3 +151,53 @@ def test_layout_b_generator_truth_matches_bytes():
     if hdr:
         fmt = ('>' if hdr['endian'] == 'big' else '<') + 'HH'
         assert all(v < 64 for v in struct.unpack_from(fmt, buf, hdr['offset']))
+
+
+def _axes_then_table():
+    rng = np.random.default_rng(5)
+    noise = rng.integers(0, 65536, 40).astype('>u2').tobytes()
+    ax = np.array([500, 800, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 6500, 7000], dtype='>u2').tobytes()
+    ay = np.array([10, 20, 40, 60, 80, 100, 130, 160, 200, 250], dtype='>u2').tobytes()
+    yy, xx = np.mgrid[0:10, 0:12]
+    table = (1000 + 150 * yy + 90 * xx + 3 * xx * yy).astype('>u2').tobytes()
+    head = noise + ax + ay
+    return head + table + noise, len(head), len(noise)
+
+
+def test_monotonic_runs_find_axes_not_counters():
+    buf, _, n0 = _axes_then_table()
+    counter = np.arange(20, dtype='>u2').tobytes()
+    runs = M.monotonic_runs(counter + buf)
+    found = {(r.offset - len(counter), r.cols) for r in runs if r.dtype == 'u16' and r.endian == 'big'}
+    assert (n0, 12) in found and (n0 + 24, 10) in found
+    assert not any(r.offset < len(counter) and r.cols >= 10 for r in runs if r.dtype == 'u16')
+
+
+def test_proposals_come_only_from_unexplained_axis_pairs():
+    buf, off, _ = _axes_then_table()
+    true = {'offset': off, 'rows': 10, 'cols': 12, 'dtype': 'u16', 'endian': 'big'}
+    stats = {}
+    out = M.propose(buf, [], _Prefers(buf, true), stats)
+    new = [m for m in out if (m.offset, m.rows, m.cols, m.dtype) == (off, 10, 12, 'u16')]
+    assert len(new) == 1 and new[0].verified is False and new[0].label_origin == 'Experimenteller MapNet-Vorschlag'
+    # a 2D candidate already there explains the axes: nothing new
+    there = _cand(offset=off, rows=10, cols=12)
+    assert M.propose(buf, [there], _Prefers(buf, true), {}) == [there]
+    # without a model score above the bar nothing is proposed
+    class Low:
+        def predict(self, x):
+            return np.full(len(np.atleast_2d(x)), .6)
+    assert M.propose(buf, [], Low(), {}) == []
+
+
+def test_v110_is_off_by_default_and_reproducible_on_request(monkeypatch):
+    from ecu_studio.core import precision
+    monkeypatch.delenv(precision.LEGACY_V110_ENV, raising=False)
+    precision._structure_advisor.cache_clear()
+    try:
+        assert precision._structure_advisor() is None
+        monkeypatch.setenv(precision.LEGACY_V110_ENV, '1')
+        precision._structure_advisor.cache_clear()
+        assert precision._structure_advisor() is not None          # the model file stays for reproduction
+    finally:
+        precision._structure_advisor.cache_clear()
