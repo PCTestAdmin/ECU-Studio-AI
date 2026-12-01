@@ -201,3 +201,35 @@ def test_v110_is_off_by_default_and_reproducible_on_request(monkeypatch):
         assert precision._structure_advisor() is not None          # the model file stays for reproduction
     finally:
         precision._structure_advisor.cache_clear()
+
+
+def test_replaced_reading_drops_metadata_of_the_old_reading():
+    """Issue #32: axis links, ECU address, type alternatives and evidence class described the OLD reading."""
+    buf, off = _image()
+    true = {'offset': off, 'rows': 10, 'cols': 12, 'dtype': 'u16', 'endian': 'big'}
+    stale = _cand(offset=off + 48, ecu_address=0x80001000, axis_x_offset=8, axis_x_dtype='u16', axis_x_step=2,
+                  axis_x_ref='AX_ALT', dtype_alternatives=['s16'], type_alternatives=['Zündung'],
+                  evidence_tier='Datenmuster', calibrated_rate=.4, candidate_region_start=off + 40, kind='Kraftstoff')
+    stats = {}
+    (new,) = M.search(buf, [stale], _Prefers(buf, true), stats)
+    assert (new.offset, new.rows, new.cols) == (off, 10, 12) and stats['replaced'] == 1
+    assert new.ecu_address is None and new.axis_x_offset is None and new.axis_x_ref == '' and new.axis_x_dtype == ''
+    assert new.axis_x_step == 0 and new.dtype_alternatives == [] and new.type_alternatives == []
+    assert new.evidence_tier == '' and new.calibrated_rate is None and new.candidate_region_start is None
+    assert new.verified is False and new.name == stale.name and new.kind == 'Kraftstoff'   # identity kept
+    assert '10' not in stale.notes and 'vorher 7×12 u16' in new.notes                       # old reading kept
+    new.validate(len(buf))
+
+
+def test_strided_and_definition_backed_candidates_are_never_reread():
+    buf, off = _image()
+    model = _Prefers(buf, {'offset': off, 'rows': 10, 'cols': 12, 'dtype': 'u16', 'endian': 'big'})
+    for proven in (_cand(offset=off + 48, minor_stride_bits=32), _cand(offset=off + 48, major_stride_bits=32),
+                   _cand(offset=off + 48, source='a2l'), _cand(offset=off + 48, source='xdf', verified=True)):
+        stats = {}
+        assert M.search(buf, [proven], model, stats) == [proven] and not stats
+
+
+def test_reread_refuses_a_reading_outside_the_image():
+    with pytest.raises(ValueError):
+        M.reread(_cand(offset=0), {'offset': 990, 'rows': 10, 'cols': 12, 'dtype': 'u16', 'endian': 'big'}, 1000, 'x')

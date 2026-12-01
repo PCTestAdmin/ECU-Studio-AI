@@ -69,13 +69,15 @@ class Searcher:
         return s
 
     def refine(self, buf: bytes, found: list) -> list:
-        from ecu_studio.core.model import MapDefinition
+        from ecu_studio.recognition.mapnet import reread
         tprob = L.table_probability(*self.binarynet, buf) if self.binarynet else None
         spans = [(m.offset, m.offset + m.length) for m in found]
         out = []
         for i, m in enumerate(found):
+            # issue #32: only unproven, packed data-pattern candidates; verified or definition-backed ones never
             if (m.record_layout not in SEARCH_LAYOUTS or m.dtype not in S.DTYPES or min(m.rows, m.cols) < 3
-                    or m.storage_order != 'row-major' or m.equation):
+                    or m.storage_order != 'row-major' or m.equation or m.verified or m.source != 'heuristic'
+                    or m.major_stride_bits or m.minor_stride_bits):
                 out.append(m)
                 continue
             self.stats['searched'] += 1
@@ -92,11 +94,13 @@ class Searcher:
                 self.stats['blocked_by_overlap'] += 1
                 out.append(m)
                 continue
-            new = MapDefinition(**m.asdict())
-            new.offset, new.rows, new.cols = it['offset'], it['rows'], it['cols']
-            new.notes = (m.notes + f' Lesart durch MapNet-Suche geändert (vorher {m.rows}×{m.cols} @ 0x{m.offset:X}, '
-                         f'Wert {s[0]:.2f} → {s[best]:.2f}); ungeprüft.').strip()
-            new.verified = False
+            try:
+                new = reread(m, dict(it, dtype=m.dtype, endian=m.endian), len(buf),
+                             f'Lesart durch MapNet-Suche geändert (vorher {m.rows}×{m.cols} @ 0x{m.offset:X}, '
+                             f'Wert {s[0]:.2f} → {s[best]:.2f}); ungeprüft.')
+            except ValueError:
+                out.append(m)
+                continue
             spans[i] = (lo, hi)
             self.stats['replaced'] += 1
             out.append(new)

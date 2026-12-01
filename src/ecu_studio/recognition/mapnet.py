@@ -409,10 +409,27 @@ def variants(it: dict) -> list[dict]:
     return out
 
 
+def reread(m, rd: dict, size: int, note: str):
+    """The candidate ``m`` with another reading ``rd`` (offset/rows/cols/dtype/endian), as an unchecked proposal.
+
+    Issue #32: everything that described the OLD reading is dropped instead of being carried over - linked axes
+    (values, addresses, names, cell types, steps), the ECU address, the region start, type alternatives and the
+    evidence class with its rate. Name, kind and source stay; the old reading is kept in the note. The result is
+    validated against the image and is never verified."""
+    from dataclasses import replace
+    new = replace(m, offset=rd['offset'], rows=rd['rows'], cols=rd['cols'], dtype=rd['dtype'], endian=rd['endian'],
+                  verified=False, candidate_region_start=None, ecu_address=None,
+                  axes_x=[], axes_y=[], axis_x_offset=None, axis_y_offset=None, axis_x_ref='', axis_y_ref='',
+                  axis_x_dtype='', axis_y_dtype='', axis_x_step=0, axis_y_step=0,
+                  axis_x_type_source='', axis_y_type_source='', type_alternatives=[], dtype_alternatives=[],
+                  evidence_tier='', calibrated_rate=None, notes=(m.notes + ' ' + note).strip())
+    new.validate(size)
+    return new
+
+
 def search(buf: bytes, found: list, model: MapNet, stats: dict | None = None, tolerance: float = .05) -> list:
     """Stage 1 + 2 over the candidates without own evidence; returns the (possibly) corrected list.
     All readings of all uncertain candidates go through the model in one batch."""
-    from ecu_studio.core.model import MapDefinition
     stats = stats if stats is not None else {}
     spans = [((m.candidate_region_start if m.candidate_region_start is not None else m.offset), m.offset + m.length)
              for m in found]
@@ -469,12 +486,11 @@ def search(buf: bytes, found: list, model: MapNet, stats: dict | None = None, to
         if any(j != idx and lo < e and s < hi for j, (s, e) in enumerate(spans)):
             stats['blocked_by_overlap'] = stats.get('blocked_by_overlap', 0) + 1
             continue
-        new = MapDefinition(**m.asdict())
-        new.offset, new.rows, new.cols, new.dtype, new.endian = rd['offset'], rd['rows'], rd['cols'], rd['dtype'], rd['endian']
-        new.candidate_region_start = None
-        new.notes = (m.notes + f' Experimentelle MapNet-Lesart (vorher {m.rows}×{m.cols} {m.dtype} @ 0x{m.offset:X}, '
-                     f'Wert {p[0]:.2f} → {p[best]:.2f}); ungeprüft.').strip()
-        new.verified = False
+        try:
+            new = reread(m, rd, len(buf), f'Experimentelle MapNet-Lesart (vorher {m.rows}×{m.cols} {m.dtype} @ '
+                                          f'0x{m.offset:X}, Wert {p[0]:.2f} → {p[best]:.2f}); ungeprüft.')
+        except ValueError:
+            continue
         spans[idx] = (lo, hi)
         stats['replaced'] = stats.get('replaced', 0) + 1
         out[idx] = new

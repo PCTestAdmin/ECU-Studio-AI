@@ -274,7 +274,8 @@ class _Stub:
 
 def _found(layout, offset=64):
     from ecu_studio.core.model import MapDefinition
-    return MapDefinition(name='c', offset=offset, rows=6, cols=8, dtype='u16', endian='big', record_layout=layout)
+    return MapDefinition(name='c', offset=offset, rows=6, cols=8, dtype='u16', endian='big', record_layout=layout,
+                         source='heuristic')                         # scanner output; definitions are never reread
 
 
 def test_reading_search_keeps_evidenced_candidates_and_needs_a_margin():
