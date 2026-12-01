@@ -11,3 +11,4 @@ src/ecu_studio/recognition/data/** -text
 .firmware-guard.json text eol=lf
 # Training data pinned by SHA-256 in ml/data_catalog.json: byte-identical on every checkout
 ml/data/** -text
+ml/reports/mapnet_v1/** -text

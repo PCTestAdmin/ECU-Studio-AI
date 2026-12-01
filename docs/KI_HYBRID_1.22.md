@@ -2,6 +2,7 @@
 
 Stand: 29.11.2026, Zweig `feat/1.22-nextgen`. Nichts hiervon ist veröffentlicht, kein ausgeliefertes Modell wurde
 ersetzt. Vorgänger: [KI_ANALYSE_1.22.md](KI_ANALYSE_1.22.md) (Pipeline, F1 auf 7 Testtabellen).
+Fortsetzung: [KI_PAKET_D_1.22.md](KI_PAKET_D_1.22.md) (v110 entfernt, MapNet-Lesart-Suche, vollständige Benchmarks).
 
 ## A – Trainingsdatenbestand
 

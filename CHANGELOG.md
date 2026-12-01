@@ -26,6 +26,15 @@
   35 Achsen aus 1.811 Fundstellen), versionierter Datenkatalog mit Prüfung, synthetischer Abbild-Generator mit 13
   Arten falscher Lesarten, Labor für BinaryNet/MapNet/Fusion mit Familien-Kreuzvalidierung und Messung am echten
   Scanner. Ergebnisse und Grenzen: [docs/KI_HYBRID_1.22.md](docs/KI_HYBRID_1.22.md).
+- **KI-Arbeitspaket D (Erkennung geändert):** Das Strukturmodell v110 ist aus der aktiven Erkennung genommen
+  (v113 bleibt aktiv); an 163 privaten Abbildern ging dabei keine exakte Karte verloren, +10 Verwechslungen, Scan
+  rund 12 % schneller; `ECU_STUDIO_LEGACY_V110=1` stellt das alte Verhalten her. Neu, nur experimentell und
+  standardmäßig aus: schnelle MapNet-Lesart-Suche (`ECU_STUDIO_EXPERIMENTAL_MAPNET=<Modell>`), die unbelegte
+  Datenmuster-Kandidaten in Start/Zeilen/Breite korrigiert – Holdout +227 exakte Karten (231 gewonnen, 4 verloren),
+  +6 % Laufzeit ggü. rc2; ersetzte Lesarten bleiben ungeprüft und gekennzeichnet. Der Tiefenscan mit KI-Vorschlägen
+  ist auf echten Daten gescheitert (0 exakt) und bleibt aus. Nur ausgewertet, nicht eingebaut: MapNet als Ranker
+  anstelle von v113 (Holdout +80/0, mit Suche +302 bei 306 gewonnen / 4 verloren; vorerst zu langsam, braucht
+  Batch-Ranking und eigene Freigabe). Bericht: [docs/KI_PAKET_D_1.22.md](docs/KI_PAKET_D_1.22.md).
 
 ## Unveröffentlicht (für 1.21.0)
 

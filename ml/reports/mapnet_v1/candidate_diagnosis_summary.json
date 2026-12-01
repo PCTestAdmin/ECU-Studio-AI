@@ -1,0 +1,142 @@
+{
+ "format": "ecu-studio-candidate-diagnosis/1",
+ "seed": 5,
+ "images_per_table": 3,
+ "summary": {
+  "real": {
+   "tables": 93,
+   "causes": {
+    "found": 32,
+    "nearest candidate: start+geometry": 29,
+    "nearest candidate: start": 9,
+    "nearest candidate: geometry": 6,
+    "nearest candidate: start+geometry+width": 6,
+    "nearest candidate: start+geometry+byte order": 3,
+    "no candidate in the area": 2,
+    "filtered: contradicted pattern": 2,
+    "nearest candidate: geometry+width": 1,
+    "filtered: outside data blocks": 1,
+    "lost: structures": 1,
+    "nearest candidate: geometry+byte order": 1
+   },
+   "by_dtype": {
+    "s16": {
+     "false": 16,
+     "true": 10
+    },
+    "u16": {
+     "true": 14,
+     "false": 27
+    },
+    "u8": {
+     "false": 18,
+     "true": 8
+    }
+   },
+   "by_layout": {
+    "axes-after": {
+     "false": 27,
+     "true": 8
+    },
+    "plain": {
+     "true": 4,
+     "false": 18
+    },
+    "record": {
+     "false": 16,
+     "true": 20
+    }
+   },
+   "record_header_not_recognised": 13,
+   "start_shift_cells": {
+    "32.0": 6,
+    "4.0": 5,
+    "-2.0": 4,
+    "8.0": 3,
+    "6.0": 2,
+    "-4.0": 2,
+    "1.0": 2,
+    "2.0": 2,
+    "-1.0": 1,
+    "3.0": 1,
+    "12.0": 1,
+    "38.0": 1
+   },
+   "nearest_layout": {
+    "candidate:row-pitch": 34,
+    "grid": 21
+   }
+  },
+  "synthetic": {
+   "tables": 998,
+   "causes": {
+    "nearest candidate: start+geometry": 371,
+    "found": 258,
+    "no candidate in the area": 166,
+    "nearest candidate: geometry": 68,
+    "nearest candidate: start+geometry+width": 67,
+    "nearest candidate: geometry+width": 16,
+    "filtered: outside data blocks": 14,
+    "nearest candidate: start": 12,
+    "filtered: contradicted pattern": 9,
+    "rejected in ranking: competing-overlapping-layout": 9,
+    "nearest candidate: start+geometry+byte order": 5,
+    "nearest candidate: width": 1,
+    "nearest candidate: start+byte order": 1,
+    "rejected in ranking: insufficient-surface-evidence": 1
+   },
+   "by_dtype": {
+    "s16": {
+     "false": 200,
+     "true": 49
+    },
+    "u16": {
+     "true": 133,
+     "false": 365
+    },
+    "u8": {
+     "true": 76,
+     "false": 175
+    }
+   },
+   "by_layout": {
+    "axes-after": {
+     "false": 279,
+     "true": 27
+    },
+    "plain": {
+     "false": 277,
+     "true": 30
+    },
+    "record": {
+     "true": 196,
+     "false": 95
+    },
+    "twin": {
+     "false": 89,
+     "true": 5
+    }
+   },
+   "record_header_not_recognised": 61,
+   "start_shift_cells": {
+    "2.0": 16,
+    "-3.0": 15,
+    "3.0": 12,
+    "12.0": 11,
+    "-2.0": 11,
+    "-5.0": 11,
+    "5.0": 10,
+    "6.0": 9,
+    "20.0": 8,
+    "4.0": 8,
+    "10.0": 7,
+    "-1.0": 7
+   },
+   "nearest_layout": {
+    "candidate:row-pitch": 404,
+    "grid": 125,
+    "candidate:nx,ny,x,y,z": 12
+   }
+  }
+ }
+}
