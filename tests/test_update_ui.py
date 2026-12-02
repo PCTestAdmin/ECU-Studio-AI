@@ -20,7 +20,7 @@ def window(tmp_path):
         pass
     from PySide6.QtWidgets import QWidget
     w = QWidget(); w.settings = QSettings(str(tmp_path / 's.ini'), QSettings.Format.IniFormat)
-    w.close = lambda: None
+    w.close = lambda: True                     # QWidget.close(): True = the close was accepted
     yield w
 
 
@@ -201,3 +201,92 @@ def test_spawned_powershell_really_runs_its_script_from_a_windowless_parent(tmp_
             break
         time.sleep(.5)
     assert out.exists(), 'PowerShell started but did not run the updater script'
+
+
+# ---- issue #43: a refused close drops the update/rollback request -------------------------------------------------
+def test_refused_close_never_leaves_an_update_or_rollback_armed(window, tmp_path, monkeypatch):
+    root = _installed(tmp_path)
+    monkeypatch.setattr(ui.updates, 'install_root', lambda exe: root)
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.StandardButton.Yes)
+    infos = []
+    monkeypatch.setattr(QMessageBox, 'information', lambda *a, **k: infos.append(a[2]))
+    started = []
+    monkeypatch.setattr(ui.subprocess, 'Popen', lambda cmd, **k: started.append(cmd))
+    window.close = lambda: False                     # e.g. unsaved work: the user answered "No"
+    c = ui.UpdateController(window)
+    c.request_restore()
+    assert c.pending is None and 'nichts gestartet' in infos[0]
+    c._downloaded(type('P', (), {'close': lambda s: None})(), RELEASE, tmp_path / 'u.zip', 'ab' * 32, '')
+    assert c.pending is None
+    assert c.launch_pending() is False and not started   # a later, unrelated close starts nothing
+
+
+def test_close_event_refusal_clears_pending_in_the_real_window(monkeypatch):
+    from ecu_studio.ui.main_window import Window
+    w = Window()
+    try:
+        monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.StandardButton.No)
+        monkeypatch.setattr(w, 'project_state', lambda: 'changed')
+        w.image, w.saved_fingerprint = object(), 'saved'
+        w.updates.pending = ('restore',)
+        assert w.close() is False and w.updates.pending is None
+    finally:
+        w.image = None
+        w.close()
+
+
+# ---- issue #44: update threads are drained on close, late answers show nothing ----------------------------------
+class _SlowThread:
+    def __init__(self, ends_after_ms):
+        self.left, self.stop, self.waited = ends_after_ms, False, []
+    def isRunning(self):
+        return self.left > 0
+    def wait(self, ms=None):
+        self.waited.append(ms)
+        if ms is None or ms >= self.left:
+            self.left = 0
+        return self.left == 0
+
+
+def test_shutdown_stops_download_waits_bounded_and_keeps_late_threads(window, monkeypatch):
+    c = ui.UpdateController(window)
+    c.timer.start()
+    c.worker, c.download_worker = _SlowThread(500), _SlowThread(10 ** 9)   # the second never ends in time
+    monkeypatch.setattr(ui, '_LINGERING', [])
+    assert c.shutdown(timeout_ms=1000) is False
+    assert not c.timer.isActive() and c.download_worker.stop is True
+    assert c.worker.left == 0 and ui._LINGERING == [c.download_worker]
+    assert all(ms is not None and ms <= 1000 for ms in c.download_worker.waited)   # never an unbounded wait
+    shown = []
+    monkeypatch.setattr(QMessageBox, 'information', lambda *a, **k: shown.append(a))
+    monkeypatch.setattr(QMessageBox, 'warning', lambda *a, **k: shown.append(a))
+    c._checked(RELEASE, '', manual=True)                    # late answers while closing: no dialogs
+    c._downloaded(type('P', (), {'close': lambda s: None})(), RELEASE, None, '', 'Fehler')
+    c.check(manual=True)
+    assert not shown and c.pending is None
+
+
+def test_second_download_is_refused_while_one_runs(window, monkeypatch):
+    c = ui.UpdateController(window)
+    c.download_worker = _SlowThread(10 ** 9)
+    infos = []
+    monkeypatch.setattr(QMessageBox, 'information', lambda *a, **k: infos.append(a[2]))
+    monkeypatch.setattr(ui, 'DownloadWorker', lambda *a, **k: (_ for _ in ()).throw(AssertionError('second download')))
+    c._download(RELEASE)
+    assert 'bereits geladen' in infos[0]
+
+
+def test_workers_always_answer_once_even_on_unexpected_errors(monkeypatch, tmp_path):
+    monkeypatch.setattr(ui.updates, 'fetch_latest', lambda channel: 1 / 0)
+    answers = []
+    w = ui.CheckWorker()
+    w.finished_check.connect(lambda r, e: answers.append((r, e)))
+    w.run()
+    assert answers == [(None, answers[0][1])] and 'ZeroDivisionError' in answers[0][1]
+    monkeypatch.setattr(ui.updates, 'download', lambda *a, **k: (_ for _ in ()).throw(KeyError('size')))
+    monkeypatch.setattr(ui, 'data_dir', lambda: tmp_path)
+    done = []
+    d = ui.DownloadWorker(RELEASE)
+    d.done.connect(lambda p, s, e: done.append((p, s, e)))
+    d.run()
+    assert len(done) == 1 and done[0][0] is None and 'KeyError' in done[0][2]

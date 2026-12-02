@@ -71,25 +71,98 @@ def snapshot_maps(image: BinaryImage, snap: dict) -> list[MapDefinition] | None:
     return maps
 
 
+# Fields that describe or rate a definition without changing what is stored where or how it is converted.
+ANNOTATION_FIELDS = frozenset({
+    'source', 'confidence', 'notes', 'verified', 'label_origin', 'label_evidence', 'type_score', 'type_alternatives',
+    'folder', 'favorite', 'evidence_tier', 'calibrated_rate', 'kind', 'function', 'function_source', 'axes_info',
+    'dtype_alternatives', 'scaling_source'})
+
+
+def occupied_spans(m: MapDefinition) -> list[tuple[int, int]]:
+    """Byte ranges that hold the cells of a map (issue #52). Packed maps: one range. Padded or strided layouts:
+    only the cell bytes, not the gaps between them (the write-protection envelope stays the full span)."""
+    if m.length == m.rows * m.cols * m.width:
+        return [(m.offset, m.offset + m.length)]
+    starts = sorted({m.cell_offset(r, c) for r in range(m.rows) for c in range(m.cols)})
+    return _merged([(s, s + m.width) for s in starts])
+
+
+def _count_in(changed: list[int], spans) -> int:
+    return sum(bisect.bisect_left(changed, hi) - bisect.bisect_left(changed, lo) for lo, hi in spans)
+
+
+def _definition_changes(defs_a: list[MapDefinition], defs_b: list[MapDefinition]) -> dict:
+    """Added, removed and modified definitions between two versions (issue #50).
+
+    A definition is matched by its name when the name is unique in both versions, else by name and offset
+    when that is unique; definitions that still cannot be matched one-to-one are reported as ambiguous
+    instead of being guessed. Modified fields are split into stored-data/conversion fields and annotation."""
+    def index(maps):
+        by_name, by_key = {}, {}
+        for m in maps:
+            by_name.setdefault(m.name, []).append(m)
+            by_key.setdefault((m.name, m.offset), []).append(m)
+        return by_name, by_key
+    name_a, key_a = index(defs_a)
+    name_b, key_b = index(defs_b)
+    pairs, ambiguous = [], set()
+    for name in set(name_a) & set(name_b):
+        if len(name_a[name]) == 1 and len(name_b[name]) == 1:
+            pairs.append((name_a[name][0], name_b[name][0]))
+            continue
+        offsets = {m.offset for m in name_a[name]} | {m.offset for m in name_b[name]}
+        for off in offsets:
+            left, right = key_a.get((name, off), []), key_b.get((name, off), [])
+            if len(left) == 1 and len(right) == 1:
+                pairs.append((left[0], right[0]))
+            elif left and right:
+                ambiguous.add(name)
+    matched_a = {id(x) for x, _ in pairs}
+    matched_b = {id(y) for _, y in pairs}
+    added = sorted(m.name for m in defs_b if id(m) not in matched_b and m.name not in ambiguous)
+    removed = sorted(m.name for m in defs_a if id(m) not in matched_a and m.name not in ambiguous)
+    modified, annotated = {}, {}
+    for x, y in sorted(pairs, key=lambda p: (p[0].name, p[0].offset)):
+        da, db = x.asdict(), y.asdict()
+        fields = sorted(k for k in set(da) | set(db) if da.get(k) != db.get(k))
+        label = x.name if len(name_a.get(x.name, [])) == 1 else f'{x.name} @ 0x{x.offset:X}'
+        data = [f for f in fields if f not in ANNOTATION_FIELDS]
+        notes = [f for f in fields if f in ANNOTATION_FIELDS]
+        if data:
+            modified[label] = data
+        if notes:
+            annotated[label] = notes
+    return {'definitions_added': added, 'definitions_removed': removed, 'definitions_modified': modified,
+            'definitions_annotation_changed': annotated, 'definitions_ambiguous': sorted(ambiguous)}
+
+
 def compare_snapshots(image: BinaryImage, a: dict, b: dict, maps: list[MapDefinition]) -> dict:
-    """Two freely chosen versions of one original: changed bytes, maps and definitions."""
+    """Two freely chosen versions of one original: changed bytes, maps and definitions (read-only).
+
+    Changed bytes count for a map only where they hold one of its cells; bytes in the padding of strided
+    layouts count as outside all maps (issue #52)."""
     bytes_a, bytes_b = validate_snapshot(image, a), validate_snapshot(image, b)
     changed = sorted(pos for pos in set(bytes_a) | set(bytes_b)
                      if bytes_a.get(pos, image.original[pos]) != bytes_b.get(pos, image.original[pos]))
-    touched = {}
-    for m in maps:
-        n = bisect.bisect_left(changed, m.offset + m.length) - bisect.bisect_left(changed, m.offset)
-        if n:
-            touched[m.name] = touched.get(m.name, 0) + n
-    covered = 0
-    for lo, hi in _merged(sorted((m.offset, m.offset + m.length) for m in maps)):
-        covered += bisect.bisect_left(changed, hi) - bisect.bisect_left(changed, lo)
+    touched, all_spans = {}, []
+    if changed:
+        for m in maps:
+            if m.offset + m.length <= changed[0] or m.offset > changed[-1]:
+                continue
+            spans = occupied_spans(m)
+            all_spans.extend(spans)
+            n = _count_in(changed, spans)
+            if n:
+                touched[m.name] = touched.get(m.name, 0) + n
+    covered = _count_in(changed, _merged(sorted(all_spans)))
     defs_a, defs_b = snapshot_maps(image, a), snapshot_maps(image, b)
-    keys = lambda ms: {(m.name, m.offset, m.rows, m.cols, m.dtype) for m in ms or ()}
-    return {'changed_bytes': len(changed), 'maps_changed': touched,
-            'bytes_outside_maps': len(changed) - covered,
-            'definitions_added': sorted(k[0] for k in keys(defs_b) - keys(defs_a)) if defs_a is not None and defs_b is not None else None,
-            'definitions_removed': sorted(k[0] for k in keys(defs_a) - keys(defs_b)) if defs_a is not None and defs_b is not None else None}
+    out = {'changed_bytes': len(changed), 'maps_changed': touched, 'bytes_outside_maps': len(changed) - covered}
+    if defs_a is None or defs_b is None:
+        out.update({k: None for k in ('definitions_added', 'definitions_removed', 'definitions_modified',
+                                      'definitions_annotation_changed', 'definitions_ambiguous')})
+    else:
+        out.update(_definition_changes(defs_a, defs_b))
+    return out
 
 
 def validate_snapshot(image: BinaryImage, snap: dict) -> dict[int, int]:

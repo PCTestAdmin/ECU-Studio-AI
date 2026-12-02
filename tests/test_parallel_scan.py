@@ -51,3 +51,54 @@ def test_cancel_returns_nothing():
 
 def test_ordered_map_keeps_order_without_pool():
     assert parallel.ordered_map(pow, [(2, 3), (3, 2), (5, 0)], parallel=False) == [8, 9, 1]
+
+
+class _DoneExecutor:
+    """Stand-in pool: every task is run immediately into an already finished future."""
+    def submit(self, fn, *args):
+        from concurrent.futures import Future
+        f = Future()
+        try:
+            f.set_result(fn(*args))
+        except BaseException as exc:          # noqa: BLE001 - stored like a worker would
+            f.set_exception(exc)
+        return f
+
+
+def _times_out(x):
+    raise TimeoutError(f'task {x} gave up')
+
+
+def test_finished_task_raising_timeout_error_is_reported_not_polled_forever(monkeypatch):
+    # issue #47: a completed future holding TimeoutError used to be retried endlessly
+    monkeypatch.setattr(parallel, 'worker_count', lambda: 2)
+    monkeypatch.setattr(parallel, '_get_pool', lambda n: _DoneExecutor())
+    with pytest.raises(TimeoutError, match='task 1 gave up'):
+        parallel.ordered_map(_times_out, [(1,), (2,)], parallel=True)
+    d = parallel.defer(_times_out, 3, parallel=True)
+    assert d.future is not None and d.future.done()
+    with pytest.raises(TimeoutError, match='task 3 gave up'):
+        d.result()
+
+
+def test_pool_still_polls_cancels_and_keeps_order(monkeypatch):
+    monkeypatch.setattr(parallel, 'worker_count', lambda: 2)
+    monkeypatch.setattr(parallel, '_get_pool', lambda n: _DoneExecutor())
+    assert parallel.ordered_map(pow, [(2, 3), (3, 2), (5, 1)], parallel=True) == [8, 9, 5]
+    assert parallel.ordered_map(pow, [(2, 3), (3, 2)], parallel=True, cancelled=lambda: True) is None
+    from concurrent.futures import Future
+    pending = Future()                       # never finishes: only cancellation ends the wait
+    calls = iter([False, False, True])
+    assert parallel.Deferred(pow, (2, 2), pending).result(cancelled=lambda: next(calls)) is None
+    assert pending.cancelled()
+
+
+def test_worker_override_is_capped_to_the_platform_limit(monkeypatch):
+    monkeypatch.setenv('ECU_STUDIO_WORKERS', '500')
+    parallel.enable()
+    try:
+        assert parallel.worker_count() == parallel.PLATFORM_MAX_WORKERS
+        monkeypatch.setenv('ECU_STUDIO_WORKERS', 'viele')
+        assert 1 <= parallel.worker_count() <= parallel.MAX_WORKERS
+    finally:
+        parallel.enable(False)

@@ -278,13 +278,22 @@ class Window(QMainWindow):
         self.scanner: ScanWorker | None = None
         self.recognition_worker: RecognitionWorker | None = None
         self.batch_worker: BatchDefinitionWorker | None = None
-        self.recognition_db = DefinitionCatalog()
+        # Damaged or inaccessible local stores must not prevent the start (#42): each falls back to an empty
+        # temporary store, the original file stays untouched, the user is told after the window is shown.
+        from ..core.startup_log import DegradedStorage
+        from ..core.library import default_library_path
+        from ..core.project_store import default_project_db
+        from ..recognition.catalog import default_catalog
+        self.storage=DegradedStorage()
+        self.recognition_db = self.storage.open('Definitionsdatenbank',default_catalog(),DefinitionCatalog,
+                                                lambda folder:DefinitionCatalog(folder/'recognition-v1.sqlite3'))
         self.trained_model_path = Path.home()/'.ecu_studio_ai'/'trained-map-model.json'
         # Only a structure model the user trained locally. The MS43 430069 model shipped until 1.18.2 is withdrawn:
         # training clearance of its firmware not documented, and on its own file 15 of 19 hints named another map
         # (docs/MODELLKARTE.md § 2d).
         self.shape_model_path = Path.home()/'.ecu_studio_ai'/'trained-shape-model.json'
-        self.library = MapLibrary()
+        self.library = self.storage.open('Fingerprint-Bibliothek',default_library_path(),MapLibrary,
+                                         lambda folder:MapLibrary(folder/'fingerprints.json'))
         self.saved_fingerprint = None
         self.checksum_profile = None
         self.integrity_worker: IntegrityWorker | None = None
@@ -292,7 +301,8 @@ class Window(QMainWindow):
         self.integrity_revision = None
         self._integrity_rerun = False
         self.map_editors = []
-        self.project_store = ProjectStore()
+        self.project_store = self.storage.open('Projektverzeichnis',default_project_db(),ProjectStore,
+                                               lambda folder:ProjectStore(folder/'projects.sqlite3'))
         self.setWindowTitle(f"ECU Studio AI v{__version__}  |  Calibration Workbench")
         # app_settings(): the program uses the registry as before; tests (also in child processes), the smoke test
         # and the screenshot tools use an INI file. The two-argument QSettings constructor ignored that switch and
@@ -2764,13 +2774,30 @@ class Window(QMainWindow):
         except Exception as exc:self.warning("Projekt konnte nicht geöffnet werden",exc)
 
     def open_project_file(self,path):
-        """Load a project; newer map fields remain hidden but are preserved."""
+        """Load a project; newer map fields remain hidden but are preserved.
+
+        Every section is read and validated first (#45): if anything is invalid, the open fails and the current
+        image, maps, notes, undo history and selection stay exactly as they were."""
+        from ..core.model import read_project, SourceMismatchError
         ignored=set()
-        image,maps,bookmarks,notes=load_project(path,ignored_fields=ignored)
-        versions=read_project_snapshots(path,image)
-        self.load_state(image,maps,bookmarks,notes,path)
-        self.snapshots=versions
-        self.reviews=read_project_reviews(path)
+        try:
+            project=read_project(path,ignored_fields=ignored)
+        except SourceMismatchError as exc:
+            if exc.backup is None:raise
+            # #49: the file at the stored path is not the original, but the project's own copy is (SHA-256).
+            why=('hat einen anderen Inhalt als beim Speichern des Projekts' if exc.reason=='mismatch'
+                 else 'kann nicht gelesen werden')
+            answer=QMessageBox.question(self,'Originaldatei abweichend',
+                f'Die Originaldatei {exc.source} {why}.\n\nDas Projekt enthält eine geprüfte Sicherung des richtigen '
+                f'Originals (SHA-256 stimmt):\n{exc.backup}\n\nProjekt mit dieser Sicherung öffnen? Die externe Datei '
+                'wird nicht verändert.',
+                QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+            if answer!=QMessageBox.StandardButton.Yes:return False
+            ignored=set()
+            project=read_project(path,ignored_fields=ignored,use_backup=True)
+        self.load_state(project['image'],project['maps'],project['bookmarks'],project['notes'],path)
+        self.snapshots=project['snapshots']
+        self.reviews=project['reviews']
         self.saved_fingerprint=self.project_state()
         self.update_diff()
         if ignored:
@@ -2779,6 +2806,7 @@ class Window(QMainWindow):
                 f'Dieses Projekt enthält Kennfeldangaben, die diese Version nicht kennt: {fields}.\nSie werden nicht '
                 'angezeigt oder bearbeitet, bleiben beim Speichern aber unverändert erhalten. Für die Bearbeitung dieser '
                 'Felder bitte die neuere Version verwenden.')
+        return True
 
     @staticmethod
     def _overlaps(a, b):
@@ -2916,6 +2944,15 @@ class Window(QMainWindow):
             else:
                 lines.append('Neue Definitionen: '+(', '.join(diff['definitions_added'][:40]) or 'keine'))
                 lines.append('Entfernte Definitionen: '+(', '.join(diff['definitions_removed'][:40]) or 'keine'))
+                changed=diff['definitions_modified']
+                lines.append(f'Geänderte Definitionen: {len(changed)}' if changed else 'Geänderte Definitionen: keine')
+                lines.extend(f'  {name}: {", ".join(fields)}' for name,fields in sorted(changed.items())[:60])
+                notes=diff['definitions_annotation_changed']
+                if notes:
+                    lines.append(f'Nur Prüfstatus/Anmerkungen geändert: {len(notes)}')
+                    lines.extend(f'  {name}: {", ".join(fields)}' for name,fields in sorted(notes.items())[:40])
+                if diff['definitions_ambiguous']:
+                    lines.append('Nicht eindeutig zuzuordnen (gleicher Name mehrfach): '+', '.join(diff['definitions_ambiguous'][:40]))
             info.setPlainText('\n'.join(lines))
         compare_two.clicked.connect(display_two)
 
@@ -3615,8 +3652,10 @@ class Window(QMainWindow):
         if self.integrity_worker and self.integrity_worker.isRunning():
             self.integrity_worker.requestInterruption()
             self.integrity_worker.wait(5000)
+        updater=getattr(self,'updates',None)
         if any(w and w.isRunning() for w in (self.scanner,self.recognition_worker,self.batch_worker)):
             self.cancel_analysis()
+            if updater:updater.cancel_pending()     # a refused close never leaves an update/rollback armed (#43)
             QMessageBox.information(self,"Analyse aktiv","Analyse wird beendet. Bitte nach Abschluss erneut schließen.")
             event.ignore();return
         if self.image and self.project_state()!=self.saved_fingerprint:
@@ -3624,14 +3663,37 @@ class Window(QMainWindow):
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No)
             if choice!=QMessageBox.StandardButton.Yes:
+                if updater:updater.cancel_pending()
                 event.ignore();return
         self.settings.setValue("ui/geometry",self.saveGeometry())
         self.settings.setValue("ui/state_v06",self.saveState(1))
         for worker in (self.scanner,self.recognition_worker,self.batch_worker,self.integrity_worker):
             self._release_worker(worker)
         event.accept()
-        # A confirmed update starts only after closing was accepted (no unsaved work lost).
-        if getattr(self,'updates',None):self.updates.launch_pending()
+        if updater:
+            updater.shutdown()          # stop timer, end update threads before the window goes (#44)
+            # A confirmed update starts only after closing was accepted (no unsaved work lost).
+            updater.launch_pending()
+
+    def report_storage_problems(self)->bool:
+        """After the window is shown: say which local stores could not be opened (#42). True if any."""
+        problems=self.storage.problems
+        if not problems:return False
+        from ..core.i18n import t as translated
+        names=', '.join(translated(p.component) for p in problems)
+        chip=QLabel(f'Eingeschränkter Modus: {names}')
+        chip.setToolTip('Lokale Daten konnten nicht geöffnet werden; Einträge dieser Sitzung werden nicht dauerhaft gespeichert.')
+        chip.setStyleSheet('color:#b45309;font-weight:bold')
+        self.statusBar().addPermanentWidget(chip)
+        lines='\n'.join(f'• {translated(p.component)}: {p.path}\n   {p.error}' for p in problems)
+        from ..core.startup_log import log_dir
+        QMessageBox.warning(self,'Lokale Daten nicht verfügbar',
+            'ECU Studio AI wurde mit vorübergehendem Ersatz gestartet, weil lokale Daten nicht geöffnet werden konnten:'
+            f'\n\n{lines}\n\nDie betroffenen Dateien wurden nicht gelöscht oder verändert. Einträge in diese Bereiche '
+            'werden in dieser Sitzung nicht dauerhaft gespeichert. Mögliche Ursachen: beschädigte Datei, Datei einer '
+            'neueren Version, fehlende Schreibrechte oder eine Sperre durch ein anderes Programm. Bitte die Datei '
+            f'sichern und prüfen. Details im Startprotokoll ({log_dir()}).')
+        return True
 
     @staticmethod
     def _release_worker(worker):
@@ -4021,7 +4083,7 @@ class Window(QMainWindow):
                 return
             path=found[i.row()]['path']
             try:
-                self.open_project_file(path)
+                if not self.open_project_file(path):return
                 dialog.accept()
             except Exception as exc:
                 self.warning('Projekt konnte nicht geöffnet werden',exc)

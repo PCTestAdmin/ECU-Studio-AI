@@ -161,3 +161,26 @@ def test_unrelated_images_are_refused_with_a_reason():
         assert [t.target.offset for t in N.transfer_names(BinaryImage(bytes(a)), BinaryImage(bytes(b)), [m])] == [0x4000]
     finally:
         N.MIN_ANCHOR_SHARE = old
+
+
+def test_moved_proposal_drops_source_address_and_unconfirmed_axis_names():
+    """Issue #51: ECU address and external axis names of the source are provenance, not target facts."""
+    from dataclasses import replace
+    source, target, maps = _sisters()
+    axis = [10, 20, 30, 40, 50, 60, 70, 80]
+    src = bytearray(source.read(0, source.size)); dst = bytearray(target.read(0, target.size))
+    src[0x0F00:0x0F10] = np.array(axis, '>u2').tobytes(); dst[0x0F00:0x0F10] = np.array(axis, '>u2').tobytes()
+    src[0x0E00:0x0E10] = np.array(axis, '>u2').tobytes(); dst[0x0E00:0x0E10] = np.array(axis[::-1], '>u2').tobytes()
+    kept = replace(maps[0], ecu_address=0x80021000, axis_x_offset=0x0F00, axis_x_ref='AX_RPM',   # confirmed axis
+                   axis_y_offset=0x0E00, axis_y_ref='AX_LOAD', axes_y=[float(v) for v in axis])  # target differs
+    moved = replace(maps[1], ecu_address=0x80025000, axis_x_ref='AX_ONLY_NAME')                   # no stored offset
+    result = {t.source.name: t for t in transfer_names(BinaryImage(bytes(src)), BinaryImage(bytes(dst)), [kept, moved])}
+    a, b = result['A_unchanged'].target, result['B_changed'].target
+    assert a.ecu_address is None and b.ecu_address is None                 # target mapping unknown
+    assert a.axis_x_ref == 'AX_RPM' and a.axis_x_offset == 0x0F00         # confirmed axis keeps its name
+    assert a.axis_y_ref == '' and a.axis_y_offset is None                  # unconfirmed: no stale identifier
+    assert b.axis_x_ref == ''
+    assert '0x80021000' in a.notes and 'AX_LOAD' in a.notes and 'AX_ONLY_NAME' in b.notes   # provenance kept
+    assert not a.verified and not b.verified and a.source == 'transfer-proposed'
+    for t in (a, b):
+        t.validate(target.size + 0x200)

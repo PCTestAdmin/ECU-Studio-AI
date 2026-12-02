@@ -302,3 +302,55 @@ def test_dialog_notes_drop_the_generic_release_footer():
     from ecu_studio.tools.release_notes import FOOTER
     r = updates.parse_release(_payload(body='## Neu\n- A2L-Import\n' + FOOTER))
     assert r.notes == '## Neu\n- A2L-Import' and 'Windows-Warnung' not in r.notes
+
+
+# ---- issue #48: malformed answers and file-system errors become UpdateError, nothing half-done is kept ----------
+@pytest.mark.parametrize('bad', [
+    {'assets': 'kaputt'},                                               # not a list
+    {'tag_name': 15},                                                   # not text
+    'sizes'])
+def test_malformed_release_answer_is_an_update_error(bad):
+    payload = _payload()
+    if bad == 'sizes':
+        payload['assets'][0]['size'] = '5 MB'
+    else:
+        payload.update(bad)
+    with pytest.raises(updates.UpdateError, match='unerwartete Antwort'):
+        updates.fetch_latest(opener=_opener({updates.API_LATEST: json.dumps(payload).encode()}))
+
+
+def test_malformed_entry_in_the_test_channel_list_is_skipped_not_fatal():
+    good, bad = _payload(), _payload()
+    bad['assets'][0]['size'] = -1
+    bad['tag_name'] = 'v1.16.0'
+    found = updates.fetch_latest(opener=_opener({updates.API_RELEASES: json.dumps([bad, good]).encode()}),
+                                 channel=updates.PRERELEASE)
+    assert found.version == '1.15.0'
+    for value in (True, -1, 2.5):
+        p = _payload(); p['assets'][0]['size'] = value
+        with pytest.raises(ValueError):
+            updates.parse_release(p)
+    p = _payload(); p['assets'][0]['browser_download_url'] = 12
+    assert updates.parse_release(p) is None                                # never an official download
+
+
+def test_unwritable_update_folder_is_an_update_error(tmp_path, monkeypatch):
+    r = updates.parse_release(_payload())
+    real_mkdir = Path.mkdir
+    def refuse(self, *a, **k):
+        if self == tmp_path / 'updates':
+            raise PermissionError('Zugriff verweigert')
+        return real_mkdir(self, *a, **k)
+    monkeypatch.setattr(Path, 'mkdir', refuse)
+    with pytest.raises(updates.UpdateError, match='Update-Ordner'):
+        updates.download(r, tmp_path / 'updates', opener=_opener(_files(b'12345')))
+
+
+def test_failed_final_rename_keeps_nothing_marked_ready(tmp_path, monkeypatch):
+    r = updates.parse_release(_payload())
+    def locked(self, target):
+        raise PermissionError('Datei gesperrt')
+    monkeypatch.setattr(Path, 'replace', locked)
+    with pytest.raises(updates.UpdateError, match='nicht abgelegt'):
+        updates.download(r, tmp_path, opener=_opener(_files(b'12345')))
+    assert not list(tmp_path.iterdir())                                    # no .part, no package

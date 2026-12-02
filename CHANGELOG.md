@@ -38,6 +38,36 @@
 
 ## Unveröffentlicht (für 1.21.0)
 
+- **Stabilität vor 1.21.0 Stable (Issues #42–#52):**
+  - **Start trotz beschädigter lokaler Daten (#42):** Lässt sich die Definitionsdatenbank, die Fingerprint-Bibliothek
+    oder das Projektverzeichnis nicht öffnen (ungültiges JSON, keine SQLite-Datei, Datei einer neueren Version,
+    gesperrt, fehlende Schreibrechte), startet das Programm im gekennzeichneten eingeschränkten Modus mit einem
+    vorübergehenden Ersatz. Die betroffene Datei wird nie gelöscht, repariert oder überschrieben. Der Fehler steht im
+    lokalen Startprotokoll; scheitert das Hauptfenster selbst, erscheint eine Meldung statt eines stillen Abbruchs.
+  - **Update und Wiederherstellung (#43, #44, #48):** Wird das Schließen abgelehnt (laufende Analyse, ungespeicherte
+    Arbeit), verfällt das bestätigte Update bzw. die Wiederherstellung; ein späteres Schließen startet nichts mehr.
+    Update-Threads werden beim Schließen begrenzt beendet, späte Antworten zeigen keine Dialoge mehr, ein zweiter
+    Download während eines laufenden wird abgelehnt. Unerwartete Serverantworten, nicht anlegbare Update-Ordner und
+    gesperrte Zieldateien werden als verständlicher Fehler gemeldet; nie bleibt ein unvollständiges Paket als bereit
+    liegen.
+  - **Selbsttest nach dem Update (#46):** prüft nur noch die Laufzeit, mit Wegwerf-Ordnern für alle veränderlichen
+    Daten; er liest, migriert oder schreibt weder Benutzerdatenbanken noch die Registry.
+  - **Analyse hängt nicht mehr (#47):** Ein Arbeitsschritt, der selbst mit `TimeoutError` endet, wurde als „noch nicht
+    fertig“ endlos weiter abgefragt; jetzt wird der Fehler gemeldet. Die Worker-Zahl wird auf die Grenze von Windows
+    beschränkt.
+  - **Projekte öffnen (#45, #49):** Alle Abschnitte (Kennfelder, Lesezeichen, Prüfprotokoll, Versionen,
+    Änderungsprotokoll) werden aus einem Lesevorgang geprüft, bevor der Arbeitsbereich ersetzt wird; ein fehlerhaftes
+    Projekt lässt den aktuellen Stand unverändert. Stimmt die Originaldatei am gespeicherten Pfad nicht mehr, bietet
+    das Programm die per SHA-256 geprüfte Sicherung des Projekts an, statt das Öffnen zu verweigern; eine falsche
+    Sicherung wird weiterhin abgelehnt, die externe Datei nie verändert.
+  - **Versionsvergleich (#50, #52):** meldet geänderte Definitionen mit den betroffenen Feldern (Skalierung,
+    Byte-Reihenfolge, Achsen, Strides …), getrennt von reinen Prüfstatus-/Anmerkungsänderungen; mehrdeutige gleiche
+    Namen werden nicht geraten. Geänderte Füllbytes zwischen den Zellen gepaddeter Kennfelder zählen nicht mehr als
+    Kennfeldänderung. Der Schreibschutz-Bereich bleibt unverändert.
+  - **Namensübertragung (#51):** Verschobene Vorschläge übernehmen die ECU-Adresse und nicht bestätigte externe
+    Achsobjekte des Schwesterstands nicht mehr; beides steht nur noch als Herkunft im Hinweis.
+  - **Unterstützungsübersicht (#39):** Fehlt bei einer Messung die Zahl exakter Kennfelder, erscheint sie nicht mehr
+    als 0; unvollständige Messungen werden nicht mitgezählt und als solche genannt.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,

@@ -543,10 +543,89 @@ def save_project(path: str, image: BinaryImage, maps: list[MapDefinition], bookm
                  backup=overwrite, protected=(image.path, original), overwrite=overwrite)
 
 
-def load_project(path: str, *, ignored_fields: set[str] | None = None
-                 ) -> tuple[BinaryImage, list[MapDefinition], list[dict], str]:
-    """Load a project; newer map fields may be collected and round-tripped."""
+class SourceMismatchError(ValueError):
+    """The original BIN at the stored path is not the project's original (issue #49).
+
+    ``backup`` is the project's own hash-verified copy of the original, or None if there is none (then the
+    safety stop stands). The external file is never touched."""
+
+    def __init__(self, source, backup, reason='mismatch'):
+        self.source, self.backup, self.reason = source, backup, reason
+        text = ('Sicherheitsstopp: SHA-256 der Originaldatei stimmt nicht überein' if reason == 'mismatch'
+                else f'Originaldatei nicht lesbar: {source}')
+        super().__init__(text)
+
+
+def validate_bookmarks(bookmarks, size: int) -> list[dict]:
+    """Bookmarks of a project: a list of {'label': text, 'offset': int inside the image}; extra keys are kept."""
+    if not isinstance(bookmarks, list):
+        raise ValueError('Ungültige Lesezeichen im Projekt')
+    out = []
+    for b in bookmarks:
+        if (not isinstance(b, dict) or not isinstance(b.get('label'), str) or isinstance(b.get('offset'), bool)
+                or not isinstance(b.get('offset'), int) or not 0 <= b['offset'] < max(size, 1)):
+            raise ValueError('Ungültiges Lesezeichen im Projekt')
+        out.append(dict(b))
+    return out
+
+
+def _project_backup(path: str, payload: dict) -> Path | None:
+    """The project's '.ecustudio-originals' copy named in the project, if it exists and lies inside that folder."""
+    name = payload.get('original_backup', '')
+    if not isinstance(name, str) or not name:
+        return None
+    folder = Path(path).resolve().parent
+    backup = (folder / name).resolve()
+    if backup.parent != (folder / '.ecustudio-originals').resolve() or not backup.is_file():
+        return None
+    return backup
+
+
+def _verified_image(file, expected) -> BinaryImage | None:
+    image = BinaryImage.from_file(str(file))
+    return image if image.digest == expected else None
+
+
+def _original_image(path: str, payload: dict, use_backup: bool) -> tuple[BinaryImage, str]:
+    """(image, how) with how 'source', 'backup' (source missing) or 'backup-recovered' (source differed)."""
+    expected, source = payload.get('source_sha256'), payload.get('source_file')
+    reason = 'missing'
+    if isinstance(source, str) and source:
+        try:
+            if Path(source).is_file():
+                image = _verified_image(source, expected)
+                if image is not None:
+                    return image, 'source'
+                reason = 'mismatch'
+        except OSError:
+            reason = 'inaccessible'
+    backup = _project_backup(path, payload)
+    if backup is None:
+        if reason == 'mismatch':
+            raise SourceMismatchError(source, None)
+        raise FileNotFoundError("Original-BIN nicht gefunden: " + str(source))
+    image = _verified_image(backup, expected)
+    if image is None:          # the backup is not the original either: never accept it
+        if reason == 'mismatch':
+            raise SourceMismatchError(source, None)
+        raise ValueError("Sicherheitsstopp: SHA-256 der Originaldatei stimmt nicht überein")
+    if reason == 'missing':
+        return image, 'backup'
+    if not use_backup:
+        raise SourceMismatchError(source, backup, reason)
+    return image, 'backup-recovered'
+
+
+def read_project(path: str, *, ignored_fields: set[str] | None = None, use_backup: bool = False) -> dict:
+    """Read and validate every section of a project from one read of the file (issue #45).
+
+    Returns {'image', 'maps', 'bookmarks', 'notes', 'snapshots', 'reviews', 'original'}; raises before
+    anything is returned if any section is invalid, so a caller can replace its workspace only on success.
+    ``use_backup`` accepts the project's hash-verified original copy when the file at the stored path
+    differs or cannot be read (issue #49); 'original' then says 'backup-recovered'."""
     from .storage import canonical_digest
+    from .versioning import validate_snapshot_set
+    from .review_checklist import validate_log
     if Path(path).stat().st_size > 256*1024**2:
         raise ValueError('Projektdatei größer als 256 MiB')
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -556,29 +635,33 @@ def load_project(path: str, *, ignored_fields: set[str] | None = None
         raise ValueError('Projektintegrität (SHA-256) stimmt nicht')
     if payload.get("format") != 1:
         raise ValueError("Unbekanntes Projektformat")
-    source = payload.get("source_file")
-    if not source or not Path(source).is_file():
-        backup = (Path(path).resolve().parent / payload.get('original_backup', '')).resolve()
-        root = Path(path).resolve().parent / '.ecustudio-originals'
-        if backup.parent != root or not backup.is_file():
-            raise FileNotFoundError("Original-BIN nicht gefunden: " + str(source))
-        source = str(backup)
-    image = BinaryImage.from_file(source)
-    if image.digest != payload.get("source_sha256"):
-        raise ValueError("Sicherheitsstopp: SHA-256 der Originaldatei stimmt nicht überein")
+    image, how = _original_image(path, payload, use_backup)
     image.restore_patches(payload.get("patches", []))
     journal=payload.get('journal', [])
     if not isinstance(journal,list) or any(not isinstance(entry,dict) for entry in journal):
         raise ValueError('Ungültiges Änderungsprotokoll im Projekt')
     image.journal = journal
-    maps = [map_from_record(x, ignored_fields) for x in payload.get("maps", [])]
+    records = payload.get("maps", [])
+    if not isinstance(records, list):
+        raise ValueError('Ungültige Kennfeldliste im Projekt')
+    maps = [map_from_record(x, ignored_fields) for x in records]
     from .confidence import apply_confidence, strip_historic_rates
     for m in maps:
         m.validate(image.size)
         # Projects of 1.15.0-1.18.2 carry measured rates of evidence classes; they are no longer shown.
         m.notes, m.calibrated_rate = strip_historic_rates(m.notes), None
     apply_confidence([m for m in maps if not m.verified])
-    return image, maps, payload.get("bookmarks", []), str(payload.get("notes", ""))
+    return {'image': image, 'maps': maps, 'bookmarks': validate_bookmarks(payload.get("bookmarks", []), image.size),
+            'notes': str(payload.get("notes", "")),
+            'snapshots': validate_snapshot_set(image, payload.get("snapshots", [])),
+            'reviews': validate_log(payload.get("reviews", [])), 'original': how}
+
+
+def load_project(path: str, *, ignored_fields: set[str] | None = None
+                 ) -> tuple[BinaryImage, list[MapDefinition], list[dict], str]:
+    """Load a project; newer map fields may be collected and round-tripped."""
+    project = read_project(path, ignored_fields=ignored_fields)
+    return project['image'], project['maps'], project['bookmarks'], project['notes']
 
 
 def read_project_reviews(path: str) -> list[dict]:

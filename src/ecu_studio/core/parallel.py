@@ -15,10 +15,14 @@ from __future__ import annotations
 import atexit
 import multiprocessing
 import os
-from concurrent.futures import ProcessPoolExecutor
+import sys
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 
 MAX_WORKERS = 8
+# ProcessPoolExecutor refuses more than 61 workers on Windows (WaitForMultipleObjects limit).
+PLATFORM_MAX_WORKERS = 61 if sys.platform == 'win32' else 256
+_CANCELLED = object()
 _enabled = False
 _pool: ProcessPoolExecutor | None = None
 _pool_size = 0
@@ -40,7 +44,7 @@ def worker_count() -> int:
     except ValueError:
         forced = 0
     if forced > 0:
-        return forced
+        return min(forced, PLATFORM_MAX_WORKERS)
     return max(1, min(MAX_WORKERS, (os.cpu_count() or 1) - 1))
 
 
@@ -80,24 +84,36 @@ def ordered_map(fn, tasks: list, *, parallel: bool, cancelled=None) -> list | No
     try:
         pool = _get_pool(n)
         futures = [pool.submit(fn, *t) for t in tasks]
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return ordered_map(fn, tasks, parallel=False, cancelled=cancelled)
     out = []
     for f in futures:
-        while True:
-            if cancelled and cancelled():
-                for g in futures:
-                    g.cancel()
-                return None
-            try:
-                out.append(f.result(timeout=.2))
-                break
-            except TimeoutError:
-                continue
-            except BrokenProcessPool:
-                shutdown()
-                return ordered_map(fn, tasks, parallel=False, cancelled=cancelled)
+        try:
+            value = _collect(f, cancelled)
+        except BrokenProcessPool:
+            shutdown()
+            return ordered_map(fn, tasks, parallel=False, cancelled=cancelled)
+        if value is _CANCELLED:
+            for g in futures:
+                g.cancel()
+            return None
+        out.append(value)
     return out
+
+
+def _collect(future, cancelled):
+    """Wait for one future while polling ``cancelled``.
+
+    Waiting uses ``wait()`` rather than ``result(timeout=...)``: a finished task
+    that itself raised TimeoutError would otherwise be indistinguishable from
+    "not done yet" and be polled forever. Task exceptions propagate unchanged.
+    """
+    while True:
+        if cancelled and cancelled():
+            return _CANCELLED
+        done, _ = wait([future], timeout=.2, return_when=FIRST_COMPLETED)
+        if done:
+            return future.result()
 
 
 class Deferred:
@@ -109,17 +125,15 @@ class Deferred:
     def result(self, cancelled=None):
         if self.future is None:
             return self.fn(*self.args)
-        while True:
-            if cancelled and cancelled():
-                self.future.cancel()
-                return None
-            try:
-                return self.future.result(timeout=.2)
-            except TimeoutError:
-                continue
-            except BrokenProcessPool:
-                shutdown()
-                return self.fn(*self.args)
+        try:
+            value = _collect(self.future, cancelled)
+        except BrokenProcessPool:
+            shutdown()
+            return self.fn(*self.args)
+        if value is _CANCELLED:
+            self.future.cancel()
+            return None
+        return value
 
 
 def defer(fn, *args, parallel: bool) -> Deferred:
@@ -127,6 +141,6 @@ def defer(fn, *args, parallel: bool) -> Deferred:
     if parallel and worker_count() > 1:
         try:
             return Deferred(fn, args, _get_pool(worker_count()).submit(fn, *args))
-        except (OSError, RuntimeError):
+        except (OSError, RuntimeError, ValueError):
             pass
     return Deferred(fn, args)

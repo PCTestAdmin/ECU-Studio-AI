@@ -50,6 +50,10 @@ class UpdateError(Exception):
     """A check or download that must not continue; the message is user-facing (German)."""
 
 
+# Structural errors of an unexpected API answer (wrong field types, bad sizes, non-text URLs).
+MALFORMED = (TypeError, ValueError, AttributeError, KeyError)
+
+
 def parse_version(text: str) -> app_version.Version | None:
     """'v1.15.0' / '1.15.0' / '1.21.0-rc1' -> Version (core/app_version.py); anything else -> None."""
     return app_version.parse(text)
@@ -91,7 +95,17 @@ class Release:
                      self.api_digest, self.signature_url)
 
 
+def _size(asset: dict) -> int:
+    """Byte count of an asset; a missing size is 0 (not checked), anything but a non-negative integer is an error."""
+    value = asset.get('size') or 0
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f'invalid asset size {value!r}')
+    return value
+
+
 def _official_download(url: str) -> bool:
+    if not isinstance(url, str):
+        return False
     parsed = urlparse(url)
     return (parsed.scheme == 'https' and parsed.hostname == 'github.com'
             and parsed.path.lower().startswith(f'/{REPOSITORY.lower()}/releases/download/'))
@@ -105,7 +119,10 @@ def parse_release(payload: dict, allow_prerelease: bool = False) -> Release | No
     (a candidate tag without the flag, or a stable tag with it, is a publishing error and never offered)."""
     if not isinstance(payload, dict) or payload.get('draft'):
         return None
-    version = app_version.parse_tag(payload.get('tag_name', ''))
+    tag = payload.get('tag_name', '')
+    if not isinstance(tag, str) or not isinstance(payload.get('assets', []), list):
+        raise ValueError('release fields have unexpected types')
+    version = app_version.parse_tag(tag)
     flagged = payload.get('prerelease', False)          # GitHub always sends it; missing counts as stable
     if version is None or flagged not in (True, False):
         return None
@@ -128,7 +145,7 @@ def parse_release(payload: dict, allow_prerelease: bool = False) -> Release | No
     # The generic installation footer (after '---') belongs on the release page, not in the update dialog.
     notes = str(payload.get('body') or '').split('\n---\n', 1)[0].strip()
     return Release(text, notes, str(payload.get('html_url') or ''),
-                   name, archive['browser_download_url'], int(archive.get('size') or 0),
+                   name, archive['browser_download_url'], _size(archive),
                    checksum['browser_download_url'],
                    _sha256_digest(digest), signature_url, _installer_asset(assets, text), version.prerelease)
 
@@ -148,7 +165,7 @@ def _installer_asset(assets: dict, version: str) -> Asset | None:
         urls.append(signature.get('browser_download_url', ''))
     if not all(_official_download(url) for url in urls):
         return None
-    return Asset(name, setup['browser_download_url'], int(setup.get('size') or 0), checksum['browser_download_url'],
+    return Asset(name, setup['browser_download_url'], _size(setup), checksum['browser_download_url'],
                  _sha256_digest(setup.get('digest')), signature['browser_download_url'] if signature else None)
 
 
@@ -175,10 +192,21 @@ def fetch_latest(opener=None, channel: str = STABLE) -> Release | None:
     except Exception as exc:          # offline, DNS, rate limit, invalid JSON: never fatal
         raise UpdateError(f'Update-Prüfung nicht möglich: {exc}') from exc
     if channel == STABLE:
-        return parse_release(payload)
+        try:
+            return parse_release(payload)
+        except MALFORMED as exc:
+            raise UpdateError('Update-Prüfung nicht möglich: unerwartete Antwort von GitHub '
+                              f'({type(exc).__name__}).') from exc
     if not isinstance(payload, list):
         raise UpdateError('Update-Prüfung nicht möglich: unerwartete Antwort der Release-Liste')
-    found = [r for r in (parse_release(p, allow_prerelease=True) for p in payload) if r is not None]
+    found = []
+    for entry in payload:
+        try:
+            release = parse_release(entry, allow_prerelease=True)
+        except MALFORMED:            # one malformed entry is never offered, the others still are
+            continue
+        if release is not None:
+            found.append(release)
     return max(found, key=lambda r: app_version.parse(r.version).key, default=None)
 
 
@@ -228,7 +256,10 @@ def download(release: Release, target_dir: Path, opener=None, progress=None, can
         raise UpdateError('Download-Adresse gehört nicht zu den offiziellen Releases.')
     if asset.size > MAX_ARCHIVE:
         raise UpdateError('Update-Paket ist unplausibel groß.')
-    target_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise UpdateError(f'Update-Ordner kann nicht angelegt werden ({target_dir}): {exc}') from exc
     try:
         with _get(asset.checksum_url, opener) as response:
             expected = _expected_sha256(response.read(4096).decode('ascii', 'replace'), asset.name)
@@ -262,16 +293,28 @@ def download(release: Release, target_dir: Path, opener=None, progress=None, can
                 if progress and asset.size:
                     progress(min(100, received * 100 // asset.size))
     except UpdateError:
-        partial.unlink(missing_ok=True); raise
+        _discard(partial); raise
     except Exception as exc:
-        partial.unlink(missing_ok=True)
+        _discard(partial)
         raise UpdateError(f'Download fehlgeschlagen: {exc}') from exc
     actual = digest.hexdigest()
     if actual != expected or (asset.size and received != asset.size):
-        partial.unlink(missing_ok=True)
+        _discard(partial)
         raise UpdateError('Prüfsumme des heruntergeladenen Updates stimmt nicht – nichts wurde installiert.')
-    partial.replace(path)
+    try:
+        partial.replace(path)
+    except OSError as exc:
+        _discard(partial)
+        raise UpdateError(f'Geprüftes Update konnte nicht abgelegt werden ({path}): {exc}') from exc
     return path, actual
+
+
+def _discard(partial: Path) -> None:
+    """Remove an unfinished download; a file that cannot be removed keeps its '.part' name and is never used."""
+    try:
+        partial.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def install_root(executable: str) -> Path | None:

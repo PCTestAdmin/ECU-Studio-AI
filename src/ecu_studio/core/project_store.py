@@ -54,10 +54,14 @@ class IndexResult:
     cancelled: bool = False
 
 
+def default_project_db() -> Path:
+    return Path.home()/'.ecu_studio_ai'/'projects.sqlite3'
+
+
 class ProjectStore:
     SCHEMA=1
     def __init__(self,path=None):
-        self.path=Path(path) if path else Path.home()/'.ecu_studio_ai'/'projects.sqlite3'
+        self.path=Path(path) if path else default_project_db()
         self.path.parent.mkdir(parents=True,exist_ok=True)
         with self.connect() as c:
             version=c.execute('PRAGMA user_version').fetchone()[0]
