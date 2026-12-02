@@ -65,7 +65,9 @@ out = {'version': __version__, 'elapsed': round(elapsed, 3), 'peak_mb': round(pe
      'endian': m.endian, 'length': m.length, 'tier': m.evidence_tier or '', 'class': evidence_class(m),
      'layout': m.record_layout or '', 'origin': m.label_origin or '',
      'axis_x_offset': m.axis_x_offset, 'axes_x': list(m.axes_x or []),
-     'axis_y_offset': m.axis_y_offset, 'axes_y': list(m.axes_y or [])} for m in maps]}
+     'axis_y_offset': m.axis_y_offset, 'axes_y': list(m.axes_y or []),
+     'axis_x_dtype': m.axis_x_dtype, 'axis_y_dtype': m.axis_y_dtype,
+     'axis_x_step': m.axis_x_step, 'axis_y_step': m.axis_y_step} for m in maps]}
 print(json.dumps(out))
 '''
 
@@ -136,7 +138,10 @@ def evaluate(entry: dict, scanner_src: str | None = None) -> dict:
         if not cls and len(addresses):
             m = SimpleNamespace(offset=f['offset'], length=f['length'], record_layout=f['layout'],
                                 axis_x_offset=f.get('axis_x_offset'), axes_x=f.get('axes_x') or [],
-                                axis_y_offset=f.get('axis_y_offset'), axes_y=f.get('axes_y') or [])
+                                axis_y_offset=f.get('axis_y_offset'), axes_y=f.get('axes_y') or [],
+                                # issue #33: the replay judges the axes with the cell type the scan read them with
+                                axis_x_dtype=f.get('axis_x_dtype') or '', axis_y_dtype=f.get('axis_y_dtype') or '',
+                                axis_x_step=f.get('axis_x_step') or 0, axis_y_step=f.get('axis_y_step') or 0)
             cls = 'pointer' if _axes_are_pointers(m, addresses) else ''
         foreign = f['tier'] == 'Code-Beleg' and (entry.get('architecture') in DECODERLESS
                                                   or arch.name in DECODERLESS)

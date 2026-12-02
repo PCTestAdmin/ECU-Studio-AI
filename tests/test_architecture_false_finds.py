@@ -427,10 +427,10 @@ def test_vector_table_with_reserved_words_is_a_pointer_region():
     assert classify(0, 4 * len(words), EMPTY, spans) == 'pointer'
 
 
-def _record(axis_x, axis_y, rows=4, cols=4):
+def _record(axis_x, axis_y, rows=4, cols=4, axis_dtype='u8'):
     from ecu_studio.core.model import MapDefinition
     m = MapDefinition(name='r', offset=axis_y[0] + 4, rows=rows, cols=cols, dtype='u8', source='heuristic',
-                      record_layout='candidate:nx,ny,x,y,z')
+                      record_layout='candidate:nx,ny,x,y,z', axis_x_dtype=axis_dtype, axis_y_dtype=axis_dtype)
     m.axis_x_offset, m.axes_x = axis_x
     m.axis_y_offset, m.axes_y = axis_y
     return m
@@ -455,3 +455,45 @@ def test_header_record_whose_axes_are_pointers_is_rejected_but_real_axes_stay():
     # Only one axis on an address word: not enough.
     half = _record((0x15008, [0x11, 0x10, 0x01, 0x08]), (0x16008, [20, 40, 60, 80]))
     assert not _axes_are_pointers(half, addresses)
+
+
+class _Coverage:
+    """Address-word coverage stub: records which ranges the filter asked about."""
+    def __init__(self, spans):
+        self.spans, self.asked = spans, []
+
+    def coverage(self, a, b):
+        self.asked.append((a, b))
+        hit = sum(max(0, min(b, e) - max(a, s)) for s, e in self.spans)
+        return hit / (b - a) if b > a else 0.
+
+
+def test_axis_ranges_use_the_record_cell_type_not_the_value_range():
+    """Issue #33: u16 axes with values < 256, s8 axes with negative values, u32/f32 and strided axes span
+    their real bytes; an axis with an unknown cell type gives no range at all (nothing is refuted)."""
+    from ecu_studio.core.scoped_scan import _axis_ranges
+    small_u16 = _record((0x100, [1, 2, 3, 4]), (0x108, [10, 20, 30, 40]), axis_dtype='u16')
+    assert _axis_ranges(small_u16) == [(0x100, 0x108), (0x108, 0x110)]
+    s8 = _record((0x100, [-8, -2, 3, 9]), (0x104, [-1, 0, 1, 2]), axis_dtype='s8')
+    assert _axis_ranges(s8) == [(0x100, 0x104), (0x104, 0x108)]
+    for dtype in ('u32', 'f32'):
+        wide = _record((0x200, [1, 2, 3, 4]), (0x210, [5, 6, 7, 8]), axis_dtype=dtype)
+        assert _axis_ranges(wide) == [(0x200, 0x210), (0x210, 0x220)]
+    strided = _record((0x300, [1, 2, 3, 4]), (0x320, [5, 6, 7, 8]), axis_dtype='u16')
+    strided.axis_x_step = strided.axis_y_step = 4
+    assert _axis_ranges(strided) == [(0x300, 0x30E), (0x320, 0x32E)]
+    unknown = _record((0x100, [1, 2, 3, 4]), (0x104, [5, 6, 7, 8]), axis_dtype='')
+    assert _axis_ranges(unknown) == []
+
+
+def test_small_u16_axes_are_judged_over_their_full_length():
+    """Issue #33: before, a u16 axis with values < 256 was measured as 1 byte per point, so only its first
+    half was compared with the address words; a record whose axes are only half on pointers was rejected."""
+    from ecu_studio.core.scoped_scan import _axes_are_pointers
+    rec = _record((0x1000, [1, 2, 3, 4]), (0x1008, [5, 6, 7, 8]), axis_dtype='u16')
+    first_halves = _Coverage([(0x1000, 0x1004), (0x1008, 0x100C)])
+    assert not _axes_are_pointers(rec, first_halves)
+    assert (0x1000, 0x1008) in first_halves.asked
+    assert _axes_are_pointers(rec, _Coverage([(0x1000, 0x1010)]))
+    unknown = _record((0x1000, [1, 2, 3, 4]), (0x1008, [5, 6, 7, 8]), axis_dtype='')
+    assert not _axes_are_pointers(unknown, _Coverage([(0x1000, 0x1010)]))

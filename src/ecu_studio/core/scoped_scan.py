@@ -4,7 +4,7 @@ This is NOT semantic recognition; XDF/A2L metadata supplies functional labels.
 """
 from __future__ import annotations
 import bisect
-from .model import BinaryImage, MapDefinition
+from .model import BinaryImage, MapDefinition, FORMATS
 from .detection import discover_maps
 from .detection_extended import scan_u8
 from .detection_32 import scan_32
@@ -36,10 +36,16 @@ def _axis_ranges(m):
     if m.record_layout!='candidate:nx,ny,x,y,z':
         return []
     out=[]
-    for off,values in ((m.axis_x_offset,m.axes_x),(m.axis_y_offset,m.axes_y)):
-        if off is not None and values:
-            width=1 if all(0<=v<=255 for v in values) else 2
-            out.append((off,off+width*len(values)))
+    for off,values,dtype,step in ((m.axis_x_offset,m.axes_x,m.axis_x_dtype,m.axis_x_step),
+                                  (m.axis_y_offset,m.axes_y,m.axis_y_dtype,m.axis_y_step)):
+        if off is None or not values:
+            continue
+        # Issue #33: the cell type the record was read with, never a width guessed from the value range (small
+        # u16/u32 values, s8 and f32 axes were measured with the wrong length). Unknown type: no range is claimed.
+        if dtype not in FORMATS:
+            return []
+        width=FORMATS[dtype][1]
+        out.append((off,off+(len(values)-1)*(step or width)+width))
     return out
 
 

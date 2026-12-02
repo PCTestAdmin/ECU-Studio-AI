@@ -64,3 +64,24 @@ def test_load_address_comes_from_the_srec_of_the_same_build(tmp_path):
     other = tmp_path / 'b_update.srec'
     other.write_text(_srec(0x08008000, bytes(reversed(app))))
     assert 'load_address' not in nb.load_address(data, {'path': str(path), 'srec': str(other)})
+
+
+def test_replayed_header_records_keep_their_axis_cell_type(tmp_path, monkeypatch):
+    """Issue #33: the replay of the pointer filter gets the axis cell type and step of the scan's find (it
+    crashed on records without them and judged u16 axes with values < 256 over half their bytes)."""
+    assert all(k in nb.CHILD for k in ('axis_x_dtype', 'axis_y_dtype', 'axis_x_step', 'axis_y_step'))
+    data = arm_image()
+    obj = struct.pack('<IHHIII', 0x10002764, 4, 4, 0x08011011, 0x08011027, 0x080189AA)
+    data[0x15000:0x15000 + len(obj)] = obj
+    path = tmp_path / 'r.bin'
+    path.write_bytes(bytes(data))
+    record = {'offset': 0x15010, 'rows': 4, 'cols': 4, 'dtype': 'u8', 'width': 1, 'endian': 'big', 'length': 16,
+              'tier': '', 'class': '', 'layout': 'candidate:nx,ny,x,y,z', 'origin': '',
+              'axis_x_offset': 0x15008, 'axes_x': [0x11, 0x10, 0x01, 0x08],
+              'axis_y_offset': 0x1500C, 'axes_y': [0x27, 0x10, 0x01, 0x08]}
+    for extra, wrong in (({'axis_x_dtype': 'u8', 'axis_y_dtype': 'u8', 'axis_x_step': 0, 'axis_y_step': 0}, 'pointer'),
+                         ({}, '')):                       # older scan output without a type: nothing is refuted
+        monkeypatch.setattr(nb, 'scan', lambda *a, **k: {'version': 'x', 'elapsed': .1, 'peak_mb': 1.,
+                                                          'finds': [dict(record, **extra)]})
+        r = nb.evaluate({'name': 'R', 'architecture': 'ARM', 'path': str(path)})
+        assert r['wrong'].get('pointer', 0) == (wrong == 'pointer'), extra
