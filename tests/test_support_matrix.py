@@ -165,6 +165,39 @@ def _dialog():
     return app, SupportDialog(None, 'Familie <EDC17CP09>')
 
 
+def test_support_filter_works_with_every_qt_filter_api(monkeypatch):
+    """Issue #38: Qt 6.9 has beginFilterChange() but not endFilterChange()/Direction (6.10). Each API level gives
+    the same rows and keeps a selection; no AttributeError."""
+    from PySide6.QtCore import QSortFilterProxyModel
+    from ecu_studio.ui.support_dialog import SupportFilter
+    calls = []
+
+    def run(level):
+        app, dialog = _dialog()
+        proxy = dialog.proxy
+        if level in ('6.9', 'old'):
+            proxy.endFilterChange = None                        # instance attribute hides the 6.10 method
+        if level == 'old':
+            proxy.beginFilterChange = None
+        real_invalidate = proxy.invalidateFilter
+        proxy.invalidateFilter = lambda: (calls.append(level), real_invalidate())[1]
+        seen = []
+        for text, kind in (('bosch', None), ('bosch me', None), ('', 'TCU'), ('zf', 'TCU'), ('', None)):
+            dialog.search.setText(text)
+            dialog.kind_box.setCurrentIndex(max(0, dialog.kind_box.findData(kind)))
+            seen.append(sorted(proxy.index(r, 0).data() for r in range(proxy.rowCount())))
+            assert not proxy.rowCount() or dialog.table.selectionModel().selectedRows()
+        dialog.close()
+        return seen
+
+    current = run('6.10')
+    assert run('6.9') == current and run('old') == current
+    assert '6.10' not in calls and {'6.9', 'old'} <= set(calls)     # 6.10 path never needs invalidateFilter()
+    # a binding without the Direction enum falls back as well
+    monkeypatch.delattr(QSortFilterProxyModel, 'Direction', raising=False)
+    assert run('6.10') == current
+
+
 def test_support_dialog_lists_every_entry_with_details():
     from ecu_studio.ui.support_dialog import detail_html
     app, dialog = _dialog()
@@ -285,3 +318,95 @@ def test_missing_exact_count_is_unknown_not_zero():
     text = mixed.quality()
     assert 'Vollflash 70/100' in text and '70/150' not in text and '1 unvollständige Messung(en) nicht gezählt' in text
     assert '1 incomplete measurement(s) not counted' in mixed.quality(english=True)
+
+
+def _entry(family, statuses, measurements=()):
+    from ecu_studio.core.support import Capability
+    return SupportEntry(family=family, status='development', capabilities={k: Capability(v) for k, v in statuses.items()},
+                        measurements=list(measurements))
+
+
+def test_function_filter_separates_current_experimental_and_historical_evidence():
+    """Issue #40: historical or experimental results never pass as currently shown; identification-only counts
+    for ECU identification only."""
+    from ecu_studio.core.support import capability_shown
+    cases = {'independent': (True, True, True), 'development': (True, True, True), 'partial': (True, True, True),
+             'experimental': (False, True, True), 'historical': (False, False, True),
+             'untested': (False, False, False), 'unsupported': (False, False, False)}
+    for status, expected in cases.items():
+        e = _entry('F', {'detection_2d': status})
+        assert tuple(capability_shown(e, 'detection_2d', lvl) for lvl in ('current', 'experimental', 'any')) == expected, status
+    ident = _entry('I', {'ecu_identification': 'identification', 'detection_2d': 'identification'})
+    assert all(capability_shown(ident, 'ecu_identification', lvl) for lvl in ('current', 'experimental', 'any'))
+    assert not any(capability_shown(ident, 'detection_2d', lvl) for lvl in ('current', 'experimental', 'any'))
+
+
+def test_support_dialog_evidence_level_changes_the_function_filter():
+    """Issue #40 in the dialog: default is current evidence; widening the level only adds rows; DE/EN labels."""
+    from ecu_studio.core import i18n
+    from ecu_studio.core.support import capability_shown
+    entries = support.load()
+    for language in ('de', 'en'):
+        before = i18n.language()
+        i18n.set_language(language)
+        try:
+            app, dialog = _dialog()
+            assert dialog.evidence_box.currentData() == 'current'
+            assert dialog.evidence_box.itemText(0) == ('Currently shown' if language == 'en' else 'Aktuell nachgewiesen')
+            dialog.cap_box.setCurrentIndex(dialog.cap_box.findData('checksum_check'))
+            rows = {}
+            for level in ('current', 'experimental', 'any'):
+                dialog.evidence_box.setCurrentIndex(dialog.evidence_box.findData(level))
+                rows[level] = {dialog.proxy.index(r, 0).data() for r in range(dialog.proxy.rowCount())}
+                assert rows[level] == {e.family for e in entries if capability_shown(e, 'checksum_check', level)}
+            assert rows['current'] <= rows['experimental'] <= rows['any'] and rows['current'] != rows['experimental']
+            dialog.close()
+        finally:
+            i18n.set_language(before)
+
+
+def test_measurement_details_show_provenance_and_never_invent_values():
+    """Issue #41: method, minimum size, image type, commit, counts, reference completeness and every recorded metric;
+    unknown values stay unknown, no precision without a complete reference, unknown methods get no 4 x 4."""
+    from ecu_studio.core import i18n
+    from ecu_studio.ui.support_dialog import detail_html, measurement_html
+    full = Measurement(id='a', family_id='f', label='Full A', program_version='1.22.0', commit='0123456789abcdef',
+                       date='2026-12-01', data_role='development', image_kind='full', method='a2l-benchmark/1',
+                       images=3, software_versions=2, reference='Hersteller-A2L', reference_complete=True,
+                       metrics={'reference_2d': 100, 'exact_2d': 80, 'exact_2d_4x4': 70, 'reference_2d_4x4': 90,
+                                'reference_curves': 40, 'exact_curves': 30, 'dtype_correct': 75, 'axes_2d_with': 60,
+                                'axes_2d_correct': 58, 'precision_2d': .912, 'confusions_2d': 4,
+                                'seconds_min': 1.0, 'seconds_max': 2.5})
+    partial = Measurement(id='b', family_id='f', label='Old B', program_version='1.19.0', commit='', date='2025-01-01',
+                          data_role='holdout', image_kind='', method='future-method/9', images=None,
+                          reference='', reference_complete=False, historical=True,
+                          metrics={'reference_2d': 50, 'exact_2d': None, 'precision_2d': .5})
+    before = i18n.language()
+    try:
+        i18n.set_language('de')
+        a = measurement_html(full)
+        for text in ('Hersteller-A2L mit EPK-Prüfung', '2D ab 2 × 2', 'Vollflash', 'Entwicklungsdaten', '0123456789',
+                     'Abbilder: 3', 'Softwarestände: 2', 'vollständig', '2D exakt (2D ab 2 × 2): 80 / 100',
+                     '2D exakt ab 4 × 4: 70 / 90', 'Kennlinien exakt: 30 / 40', 'Datentyp korrekt (von 2D exakt): 75 / 80',
+                     'Achsen korrekt (von 2D mit Achsen): 58 / 60', 'Präzision 2D: 0.912', '2D-Verwechslungen: 4',
+                     'Laufzeit 1.0–2.5 s', '(aktuell)'):
+            assert text in a, text
+        b = measurement_html(partial)
+        assert 'Mindestgröße unbekannt' in b and '4 × 4' not in b and 'future-method/9' in b
+        assert 'Commit): nicht erfasst' in b and 'Abbilder: nicht erfasst' in b and 'Abbildtyp: nicht erfasst' in b
+        assert '2D exakt: nicht erfasst / 50' in b and '0 / 50' not in b
+        assert 'Präzision nicht ausgewiesen' in b and '0.5' not in b and '(historisch)' in b
+        page = detail_html(_entry('F', {}, [partial, full]))
+        assert page.index('Aktuelle Messungen') < page.index('Full A') < page.index('Historische Messungen') < page.index('Old B')
+        i18n.set_language('en')
+        a, b = measurement_html(full), measurement_html(partial)
+        assert 'manufacturer A2L with EPK check' in a and '2D from 2 × 2' in a and 'full flash' in a and '2D precision: 0.912' in a
+        assert 'minimum size unknown' in b and 'Precision not given' in b and 'not recorded' in b and '(historical)' in b
+        page = detail_html(_entry('F', {}, [partial, full]))
+        assert 'Current measurements' in page and 'Historical measurements' in page
+    finally:
+        i18n.set_language(before)
+    # the summary line takes the minimum size from the method table too
+    assert '(ab 2 × 2,' in _entry('F', {}, [full]).quality()
+    unknown = Measurement(**{**full.__dict__, 'id': 'c', 'method': 'future-method/9'})
+    assert '× ' not in _entry('F', {}, [unknown]).quality()

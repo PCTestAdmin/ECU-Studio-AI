@@ -1,5 +1,27 @@
 ## Unveröffentlicht (Entwicklung 1.22.0)
 
+- **Fehlerbehebungen 1.22 (Issues #32, #33, #38, #40, #41):**
+  - **MapNet-Lesartsuche (#32):** Eine ersetzte Lesart übernimmt keine Geometrie- und Prüfangaben des alten Kandidaten
+    mehr (ECU-Adresse, Achswerte/-adressen/-objekte, Achstypen, Typalternativen, Belegstufe, Kalibrierrate); sie wird
+    neu gelesen, als ungeprüft markiert und gegen die Dateigröße geprüft. Geprüfte, definitionsgestützte und
+    gestridete Kandidaten werden nie durchsucht.
+  - **Zeiger-Filter mit echten Achsbreiten (#33):** Der Filter gegen Kopf-Datensätze, deren Achsen auf
+    Adresswörtern liegen, misst die Achsen mit dem Zelltyp, mit dem sie gelesen wurden (u16 mit Werten < 256, s8,
+    u32/f32, Schrittweite), statt die Breite aus dem Wertebereich zu raten; unbekannter Typ: keine Widerlegung. Das
+    Negativ-Benchmark-Werkzeug übergibt Achstyp und Schrittweite (es brach vorher bei der Nachprüfung ab). Gemessen
+    gegen den unveränderten Stand: Entwicklungsdaten 58, Holdout 105, Regressionsgruppe 15 und Negativsatz
+    unverändert (0 gewonnen, 0 verloren) – Korrektur einer Messung, an den vorhandenen Daten ohne Treffereffekt.
+  - **Unterstützte Steuergeräte, Filter (#38):** Die Filteraktualisierung nutzt die vollständige Qt-6.10-Schnittstelle
+    nur, wenn sie vorhanden ist; unter Qt 6.9 und älter wird der passende Weg genommen. Vorher blieb die Liste unter
+    Qt 6.9 beim Tippen und Filtern unverändert.
+  - **Funktionsfilter (#40):** „Funktion vorhanden“ ist ersetzt durch Funktion plus ausdrücklichen **Nachweis**
+    (aktuell nachgewiesen · auch experimentell · jeder Nachweis, auch historisch; Standard: aktuell). Historische
+    Messungen gelten nie als aktueller Nachweis; „Identifikation vorhanden“ zählt nur für die Steuergeräteidentifikation.
+  - **Messungen in der Detailansicht (#41):** Methode mit Mindestgröße aus einer festen Methodentabelle (eine
+    unbekannte Methode erhält keine geratene Größe), Abbildtyp, Datenrolle, Quellstand (Commit), Abbilder,
+    Softwarestände, Referenz mit Vollständigkeit und alle erfassten Kennzahlen (2D, 2D ab 4 × 4, 1D, Kennlinien,
+    Achsobjekte, Datentyp, Achsen, Verwechslungen, Laufzeit). Fehlende Werte heißen „nicht erfasst“, nie 0; Präzision
+    nur bei vollständiger Referenz; aktuelle und historische Messungen getrennt.
 - **Support-Datenbank erweitert: 36 → 387 Einträge (355 Motor-, 32 Getriebesteuergeräte).** Bosch EDC15/16/17,
   MD1/MG1, ME7/ME9/MED9/MED17/MEVD17/ME17 je Variante; Siemens/Continental MS41, MSV70/80, MSD81/87, MSS65, Simos,
   SID; Delphi, GM/Delco, Magneti Marelli, Mitsubishi Electric, Hitachi, Keihin, Valeo, Visteon, Transtron, Denso,

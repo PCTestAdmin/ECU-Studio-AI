@@ -60,6 +60,54 @@ KINDS = {'ECU': ('Motorsteuergerät', 'Engine control unit'), 'TCU': ('Getriebes
 IMAGE_KIND = {'full': 'Vollflash', 'calibration': 'Kalibrierbereich', 'mixed': 'gemischt', '': ''}
 IMAGE_KIND_EN = {'full': 'full flash', 'calibration': 'calibration area', 'mixed': 'mixed', '': ''}
 IMAGE_KIND_ORDER = {'full': 0, 'calibration': 1, 'mixed': 2, '': 3}
+# Measurement methods (issue #41): what a method counts and its smallest counted 2D map. A method that is not
+# listed has no known minimum geometry; nothing is inferred from its name.
+METHODS = {
+    'a2l-benchmark/1': ('Hersteller-A2L mit EPK-Prüfung', 'manufacturer A2L with EPK check', '2 × 2'),
+    'benchmark_suite/1': ('Benchmark-Suite: Start, Größe und Zellbreite gleich',
+                          'benchmark suite: same start, size and cell width', '4 × 4'),
+}
+DATA_ROLES = {'development': ('Entwicklungsdaten', 'development data'),
+              'holdout': ('Holdout (nur Regression)', 'holdout (regression only)'),
+              'regression': ('Regression', 'regression'), 'training': ('Training (historisch)', 'training (historical)'),
+              'test': ('Test (nie eingestellt)', 'test (never tuned on)'),
+              'independent': ('unabhängige Validierung', 'independent validation')}
+
+
+def method_label(method: str, english: bool = False) -> str:
+    info = METHODS.get(method)
+    return info[1 if english else 0] if info else method or '–'
+
+
+def min_geometry(method: str) -> str | None:
+    """Smallest 2D map the method counts ('2 × 2', '4 × 4'), None for an unlisted method."""
+    info = METHODS.get(method)
+    return info[2] if info else None
+
+
+# Issue #40: what the function filter counts as "shown", level by level (German, English, statuses). Historical
+# measurements are never current evidence; 'identification' (named from identifiers in the file, not measured)
+# counts only for ECU identification itself.
+EVIDENCE_LEVELS = {
+    'current': ('Aktuell nachgewiesen', 'Currently shown', ('independent', 'development', 'partial')),
+    'experimental': ('Aktuell oder experimentell', 'Current or experimental',
+                     ('independent', 'development', 'partial', 'experimental')),
+    'any': ('Jeder Nachweis, auch historisch', 'Any evidence, including historical',
+            ('independent', 'development', 'partial', 'experimental', 'historical')),
+}
+IDENTIFICATION_CAPABILITIES = ('ecu_identification',)
+
+
+def capability_shown(entry, key: str, level: str = 'current') -> bool:
+    status = entry.capability(key).status
+    if status == 'identification':
+        return key in IDENTIFICATION_CAPABILITIES
+    return status in EVIDENCE_LEVELS[level][2]
+
+
+def role_label(role: str, english: bool = False) -> str:
+    info = DATA_ROLES.get(role)
+    return info[1 if english else 0] if info else role or '–'
 
 
 def _count(value) -> int | None:
@@ -162,15 +210,15 @@ class SupportEntry:
         names = IMAGE_KIND_EN if english else IMAGE_KIND
         parts = ', '.join(f'{names[k] + " " if names.get(k) else ""}{ex}/{ref}'
                           for k, (ex, ref) in sorted(kinds.items(), key=lambda kv: IMAGE_KIND_ORDER.get(kv[0], 9)))
-        size = '2 × 2' if method.startswith('a2l') else '4 × 4'
+        size = min_geometry(method)             # issue #41: from the method table, never guessed from the name
         images = sum(m.images or 1 for m in ms)
         if english:
             when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historical'
             left = f'; {incomplete} incomplete measurement(s) not counted' if incomplete else ''
-            return f'2D maps exact: {parts} (from {size}, {images} images, {when}{left})'
+            return f'2D maps exact: {parts} ({"from " + size + ", " if size else ""}{images} images, {when}{left})'
         when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historisch'
         left = f'; {incomplete} unvollständige Messung(en) nicht gezählt' if incomplete else ''
-        return f'2D-Kennfelder exakt: {parts} (ab {size}, {images} Abbilder, {when}{left})'
+        return f'2D-Kennfelder exakt: {parts} ({"ab " + size + ", " if size else ""}{images} Abbilder, {when}{left})'
 
     def search_text(self) -> str:
         """Everything a user may type to find this entry (lower case)."""

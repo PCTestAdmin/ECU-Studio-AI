@@ -11,7 +11,9 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyMod
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QGridLayout, QHeaderView, QLabel, QLineEdit,
                                QSplitter, QTableView, QTextBrowser, QVBoxLayout)
 from ..core import i18n
-from ..core.support import CAPABILITIES, KINDS, STATUSES, capability_label, document, load, status_label
+from ..core.support import (CAPABILITIES, EVIDENCE_LEVELS, IMAGE_KIND, IMAGE_KIND_EN, KINDS, STATUSES,
+                            capability_label, capability_shown, document, load, method_label, min_geometry,
+                            role_label, status_label)
 
 MARK = {'independent': '✅', 'development': '🔵', 'partial': '🟡', 'experimental': '🧪', 'historical': '🕓',
         'identification': '🏷️', 'untested': '⚪', 'unsupported': '⛔'}
@@ -24,7 +26,7 @@ TEXT = {
     'col_stand': ('Stand', 'Measured with'),
     'all': ('Alle', 'All'), 'kind': ('Art', 'Kind'), 'vehicle': ('Fahrzeughersteller (mit Quelle)', 'Vehicle make (sourced)'),
     'maker': ('Steuergerätehersteller', 'Control-unit manufacturer'), 'arch': ('Architektur', 'Architecture'),
-    'status': ('Status', 'Status'), 'cap': ('Funktion vorhanden', 'Function available'),
+    'status': ('Status', 'Status'), 'cap': ('Funktion', 'Function'),
     'search': ('Suchen: Familie, Hersteller, Prozessor, Fahrzeug, Kennung …',
                'Search: family, manufacturer, processor, vehicle, identifier …'),
     'count': ('{0} von {1} Einträgen ({2} ECU, {3} TCU)', '{0} of {1} entries ({2} ECU, {3} TCU)'),
@@ -41,12 +43,42 @@ TEXT = {
     'transmission': ('Getriebe: {0} (Getriebebaureihe, nicht Steuergerät, Hardware oder Softwarestand)',
                      'Transmission: {0} (transmission series, not the control unit, hardware or software)'),
     'maker_source': ('Herstellerangabe: {0}', 'Manufacturer: {0}'),
-    'exact': ('{0} / {1} 2D exakt (ab {2}), Datenrolle {3}', '{0} / {1} 2D exact (from {2}), data role {3}'),
+    'evidence': ('Nachweis der Funktion', 'Evidence for the function'),
+    'evidence_tip': ('Aktuell nachgewiesen: unabhängig validiert, auf Entwicklungsdaten gemessen oder teilweise '
+                     'unterstützt. Historische Messungen gelten nie als aktueller Nachweis. Für die '
+                     'Steuergeräteidentifikation zählt auch „Identifikation vorhanden“ (aus Kennungen benannt, '
+                     'nicht an echten Dateien gemessen).',
+                     'Currently shown: independently validated, measured on development data or partially supported. '
+                     'Historical measurements never count as current evidence. For ECU identification, '
+                     '"Identification only" counts as well (named from identifiers, not measured on real files).'),
+    'current_measurements': ('Aktuelle Messungen', 'Current measurements'),
+    'historical_measurements': ('Historische Messungen (ältere Programmversion, nicht wiederholt)',
+                                'Historical measurements (older program version, not repeated)'),
+    'current': ('aktuell', 'current'), 'not_recorded': ('nicht erfasst', 'not recorded'),
+    'method': ('Methode', 'Method'), 'min_size': ('2D ab {0}', '2D from {0}'),
+    'min_size_unknown': ('Mindestgröße unbekannt', 'minimum size unknown'),
+    'image_kind': ('Abbildtyp', 'Image type'), 'data_role': ('Datenrolle', 'Data role'), 'commit': ('Quellstand (Commit)', 'Commit'),
+    'images': ('Abbilder', 'Images'), 'software_versions': ('Softwarestände', 'Software versions'),
+    'reference': ('Referenz', 'Reference'), 'reference_complete': ('vollständig', 'complete'),
+    'reference_incomplete': ('unvollständig', 'incomplete'),
+    'm_2d': ('2D exakt', '2D exact'), 'm_2d_4x4': ('2D exakt ab 4 × 4', '2D exact from 4 × 4'),
+    'm_1d': ('1D exakt', '1D exact'), 'm_curves': ('Kennlinien exakt', 'Curves exact'),
+    'm_axes': ('Achsobjekte exakt', 'Axis objects exact'),
+    'm_dtype': ('Datentyp korrekt (von 2D exakt)', 'Data type correct (of 2D exact)'),
+    'm_axes_2d': ('Achsen korrekt (von 2D mit Achsen)', 'Axes correct (of 2D with axes)'),
+    'm_found_2d': ('2D-Kandidaten', '2D candidates'), 'm_confusions': ('2D-Verwechslungen', '2D confusions'),
+    'm_precision': ('Präzision 2D', '2D precision'),
+    'm_precision_none': ('Präzision nicht ausgewiesen (Referenz unvollständig oder nicht erfasst)',
+                         'Precision not given (reference incomplete or not recorded)'),
+    'm_seconds': ('Laufzeit {0}–{1} s', 'Run time {0}–{1} s'),
 }
 COLUMN_KEYS = ('col_family', 'col_kind', 'col_maker', 'col_arch', 'col_status', 'col_2d', 'col_ident', 'col_cs',
                'col_stand')
-# A capability "is there" for the function filter when it was shown to work at least partly.
-PRESENT = ('independent', 'development', 'partial', 'experimental', 'historical')
+# (counted part, whole, label) per measurement metric; shown only when the whole is recorded
+METRIC_PAIRS = (('exact_2d', 'reference_2d', 'm_2d'), ('exact_2d_4x4', 'reference_2d_4x4', 'm_2d_4x4'),
+                ('exact_1d', 'reference_1d', 'm_1d'), ('exact_curves', 'reference_curves', 'm_curves'),
+                ('exact_axes', 'reference_axes', 'm_axes'), ('dtype_correct', 'exact_2d', 'm_dtype'),
+                ('axes_2d_correct', 'axes_2d_with', 'm_axes_2d'))
 STATUS_RANK = {k: i for i, k in enumerate(STATUSES)}
 
 
@@ -77,6 +109,50 @@ def architecture(e) -> str:
     return e.processor or '–'
 
 
+def _n(value):
+    """A recorded count or number; None when missing (shown as unknown, never as 0)."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def measurement_html(m) -> str:
+    """One measurement with its provenance and every recorded metric (issue #41). Unknown values are said to be
+    unknown; a precision is shown only with a complete reference."""
+    esc = html.escape
+    en = _english()
+    unknown = tx('not_recorded')
+    size = min_geometry(m.method)
+    facts = [f"{tx('method')}: {esc(method_label(m.method, en))}"
+             + (f" ({tx('min_size', size)})" if size else f" ({tx('min_size_unknown')})"),
+             f"{tx('image_kind')}: {esc((IMAGE_KIND_EN if en else IMAGE_KIND).get(m.image_kind) or unknown)}",
+             f"{tx('data_role')}: {esc(role_label(m.data_role, en))}",
+             f"{tx('commit')}: {esc(m.commit[:10]) if m.commit else unknown}",
+             f"{tx('images')}: {m.images if _n(m.images) is not None else unknown}",
+             f"{tx('software_versions')}: {m.software_versions if _n(m.software_versions) is not None else unknown}",
+             f"{tx('reference')}: {esc(m.reference or unknown)} – "
+             + tx('reference_complete' if m.reference_complete else 'reference_incomplete')]
+    metrics = []
+    for part, whole, key in METRIC_PAIRS:
+        a, b = _n(m.metrics.get(part)), _n(m.metrics.get(whole))
+        if b is not None:
+            label = tx(key) + (f" ({tx('min_size', size)})" if key == 'm_2d' and size else '')
+            metrics.append(f"{label}: {a if a is not None else unknown} / {b}")
+    for key, label in (('found_2d', 'm_found_2d'), ('confusions_2d', 'm_confusions')):
+        if _n(m.metrics.get(key)) is not None:
+            metrics.append(f'{tx(label)}: {m.metrics[key]}')
+    precision = _n(m.metrics.get('precision_2d'))
+    if m.reference_complete and precision is not None:
+        metrics.append(f"{tx('m_precision')}: {precision:.3f}")
+    else:
+        metrics.append(tx('m_precision_none'))
+    lo, hi = _n(m.metrics.get('seconds_min')), _n(m.metrics.get('seconds_max'))
+    if lo is not None and hi is not None:
+        metrics.append(tx('m_seconds', f'{lo:.1f}', f'{hi:.1f}'))
+    state = tx('historical') if m.historical else tx('current')
+    return (f"<li><b>{esc(m.label)}</b> – {esc(m.program_version or '?')} {esc(m.date or '')} ({state})<br>"
+            + ' · '.join(facts) + '<br>' + ' · '.join(metrics)
+            + ('<br>' + esc(m.limits) if m.limits else '') + '</li>')
+
+
 def detail_html(e) -> str:
     """Details of one entry: capabilities, measurements, vehicles, limits, sources (all text escaped)."""
     esc = html.escape
@@ -84,14 +160,10 @@ def detail_html(e) -> str:
     rows = ''.join(f'<tr><td>{esc(capability_label(k, en))}</td><td>{_cap(e, k, en)}</td>'
                    f'<td>{esc(e.capability(k).note_en if en and e.capability(k).note_en else e.capability(k).note)}</td></tr>'
                    for k in CAPABILITIES)
-    meas = ''
-    for m in e.measurements:
-        ref, ex = m.metrics.get('reference_2d'), m.metrics.get('exact_2d')
-        size = '2 × 2' if m.method.startswith('a2l') else '4 × 4'
-        meas += (f"<li>{esc(m.label)} – {esc(m.program_version or '?')} {esc(m.date or '')}"
-                 f"{' (' + tx('historical') + ')' if m.historical else ''}: "
-                 + esc(tx('exact', ex if ex is not None else '–', ref if ref is not None else '–', size, m.data_role or '?'))
-                 + (' – ' + esc(m.limits) if m.limits else '') + '</li>')
+    current = [m for m in e.measurements if not m.historical]
+    old = [m for m in e.measurements if m.historical]
+    meas = ''.join(f"<p><b>{tx(head)}</b></p><ul>{''.join(measurement_html(m) for m in ms)}</ul>"
+                   for head, ms in (('current_measurements', current), ('historical_measurements', old)) if ms)
     vehicles = ''.join(f"<li>{esc(v.get('make', ''))} {esc(v.get('detail', ''))} – {esc(v.get('evidence', ''))}: "
                        f"{esc(v.get('source', ''))}</li>" for v in e.vehicles)
     limits = e.limits_en if en and e.limits_en else e.limits
@@ -111,7 +183,7 @@ def detail_html(e) -> str:
     return (f'<h3>{esc(e.family)}</h3><p>{head}</p>{extra}'
             f'<p><b>{MARK.get(e.status, "")} {esc(status_label(e.status, en))}</b> – {esc(e.quality(en))}</p>'
             f"<table cellspacing='4'>{rows}</table>"
-            + (f"<p><b>{tx('measurements')}</b></p><ul>{meas}</ul>" if meas else f"<p>{tx('no_measurement')}</p>")
+            + (meas or f"<p>{tx('no_measurement')}</p>")
             + (f"<p><b>{tx('vehicles')}</b></p><ul>{vehicles}</ul>" if vehicles else '')
             + (f"<p><b>{tx('limits')}:</b> {esc(limits)}</p>" if limits else '')
             + (f"<p><b>{tx('needed')}:</b> {esc(needed)}</p>" if needed else '')
@@ -166,18 +238,26 @@ class SupportFilter(QSortFilterProxyModel):
         super().__init__(parent)
         self.words: list[str] = []
         self.kind = self.vehicle = self.maker = self.arch = self.status = self.capability = None
+        self.evidence = 'current'
         self.setSortRole(Qt.UserRole)
 
     def set(self, **kw):
-        if hasattr(self, 'beginFilterChange'):        # Qt >= 6.9; invalidateFilter() is deprecated there
-            self.beginFilterChange()
-            for k, v in kw.items():
-                setattr(self, k, v)
-            self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
-            return
+        """Change filters and refilter with the API the running Qt offers (issue #38).
+
+        Qt 6.10: beginFilterChange() + endFilterChange(Direction.Rows). Qt 6.9 has beginFilterChange() only,
+        paired with invalidateFilter(). Older Qt: invalidateFilter() alone. The complete new API is checked,
+        never one method of it."""
+        begin = getattr(self, 'beginFilterChange', None)
+        end = getattr(self, 'endFilterChange', None)
+        rows = getattr(getattr(type(self), 'Direction', None), 'Rows', None)
+        if begin is not None:
+            begin()
         for k, v in kw.items():
             setattr(self, k, v)
-        self.invalidateFilter()
+        if begin is not None and end is not None and rows is not None:
+            end(rows)
+        else:
+            self.invalidateFilter()
 
     def filterAcceptsRow(self, row, parent):
         m = self.sourceModel()
@@ -194,7 +274,7 @@ class SupportFilter(QSortFilterProxyModel):
             return False
         if self.status and e.status != self.status:
             return False
-        if self.capability and e.capability(self.capability).status not in PRESENT:
+        if self.capability and not capability_shown(e, self.capability, self.evidence or 'current'):
             return False
         return True
 
@@ -220,7 +300,7 @@ class SupportDialog(QDialog):
         self.search = QLineEdit()
         self.search.setPlaceholderText(tx('search'))
         self.search.setClearButtonEnabled(True)
-        grid.addWidget(self.search, 0, 0, 1, 6)
+        grid.addWidget(self.search, 0, 0, 1, 7)
 
         def combo(key, values, col, labels=None):
             box = QComboBox()
@@ -240,6 +320,15 @@ class SupportDialog(QDialog):
         self.arch_box = combo('arch', sorted({architecture(e) for e in entries}), 3)
         self.status_box = combo('status', list(STATUSES), 4, labels={k: f'{MARK[k]} {status_label(k, en)}' for k in STATUSES})
         self.cap_box = combo('cap', list(CAPABILITIES), 5, labels={k: capability_label(k, en) for k in CAPABILITIES})
+        # issue #40: what counts as evidence for the chosen function is chosen explicitly, not implied
+        self.evidence_box = QComboBox()
+        for key, (de, en_label, _) in EVIDENCE_LEVELS.items():
+            self.evidence_box.addItem(en_label if en else de, key)
+        self.evidence_box.setToolTip(tx('evidence_tip'))
+        evidence_label = QLabel(tx('evidence'))
+        evidence_label.setToolTip(tx('evidence_tip'))
+        grid.addWidget(evidence_label, 1, 6)
+        grid.addWidget(self.evidence_box, 2, 6)
         layout.addLayout(grid)
 
         self.model = SupportModel(entries, self)
@@ -270,7 +359,8 @@ class SupportDialog(QDialog):
         layout.addWidget(buttons)
 
         self.search.textChanged.connect(self._apply)
-        for box in (self.kind_box, self.vehicle_box, self.maker_box, self.arch_box, self.status_box, self.cap_box):
+        for box in (self.kind_box, self.vehicle_box, self.maker_box, self.arch_box, self.status_box, self.cap_box,
+                    self.evidence_box):
             box.currentIndexChanged.connect(self._apply)
         self.table.selectionModel().selectionChanged.connect(self._show_detail)
         self._apply()
@@ -281,7 +371,7 @@ class SupportDialog(QDialog):
         self.proxy.set(words=self.search.text().lower().split(), kind=self.kind_box.currentData(),
                        vehicle=self.vehicle_box.currentData(), maker=self.maker_box.currentData(),
                        arch=self.arch_box.currentData(), status=self.status_box.currentData(),
-                       capability=self.cap_box.currentData())
+                       capability=self.cap_box.currentData(), evidence=self.evidence_box.currentData())
         shown, total = self.proxy.rowCount(), self.model.rowCount()
         ecu = sum(1 for e in self.model.entries if e.kind == 'ECU')
         self.count.setText(tx('count', shown, total, ecu, total - ecu))
