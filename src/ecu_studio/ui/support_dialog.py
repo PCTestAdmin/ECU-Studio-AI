@@ -2,7 +2,7 @@
 
 Model/view (QAbstractTableModel + QSortFilterProxyModel), so hundreds of entries filter instantly. Colours come
 from the application palette (light and dark theme). Interface texts come in German and English pairs (TEXT);
-catalogue notes and limits are German unless the entry carries an English version.
+catalogue texts are translated by core.support.localized (explicit *_en fields, else the reviewed table, #53).
 A listed family is never a claim that its maps are recognised; no entry is a release for flashing.
 """
 from __future__ import annotations
@@ -12,8 +12,8 @@ from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QGridLayout
                                QSplitter, QTableView, QTextBrowser, QVBoxLayout)
 from ..core import i18n
 from ..core.support import (CAPABILITIES, EVIDENCE_LEVELS, IMAGE_KIND, IMAGE_KIND_EN, KINDS, STATUSES,
-                            capability_label, capability_shown, document, load, method_label, min_geometry,
-                            role_label, status_label)
+                            capability_label, capability_shown, document, load, localized, method_label,
+                            min_geometry, role_label, status_label)
 
 MARK = {'independent': '✅', 'development': '🔵', 'partial': '🟡', 'experimental': '🧪', 'historical': '🕓',
         'identification': '🏷️', 'untested': '⚪', 'unsupported': '⛔'}
@@ -105,8 +105,12 @@ def stand(e) -> str:
     return tx('historical') if e.measurements else '–'
 
 
+def maker(e) -> str:
+    return localized(e.manufacturer, _english())
+
+
 def architecture(e) -> str:
-    return e.processor or '–'
+    return localized(e.processor, _english()) or '–'
 
 
 def _n(value):
@@ -128,7 +132,7 @@ def measurement_html(m) -> str:
              f"{tx('commit')}: {esc(m.commit[:10]) if m.commit else unknown}",
              f"{tx('images')}: {m.images if _n(m.images) is not None else unknown}",
              f"{tx('software_versions')}: {m.software_versions if _n(m.software_versions) is not None else unknown}",
-             f"{tx('reference')}: {esc(m.reference or unknown)} – "
+             f"{tx('reference')}: {esc(localized(m.reference, en) or unknown)} – "
              + tx('reference_complete' if m.reference_complete else 'reference_incomplete')]
     metrics = []
     for part, whole, key in METRIC_PAIRS:
@@ -148,38 +152,39 @@ def measurement_html(m) -> str:
     if lo is not None and hi is not None:
         metrics.append(tx('m_seconds', f'{lo:.1f}', f'{hi:.1f}'))
     state = tx('historical') if m.historical else tx('current')
-    return (f"<li><b>{esc(m.label)}</b> – {esc(m.program_version or '?')} {esc(m.date or '')} ({state})<br>"
+    return (f"<li><b>{esc(localized(m.label, en))}</b> – {esc(m.program_version or '?')} {esc(m.date or '')} ({state})<br>"
             + ' · '.join(facts) + '<br>' + ' · '.join(metrics)
-            + ('<br>' + esc(m.limits) if m.limits else '') + '</li>')
+            + ('<br>' + esc(localized(m.limits, en)) if m.limits else '') + '</li>')
 
 
 def detail_html(e) -> str:
     """Details of one entry: capabilities, measurements, vehicles, limits, sources (all text escaped)."""
     esc = html.escape
     en = _english()
+    loc = lambda text, explicit='': localized(text, en, explicit)  # noqa: E731
     rows = ''.join(f'<tr><td>{esc(capability_label(k, en))}</td><td>{_cap(e, k, en)}</td>'
-                   f'<td>{esc(e.capability(k).note_en if en and e.capability(k).note_en else e.capability(k).note)}</td></tr>'
+                   f'<td>{esc(loc(e.capability(k).note, e.capability(k).note_en))}</td></tr>'
                    for k in CAPABILITIES)
     current = [m for m in e.measurements if not m.historical]
     old = [m for m in e.measurements if m.historical]
     meas = ''.join(f"<p><b>{tx(head)}</b></p><ul>{''.join(measurement_html(m) for m in ms)}</ul>"
                    for head, ms in (('current_measurements', current), ('historical_measurements', old)) if ms)
-    vehicles = ''.join(f"<li>{esc(v.get('make', ''))} {esc(v.get('detail', ''))} – {esc(v.get('evidence', ''))}: "
-                       f"{esc(v.get('source', ''))}</li>" for v in e.vehicles)
-    limits = e.limits_en if en and e.limits_en else e.limits
-    needed = e.needed_en if en and e.needed_en else e.needed
-    sources = ''.join(f"<li>{esc(s.get('title', ''))}{' – ' + esc(s['url']) if s.get('url') else ''}</li>"
+    vehicles = ''.join(f"<li>{esc(v.get('make', ''))} {esc(loc(v.get('detail', '')))} – "
+                       f"{esc(loc(v.get('evidence', '')))}: {esc(loc(v.get('source', '')))}</li>" for v in e.vehicles)
+    limits = loc(e.limits, e.limits_en)
+    needed = loc(e.needed, e.needed_en)
+    sources = ''.join(f"<li>{esc(loc(s.get('title', '')))}{' – ' + esc(s['url']) if s.get('url') else ''}</li>"
                       for s in e.sources)
-    head = esc(e.manufacturer or '–') + ' · ' + esc(e.processor or '–')
+    head = esc(maker(e) or '–') + ' · ' + esc(loc(e.processor) or '–')
     if e.processor_source:
-        head += f' ({esc(e.processor_source)})'
+        head += f' ({esc(loc(e.processor_source))})'
     if e.mcu:
         head += ' · MCU ' + esc(', '.join(e.mcu))
     extra = ''
     if e.transmission:
-        extra += f"<p>{esc(tx('transmission', e.transmission))}</p>"
+        extra += f"<p>{esc(tx('transmission', loc(e.transmission)))}</p>"
     if e.manufacturer_source:
-        extra += f"<p>{esc(tx('maker_source', e.manufacturer_source))}</p>"
+        extra += f"<p>{esc(tx('maker_source', loc(e.manufacturer_source)))}</p>"
     return (f'<h3>{esc(e.family)}</h3><p>{head}</p>{extra}'
             f'<p><b>{MARK.get(e.status, "")} {esc(status_label(e.status, en))}</b> – {esc(e.quality(en))}</p>'
             f"<table cellspacing='4'>{rows}</table>"
@@ -197,7 +202,7 @@ class SupportModel(QAbstractTableModel):
         self.entries = list(entries)
         en = _english()
         # Display texts are computed once: hundreds of rows sort and filter without recomputing summaries.
-        self._rows = [(e.family, e.kind, e.manufacturer or '–', architecture(e),
+        self._rows = [(e.family, e.kind, maker(e) or '–', architecture(e),
                        f'{MARK.get(e.status, "")} {status_label(e.status, en)}', e.quality(en),
                        _cap(e, 'ecu_identification', en), _cap(e, 'checksum_check', en), stand(e))
                       for e in self.entries]
@@ -268,7 +273,7 @@ class SupportFilter(QSortFilterProxyModel):
             return False
         if self.vehicle and not any(v.get('make') == self.vehicle for v in e.vehicles):
             return False
-        if self.maker and e.manufacturer != self.maker:
+        if self.maker and maker(e) != self.maker:
             return False
         if self.arch and architecture(e) != self.arch:
             return False
@@ -316,7 +321,7 @@ class SupportDialog(QDialog):
 
         self.kind_box = combo('kind', list(KINDS), 0, labels={k: f'{k} – {v[1 if en else 0]}' for k, v in KINDS.items()})
         self.vehicle_box = combo('vehicle', sorted({v['make'] for e in entries for v in e.vehicles if v.get('make')}), 1)
-        self.maker_box = combo('maker', sorted({e.manufacturer for e in entries if e.manufacturer}), 2)
+        self.maker_box = combo('maker', sorted({maker(e) for e in entries if e.manufacturer}), 2)
         self.arch_box = combo('arch', sorted({architecture(e) for e in entries}), 3)
         self.status_box = combo('status', list(STATUSES), 4, labels={k: f'{MARK[k]} {status_label(k, en)}' for k in STATUSES})
         self.cap_box = combo('cap', list(CAPABILITIES), 5, labels={k: capability_label(k, en) for k in CAPABILITIES})

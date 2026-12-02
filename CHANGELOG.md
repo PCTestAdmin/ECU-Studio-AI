@@ -1,6 +1,11 @@
 ## Unveröffentlicht (Entwicklung 1.22.0)
 
-- **Fehlerbehebungen 1.22 (Issues #32, #33, #38, #40, #41):**
+- **Fehlerbehebungen 1.22 (Issues #32, #33, #38, #40, #41, #53):**
+  - **„Unterstützte Steuergeräte“ auf Englisch (#53, aus 1.21.0 übernommen):** Zusätzlich zur 1.21-Korrektur werden
+    in der neuen Übersicht auch Steuergerätehersteller („nicht angegeben“), Architektur, Getriebebaureihe,
+    Herstellerquelle und Messreferenz übersetzt, in Tabelle, Filtern und Detailansicht; die nur in 1.22 vorhandenen
+    Katalogtexte stehen in derselben Übersetzungstabelle. Der Test prüft Kopfzeilen, Filterlisten und jede Zeile
+    der gefilterten Tabelle samt Detailansicht in der englischen Oberfläche.
   - **MapNet-Lesartsuche (#32):** Eine ersetzte Lesart übernimmt keine Geometrie- und Prüfangaben des alten Kandidaten
     mehr (ECU-Adresse, Achswerte/-adressen/-objekte, Achstypen, Typalternativen, Belegstufe, Kalibrierrate); sie wird
     neu gelesen, als ungeprüft markiert und gegen die Dateigröße geprüft. Geprüfte, definitionsgestützte und
@@ -90,6 +95,11 @@
     Achsobjekte des Schwesterstands nicht mehr; beides steht nur noch als Herkunft im Hinweis.
   - **Unterstützungsübersicht (#39):** Fehlt bei einer Messung die Zahl exakter Kennfelder, erscheint sie nicht mehr
     als 0; unvollständige Messungen werden nicht mitgezählt und als solche genannt.
+  - **„Unterstützte Steuergeräte“ auf Englisch (#53):** Spaltenköpfe, Hinweiszeile, Abschnittstitel, Messzeilen und
+    die Katalogtexte (Hinweise, Grenzen, Bedarf, Prozessorquelle, Messgrenzen) erschienen in der englischen Oberfläche
+    deutsch. Die Oberflächentexte stehen jetzt als Deutsch/Englisch-Paare im Dialog, die Katalogtexte kommen aus einer
+    geprüften Übersetzungstabelle (`recognition/data/ecu_support_en.json`, mit Vorlagen für die erzeugten Sätze).
+    Ein Test schlägt fehl, sobald ein im englischen Dialog gezeigter Text noch deutsch ist.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,
