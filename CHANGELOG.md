@@ -1,5 +1,14 @@
 ## Unveröffentlicht (für 1.21.0)
 
+- **Entscheidungen für 1.21.0 Stable (docs/STABLE_1.21.0.md, Abschnitt 3):**
+  - **Funktionshypothesen ab Werk aus (E1):** Die Filter „Funktion …“ der Kennfeldliste und der Funktionstext der
+    Detailansicht erscheinen erst nach *Werkzeuge → Funktionshypothesen anzeigen (experimentell)*; die Wahl bleibt
+    gespeichert, der Programmstart speichert nichts. Ist beim Ausschalten ein Funktionsfilter aktiv, zeigt die Liste
+    wieder alle Kennfelder. Achsprüfhilfen bleiben eingeschaltet. Der Funktionsgraph trägt „experimentell“ im Titel.
+  - **TriCore-Codebelege gekennzeichnet (E2):** Funde, die auf den in rc2 neuen Codebelegen beruhen (Kennlinienroutinen,
+    Achsen, die nur der Code als Achse liest, die beiden Achssuchen einer Routine), beginnen in Beleg und Notiz mit
+    „Experimentell (TriCore-Programmcode)“. Funde der vorher veröffentlichten Verfahren bleiben unmarkiert; Geometrie,
+    Herkunft und Prüfstatus ändern sich nicht, und kein Fund erhält dadurch eine Schreibfreigabe.
 - **Stabilität vor 1.21.0 Stable (Issues #42–#52):**
   - **Start trotz beschädigter lokaler Daten (#42):** Lässt sich die Definitionsdatenbank, die Fingerprint-Bibliothek
     oder das Projektverzeichnis nicht öffnen (ungültiges JSON, keine SQLite-Datei, Datei einer neueren Version,

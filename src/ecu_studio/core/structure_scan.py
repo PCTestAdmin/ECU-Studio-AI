@@ -58,6 +58,18 @@ POINTER_TRIPLE_ORIGIN = 'TriCore-Zeigertripel + Achsen (ungeprüft)'
 CODE_AXES_NOTE = (' Achsen nur durch den Programmcode belegt (Routine liest sie als Achse), Stützstellen nicht '
                   'streng steigend: ')
 PRE_FUNCTION_NOTE = 'Achsen aus den einzigen zwei Achsensuchen derselben Routine vor dem Aufruf'
+# 1.21.0 Stable (decision E2): finds that rest on the TriCore code evidence added in 1.21.0-rc2 (curve routines,
+# axes only the code reads as axes, the two axis searches of one routine) stay on but carry this mark at the start
+# of their evidence and note. Geometry, type, origin and evidence level are unchanged.
+EXPERIMENTAL_CODE_NOTE = ('Experimentell (TriCore-Programmcode): Beleg nur an zwei TriCore-Linien eines Datengebers '
+                          'gemessen. ')
+
+
+def experimental_code_basis(call, origin: str) -> bool:
+    """True when a code-call find rests on the TriCore code evidence added in 1.21.0-rc2 (decision E2)."""
+    return call is not None and (origin == CURVE_ORIGIN or bool(getattr(call, 'axis_state', ''))
+                                 or (bool(getattr(call, 'prelookup', False))
+                                     and getattr(call, 'pre_scope', '') == 'function'))
 CODE_AXES_STATES = {'plateau': 'wiederholte Stützstellen', 'blank': 'alle Stützstellen gleich (nicht bedatet)'}
 _MOV_IMM = re.compile(rb"\xE6[\xF0-\xFF]..", re.S)
 
@@ -864,6 +876,8 @@ def scan_structures(image: BinaryImage, start: int = 0, end: int | None = None, 
         state = getattr(calls[off], 'axis_state', '') if called else ''
         if state:
             evidence += CODE_AXES_NOTE + ', '.join(CODE_AXES_STATES[s] for s in state.split('+')) + '.'
+        if called and experimental_code_basis(calls[off], origin):
+            evidence = EXPERIMENTAL_CODE_NOTE + evidence
         m = MapDefinition(
             name=f'Strukturkandidat @ 0x{off:08X}', offset=off, rows=rows, cols=c, dtype=dtype, endian=endian,
             source='heuristic', confidence=round(min(.45, .45 * (score - ANCHOR_SCORE if referenced else score / 8)), 3),

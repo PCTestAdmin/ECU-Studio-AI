@@ -92,6 +92,14 @@ TIER_FILTERS=('Alle Belege',*EVIDENCE_LEVELS,'Geprüft / aus Definition','Noch n
 AXIS_FILTERS=('Gemeinsame Achse','Achsenreferenz ungeklärt')
 FUNCTION_FILTERS=('Funktion unbekannt','Funktion vermutet','Widersprüchliche Funktionsbelege')
 TIER_FILTERS=TIER_FILTERS+AXIS_FILTERS+FUNCTION_FILTERS
+# 1.21.0 Stable (decision E1): function hypotheses (core/function_id) are off by default. Without a definition they
+# name unknown functions wrongly; shown only after the user switches them on (stored only when switched).
+FUNCTION_HYPOTHESES_KEY='recognition/function_hypotheses'
+
+
+def setting_enabled(value)->bool:
+    """QSettings booleans come back as bool, 'true'/'false' (registry, INI) or None."""
+    return value is True or (isinstance(value,str) and value.strip().lower() in ('true','1')) or value==1
 
 
 def tier_matches(m,choice:str,overlaps:bool=False)->bool:
@@ -451,7 +459,7 @@ class Window(QMainWindow):
         self.kind_filter.currentIndexChanged.connect(self.refresh_map_list)
         filters.addWidget(self.kind_filter,2)
         self.tier_filter=QComboBox()
-        self.tier_filter.addItems(TIER_FILTERS)
+        self.tier_filter.addItems(self._tier_filter_items())
         self.tier_filter.setToolTip('Nach Art des Belegs filtern: Code, gespeicherte Struktur oder nur Datenmuster '
                                     '(keine Wahrscheinlichkeit, nicht unabhängig validiert)')
         self.tier_filter.currentIndexChanged.connect(self.refresh_map_list)
@@ -820,7 +828,11 @@ class Window(QMainWindow):
         act(tools,"Achsen und Log-Eingangssignale …",self.edit_axes)
         act(tools,"Bearbeitungsrezept ausführen …",self.execute_recipe)
         act(tools,"Intelligente Kennfeldsuche (Struktur + Referenz)",self.scan_maps,"Ctrl+K")
-        act(tools,"Funktionsgraph: zusammengehörige Kennfelder …",self.show_function_graph,"Ctrl+Shift+U")
+        act(tools,"Funktionsgraph: zusammengehörige Kennfelder (experimentell) …",self.show_function_graph,"Ctrl+Shift+U")
+        self.function_hypotheses_action=act(tools,'Funktionshypothesen anzeigen (experimentell)',
+                                            self.set_function_hypotheses)
+        self.function_hypotheses_action.setCheckable(True)
+        self.function_hypotheses_action.setChecked(self.function_hypotheses_enabled())
         act(tools,"Signal-Tracing: Achseingänge aus dem Code …",self.show_signal_trace)
         self.scan32_action=act(tools,'Zusätzliche 32-Bit-Rohsuche (experimentell)',lambda checked:None)
         self.scan32_action.setCheckable(True)
@@ -1303,9 +1315,33 @@ class Window(QMainWindow):
             self._function_key,self._function_hyps=key,identify(self.maps,rels)
         return self._function_hyps
 
+    def function_hypotheses_enabled(self) -> bool:
+        """Decision E1 (1.21.0 Stable): function hypotheses are shown only after the user switched them on."""
+        return setting_enabled(self.settings.value(FUNCTION_HYPOTHESES_KEY,False))
+
+    def _tier_filter_items(self) -> list:
+        """Review filters; the function filters only while function hypotheses are switched on (E1)."""
+        return [f for f in TIER_FILTERS if f not in FUNCTION_FILTERS or self.function_hypotheses_enabled()]
+
+    def set_function_hypotheses(self, checked: bool):
+        """Menu switch (experimental): store the choice, rebuild the review filters, refresh the selected table."""
+        self.settings.setValue(FUNCTION_HYPOTHESES_KEY,bool(checked))
+        current=self.tier_filter.currentText()
+        self.tier_filter.blockSignals(True)
+        self.tier_filter.clear()
+        items=self._tier_filter_items()
+        self.tier_filter.addItems(items)
+        self.tier_filter.setCurrentIndex(items.index(current) if current in items else 0)
+        self.tier_filter.blockSignals(False)
+        self.refresh_map_list()
+        self.on_map_selection(show_table=False)   # returns at once without image or selection
+
     def _function_hypothesis(self, m) -> str:
         """Function of the selected table with status, evidence, reason for "unbekannt", held-back candidates
-        and contradictions; '' when there is nothing to say (no relation at all)."""
+        and contradictions; '' when there is nothing to say (no relation at all) or while function hypotheses
+        are switched off (E1)."""
+        if not self.function_hypotheses_enabled():
+            return ''
         index=next((i for i,x in enumerate(self.maps) if x is m),None)
         if index is None:return ''
         h=self._function_hypotheses()[index]

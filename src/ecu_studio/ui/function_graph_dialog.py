@@ -10,7 +10,7 @@ class FunctionGraphDialog(QDialog):
     def __init__(self, parent, maps, graph, on_select, code=None):
         """``code``: (uses, code relations) from core/tricore_flow, or None (no program code analysed)."""
         super().__init__(parent)
-        self.setWindowTitle('Funktionsgraph – zusammengehörige Kennfelder')
+        self.setWindowTitle('Funktionsgraph – zusammengehörige Kennfelder (experimentell)')
         self.resize(820, 660)
         self.maps, self.on_select = maps, on_select
         layout = QVBoxLayout(self)
