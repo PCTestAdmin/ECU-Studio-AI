@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 import ecu_studio
 from ecu_studio.core import support
@@ -190,3 +191,68 @@ def test_missing_exact_count_is_unknown_not_zero():
     text = mixed.quality()
     assert 'Vollflash 70/100' in text and '70/150' not in text and '1 unvollständige Messung(en) nicht gezählt' in text
     assert '1 incomplete measurement(s) not counted' in mixed.quality(english=True)
+
+
+# Issue #53: in English the support dialog showed German headers, details and catalogue texts.
+GERMAN = re.compile(
+    r'[\u00e4\u00f6\u00fc\u00c4\u00d6\u00dc\u00df]|\b(und|oder|der|die|das|den|dem|nicht|nur|keine?|f\u00fcr|mit|von|aus|bei|Datei|Teil|vorhanden|'
+    r'Messung(en)?|gemessen|unbelegt|unbekannt|Referenz|Kennung\w*|Abbild\w*|Stand|lokal|ohne|wie|zus\u00e4tzlich|'
+    r'Vollflash|Kalibrierbereich|gemischt|historisch|vollst\u00e4ndig\w*|Steuerger\u00e4t\w*|Hersteller|Architektur|'
+    r'Familie|Verfahren|Muster|Grenzen|Quellen|Fahrzeuge|exakt|Datenrolle)\b')
+
+
+def _shown_catalogue_texts(e):
+    """Every catalogue text the dialog shows for an entry, as it is shown in English."""
+    loc = lambda text, explicit='': support.localized(text, True, explicit)  # noqa: E731
+    texts = [loc(e.processor), loc(e.processor_source), loc(e.limits, e.limits_en), loc(e.needed, e.needed_en)]
+    texts += [loc(c.note, c.note_en) for c in e.capabilities.values()]
+    texts += [loc(m.label) for m in e.measurements] + [loc(m.limits) for m in e.measurements]
+    texts += [loc(v.get(k, '')) for v in e.vehicles for k in ('detail', 'evidence', 'source')]
+    texts += [loc(s.get('title', '')) for s in e.sources]
+    return [t for t in texts if t]
+
+
+def test_every_catalogue_text_shown_in_english_is_english():
+    left = {t for e in support.load() for t in _shown_catalogue_texts(e) if GERMAN.search(t)}
+    assert not left, f'{len(left)} catalogue texts without English (recognition/data/ecu_support_en.json): ' \
+                     f'{sorted(left)[:5]}'
+    e = support.load()[0]
+    assert support.localized(e.processor_source, False) == e.processor_source      # German stays as stored
+
+
+def test_catalogue_translation_table_and_generator_phrases():
+    table, templates = support._translations()
+    assert table and len(templates) >= 4                                          # the data file loads
+    assert support.text_en('MSD80-N53/N54 (Kalibrierbereich)') == 'MSD80-N53/N54 (calibration area)'
+    assert support.text_en('uneinheitlich in der Drittquelle (A / B)') == 'inconsistent in the third-party source (A / B)'
+    also = ('Drittquelle nennt zus\u00e4tzlich TC1797 (weicht von der Mehrheit der Plattform ab; '
+            'nicht \u00fcbernommen, ungepr\u00fcft).')
+    assert support.text_en('Teil-XDF. ' + also) == ('Partial XDF. The third-party source also names TC1797 (differs '
+                                                    'from the majority of the platform; not adopted, unchecked).')
+    assert support.text_en('Unbekannter Text') == 'Unbekannter Text'              # never invented
+    assert support.localized('Teil-XDF.', True, 'explicit') == 'explicit'         # *_en fields take precedence
+
+
+def test_support_dialog_in_english_shows_no_german():
+    from PySide6.QtWidgets import QApplication, QLabel
+    from ecu_studio.core import i18n
+    from ecu_studio.ui.support_dialog import SupportDialog
+    app = QApplication.instance() or QApplication([])
+    before = i18n.language()
+    i18n.set_language('en')
+    try:
+        dialog = SupportDialog(None, 'probe.bin')
+        texts = [dialog.windowTitle(), dialog.findChild(QLabel).text()]
+        table = dialog.table
+        texts += [table.horizontalHeaderItem(c).text() for c in range(table.columnCount())]
+        texts += [table.item(r, c).text() for r in range(table.rowCount()) for c in range(table.columnCount())]
+        for r in range(table.rowCount()):
+            table.selectRow(r)
+            app.processEvents()
+            texts += dialog.detail.toPlainText().splitlines()
+        dialog.close()
+    finally:
+        i18n.set_language(before)
+    left = sorted({t for t in texts if GERMAN.search(t)})
+    assert not left, f'{len(left)} German texts in the English dialog: {left[:5]}'
+    assert any('No result is a release for flashing.' in t for t in texts)

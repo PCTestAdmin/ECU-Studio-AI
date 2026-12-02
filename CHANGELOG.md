@@ -30,6 +30,11 @@
     Achsobjekte des Schwesterstands nicht mehr; beides steht nur noch als Herkunft im Hinweis.
   - **Unterstützungsübersicht (#39):** Fehlt bei einer Messung die Zahl exakter Kennfelder, erscheint sie nicht mehr
     als 0; unvollständige Messungen werden nicht mitgezählt und als solche genannt.
+  - **„Unterstützte Steuergeräte“ auf Englisch (#53):** Spaltenköpfe, Hinweiszeile, Abschnittstitel, Messzeilen und
+    die Katalogtexte (Hinweise, Grenzen, Bedarf, Prozessorquelle, Messgrenzen) erschienen in der englischen Oberfläche
+    deutsch. Die Oberflächentexte stehen jetzt als Deutsch/Englisch-Paare im Dialog, die Katalogtexte kommen aus einer
+    geprüften Übersetzungstabelle (`recognition/data/ecu_support_en.json`, mit Vorlagen für die erzeugten Sätze).
+    Ein Test schlägt fehl, sobald ein im englischen Dialog gezeigter Text noch deutsch ist.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,

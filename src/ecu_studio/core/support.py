@@ -13,6 +13,7 @@ support or a flash release.
 """
 from __future__ import annotations
 import json
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -223,6 +224,55 @@ def document() -> dict:
 @lru_cache(maxsize=1)
 def load() -> tuple[SupportEntry, ...]:
     return parse(document())
+
+
+# English for German catalogue texts (issue #53), from one reviewed data file: "entries" for free text (exact
+# German key) and "templates" for the phrases the catalogue generator writes. A template group named t_* is
+# translated in turn; an "inline" template may stand inside a longer text, whose other parts are translated on
+# their own. Explicit *_en fields of an entry take precedence (localized()).
+TRANSLATIONS = DATA.with_name('ecu_support_en.json')
+
+
+@lru_cache(maxsize=1)
+def _translations() -> tuple[dict[str, str], tuple]:
+    try:
+        raw = json.loads(TRANSLATIONS.read_text(encoding='utf-8'))
+        templates = tuple((re.compile(t['pattern']), t['english'], bool(t.get('inline')))
+                          for t in raw.get('templates', []))
+        return dict(raw['entries']), templates
+    except (OSError, ValueError, KeyError, TypeError, re.error):
+        return {}, ()
+
+
+def _fill(m: re.Match, english: str) -> str:
+    return english.format(**{k: text_en(v) if k.startswith('t_') else v for k, v in m.groupdict().items()})
+
+
+@lru_cache(maxsize=4096)
+def text_en(text: str) -> str:
+    """English for a German catalogue text; unchanged when neither the table nor a template covers it."""
+    if not text:
+        return text
+    table, templates = _translations()
+    if text in table:
+        return table[text]
+    for pattern, english, _ in templates:
+        m = pattern.fullmatch(text)
+        if m:
+            return _fill(m, english)
+    for pattern, english, inline in templates:
+        m = pattern.search(text) if inline else None
+        if m:
+            before, after = text[:m.start()].strip(), text[m.end():].strip()
+            return ' '.join(p for p in (text_en(before), _fill(m, english), text_en(after)) if p)
+    return text
+
+
+def localized(text: str, english: bool, explicit: str = '') -> str:
+    """A catalogue text in the interface language: German as stored, English from *_en or text_en()."""
+    if not english or not text:
+        return text
+    return explicit or text_en(text)
 
 
 def norm(text: str) -> str:
