@@ -215,10 +215,14 @@ class SupportEntry:
         if english:
             when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historical'
             left = f'; {incomplete} incomplete measurement(s) not counted' if incomplete else ''
-            return f'2D maps exact: {parts} ({"from " + size + ", " if size else ""}{images} images, {when}{left})'
+            if size:
+                return f'2D maps exact: {parts} (from {size}, {images} images, {when}{left})'
+            return f'2D maps exact: {parts} ({images} images, {when}{left})'
         when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historisch'
         left = f'; {incomplete} unvollständige Messung(en) nicht gezählt' if incomplete else ''
-        return f'2D-Kennfelder exakt: {parts} ({"ab " + size + ", " if size else ""}{images} Abbilder, {when}{left})'
+        if size:
+            return f'2D-Kennfelder exakt: {parts} (ab {size}, {images} Abbilder, {when}{left})'
+        return f'2D-Kennfelder exakt: {parts} ({images} Abbilder, {when}{left})'
 
     def search_text(self) -> str:
         """Everything a user may type to find this entry (lower case)."""
