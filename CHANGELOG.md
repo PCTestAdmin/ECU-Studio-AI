@@ -44,6 +44,9 @@
     deutsch. Die Oberflächentexte stehen jetzt als Deutsch/Englisch-Paare im Dialog, die Katalogtexte kommen aus einer
     geprüften Übersetzungstabelle (`recognition/data/ecu_support_en.json`, mit Vorlagen für die erzeugten Sätze).
     Ein Test schlägt fehl, sobald ein im englischen Dialog gezeigter Text noch deutsch ist.
+  - **Restliche deutsche Katalogtexte (#54):** 17 Texte ohne Umlaute und ohne Wörter der Prüfliste (z. B. Motor- und
+    Quellenangaben, Bedarf, Grenzen der Korrektur) blieben auf Englisch deutsch. Sie sind übersetzt; ein Test verlangt
+    jetzt, dass jeder unübersetzt gebliebene Katalogtext nur aus Namen und Kennungen besteht.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,

@@ -2263,7 +2263,7 @@
     },
     "code_detection": {
      "status": "experimental",
-     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.",
      "note_en": ""
     },
     "axis_detection": {
@@ -2273,7 +2273,7 @@
     },
     "function_identification": {
      "status": "experimental",
-     "note": "QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 stabil ab Werk aus (Vorschlag E1).",
+     "note": "QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).",
      "note_en": ""
     },
     "scaling_units": {
@@ -2437,7 +2437,7 @@
     },
     "code_detection": {
      "status": "experimental",
-     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.",
      "note_en": ""
     },
     "axis_detection": {
@@ -4101,7 +4101,7 @@
     },
     "code_detection": {
      "status": "experimental",
-     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.",
      "note_en": ""
     },
     "axis_detection": {
@@ -4111,7 +4111,7 @@
     },
     "function_identification": {
      "status": "experimental",
-     "note": "QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 stabil ab Werk aus (Vorschlag E1).",
+     "note": "QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).",
      "note_en": ""
     },
     "scaling_units": {
@@ -4883,7 +4883,7 @@
     },
     "code_detection": {
      "status": "experimental",
-     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.",
+     "note": "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.",
      "note_en": ""
     },
     "axis_detection": {

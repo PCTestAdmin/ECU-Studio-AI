@@ -220,6 +220,37 @@ def test_every_catalogue_text_shown_in_english_is_english():
     assert support.localized(e.processor_source, False) == e.processor_source      # German stays as stored
 
 
+# 1.21.0 Stable: the word list above missed German texts without umlauts or listed words ("Motor N55",
+# "Korrektur gesperrt bis zum OEM-Nachweis.", "Projektdokumentation", ...). A text the translation leaves unchanged
+# may only consist of names and identifiers.
+NAMES = {'Speeduino', 'Infineon', 'TriCore', 'Motorola', 'PowerPC', 'Renesas', 'SuperH', 'Subaru', 'Volvo',
+         'manufacturer', 'measured', 'data'}
+
+
+def _name_like(text):
+    for token in re.split(r'[\s(),;:/+]+', text):
+        if not token or re.search(r'[\d_]', token):          # software numbers, file names, 37IIAFAA, MPC5xx
+            continue
+        if any(part and not (part.isupper() or part in NAMES) for part in token.split('-')):
+            return False
+    return True
+
+
+def test_catalogue_texts_left_untranslated_are_names():
+    left = set()
+    for e in support.load():
+        pairs = [(e.processor, ''), (e.processor_source, ''), (e.limits, e.limits_en), (e.needed, e.needed_en)]
+        pairs += [(c.note, c.note_en) for c in e.capabilities.values()]
+        pairs += [(m.label, '') for m in e.measurements] + [(m.limits, '') for m in e.measurements]
+        pairs += [(v.get(k, ''), '') for v in e.vehicles for k in ('detail', 'evidence', 'source')]
+        pairs += [(s.get('title', ''), '') for s in e.sources]
+        left |= {t for t, x in pairs if t and support.localized(t, True, x) == t and not _name_like(t)}
+    assert not left, f'{len(left)} catalogue texts without English (recognition/data/ecu_support_en.json): ' \
+                     f'{sorted(left)[:5]}'
+    assert _name_like('Speeduino Miata_PNP96-98_SpeedyEFI') and _name_like('Infineon AURIX (TriCore)')
+    assert not _name_like('Motor N55') and not _name_like('Original-BIN + A2L')
+
+
 def test_catalogue_translation_table_and_generator_phrases():
     table, templates = support._translations()
     assert table and len(templates) >= 4                                          # the data file loads
