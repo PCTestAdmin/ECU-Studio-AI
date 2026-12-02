@@ -36,10 +36,14 @@ class CheckWorker(QThread):
         self.channel = channel
 
     def run(self):
+        # Exactly one answer, whatever happens: the controller waits for it (issue #48).
         try:
-            self.finished_check.emit(updates.fetch_latest(channel=self.channel), '')
+            release, error = updates.fetch_latest(channel=self.channel), ''
         except updates.UpdateError as exc:
-            self.finished_check.emit(None, str(exc))
+            release, error = None, str(exc)
+        except Exception as exc:                  # noqa: BLE001 - reported to the user, never lost
+            release, error = None, f'Update-Prüfung nicht möglich: unerwarteter Fehler ({type(exc).__name__}: {exc})'
+        self.finished_check.emit(release, error)
 
 
 class DownloadWorker(QThread):
@@ -55,9 +59,12 @@ class DownloadWorker(QThread):
             path, digest = updates.download(self.release, data_dir() / 'updates' / self.release.version,
                                             progress=self.progress.emit, cancelled=lambda: self.stop,
                                             installer=self.installer)
-            self.done.emit(path, digest, '')
+            result = (path, digest, '')
         except updates.UpdateError as exc:
-            self.done.emit(None, '', str(exc))
+            result = (None, '', str(exc))
+        except Exception as exc:                  # noqa: BLE001 - reported to the user, never lost
+            result = (None, '', f'Download fehlgeschlagen: unerwarteter Fehler ({type(exc).__name__}: {exc})')
+        self.done.emit(*result)
 
 
 class UpdateDialog(QDialog):
@@ -112,6 +119,8 @@ class UpdateController:
         self.window, self.settings = window, window.settings
         self.worker = self.download_worker = None
         self.pending = None                       # ('update', path, sha256, route, version) or ('restore',)
+        self.closing = False                      # set by shutdown(): no dialogs, no new work any more
+        self._retired = []                        # finished threads kept until their QThread has fully ended
         self.timer = QTimer(window)
         self.timer.setInterval(3600 * 1000)       # re-evaluate hourly; check_due enforces once a day
         self.timer.timeout.connect(lambda: self.check(manual=False))
@@ -158,17 +167,20 @@ class UpdateController:
 
     # -- check ----------------------------------------------------------------------------
     def check(self, manual: bool, startup: bool = False):
-        if self.worker and self.worker.isRunning():
+        if self.closing or (self.worker and self.worker.isRunning()):
             return
         if not manual:
             last = self.settings.value(KEY_LAST)
             if not self.auto_enabled() or not (startup or updates.check_due(float(last) if last else None)):
                 return
+        self._retire(self.worker)
         self.worker = CheckWorker(self.channel())
         self.worker.finished_check.connect(lambda release, error: self._checked(release, error, manual))
         self.worker.start()
 
     def _checked(self, release, error, manual):
+        if self.closing:                          # answer arrived while the window closes: show nothing
+            return
         if error:
             # Offline or rate-limited: silent for automatic checks, short note when asked.
             if manual:
@@ -204,6 +216,12 @@ class UpdateController:
 
     # -- download and hand-over -----------------------------------------------------------
     def _download(self, release):
+        if self.closing:
+            return
+        if self.download_worker is not None and self.download_worker.isRunning():
+            QMessageBox.information(self.window, 'Update', 'Ein Update wird bereits geladen.')
+            return
+        self._retire(self.download_worker)
         route = updates.update_route(updates.install_root(sys.executable), release)
         progress = QProgressDialog(f'Lade ECU Studio AI {release.version} …', 'Abbrechen', 0, 100, self.window)
         progress.setWindowTitle('Update')
@@ -217,6 +235,8 @@ class UpdateController:
 
     def _downloaded(self, progress, release, path, digest, error, route='archive'):
         progress.close()
+        if self.closing:                          # finished during shutdown: never hand over unasked
+            return
         if error:
             QMessageBox.warning(self.window, 'Update nicht installiert', error)
             return
@@ -232,8 +252,7 @@ class UpdateController:
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes)
         if answer != QMessageBox.StandardButton.Yes:
             return
-        self.pending = ('update', path, digest, route, release.version)
-        self.window.close()          # closeEvent asks about unsaved work and calls launch_pending()
+        self._hand_over(('update', path, digest, route, release.version))
 
     # -- restore the previous version ---------------------------------------------------------
     def backup_version(self, root: Path | None = None) -> str | None:
@@ -261,8 +280,53 @@ class UpdateController:
             'erhalten und kann genauso zurückgeholt werden.\n\nDas Programm wird dafür geschlossen und neu gestartet.',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
         if answer == QMessageBox.StandardButton.Yes:
-            self.pending = ('restore',)
-            self.window.close()
+            self._hand_over(('restore',))
+
+    def _hand_over(self, pending):
+        """Close the window and let closeEvent start the updater. If closing is refused (running analysis,
+        declined unsaved-work question), the request is dropped (issue #43): a later, unrelated close must
+        never start an update or rollback the user is no longer asking for."""
+        self.pending = pending
+        if not self.window.close():
+            self.pending = None
+            QMessageBox.information(self.window, 'Nicht ausgeführt',
+                                    'Das Fenster wurde nicht geschlossen, daher wurde nichts gestartet. '
+                                    'Bei Bedarf bitte erneut auswählen.')
+
+    def cancel_pending(self):
+        """Called by closeEvent whenever closing is refused."""
+        self.pending = None
+
+    # -- lifecycle ------------------------------------------------------------------------------
+    @staticmethod
+    def _retire_one(worker) -> bool:
+        if worker is None:
+            return True
+        if worker.isRunning():
+            return False
+        worker.wait()                     # finished: returns at once, lets QThread's own exit complete
+        return True
+
+    def _retire(self, worker):
+        """Keep a replaced worker referenced until its thread has ended completely (no destruction while running)."""
+        self._retired = [w for w in self._retired + [worker] if w is not None and not self._retire_one(w)]
+
+    def shutdown(self, timeout_ms: int = (updates.TIMEOUT + 4) * 1000) -> bool:
+        """Stop the timer, ask a download to stop and wait for update threads (issue #44).
+
+        Network calls are bounded by updates.TIMEOUT, so the wait is bounded too; a thread that still runs
+        afterwards is kept referenced (never terminated, never destroyed while running). True if all ended."""
+        self.closing = True
+        self.timer.stop()
+        if self.download_worker is not None:
+            self.download_worker.stop = True
+        deadline = time.monotonic() + timeout_ms / 1000
+        threads = [w for w in [self.worker, self.download_worker] + self._retired if w is not None]
+        for worker in threads:
+            worker.wait(max(0, int((deadline - time.monotonic()) * 1000)))
+        alive = [w for w in threads if w.isRunning()]
+        _LINGERING.extend(alive)          # outlives the window; see below
+        return not alive
 
     def launch_pending(self) -> bool:
         """Start the copied updater detached; called from closeEvent once closing is accepted."""
@@ -296,6 +360,20 @@ class UpdateController:
         # the updater's Rename-Item fail even after the application PID has exited.
         spawn_hidden(command, env, cwd=str(work))
         return True
+
+
+# Update threads still blocked in a network read when the window closed (bounded by updates.TIMEOUT). Keeping a
+# reference here prevents PySide from destroying a running QThread together with the window.
+_LINGERING: list = []
+
+
+def drain_lingering(timeout_ms: int = (updates.TIMEOUT + 2) * 1000) -> bool:
+    """Before the interpreter exits: give update threads left over from closing a last bounded wait."""
+    deadline = time.monotonic() + timeout_ms / 1000
+    for worker in list(_LINGERING):
+        worker.wait(max(0, int((deadline - time.monotonic()) * 1000)))
+    _LINGERING[:] = [w for w in _LINGERING if w.isRunning()]
+    return not _LINGERING
 
 
 # CREATE_NO_WINDOW, not DETACHED_PROCESS: without a console Windows PowerShell 5.1

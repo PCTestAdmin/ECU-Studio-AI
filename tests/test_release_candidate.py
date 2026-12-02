@@ -173,6 +173,8 @@ def test_test_channel_is_off_by_default_and_needs_confirmation(controller, monke
             self.finished_check = type('S', (), {'connect': lambda s, fn: None})()
         def isRunning(self):
             return False
+        def wait(self, *timeout):                                   # QThread interface (#44 retires old workers)
+            return True
         def start(self):
             pass
     monkeypatch.setattr(ui, 'CheckWorker', Worker)

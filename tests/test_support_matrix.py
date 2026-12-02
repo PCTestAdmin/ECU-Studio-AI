@@ -171,3 +171,22 @@ def test_support_dialog_lists_every_entry_with_details():
     for e in support.load():
         assert '<script' not in detail_html(e)
     dialog.close()
+
+
+def test_missing_exact_count_is_unknown_not_zero():
+    """Issue #39: a measurement with a reference count but no exact count must not turn into 0/N."""
+    def m(i, metrics, kind='full'):
+        return Measurement(id=i, family_id='f', label=i, program_version='1.21.0', commit='c', date='2026-11-29',
+                           data_role='development', image_kind=kind, method='a2l-benchmark/1', images=3, metrics=metrics)
+    only_missing = SupportEntry(family='M', status='development', measurements=[m('a', {'reference_2d': 100})])
+    assert only_missing.quality() == 'gemessen, exakte Anzahl nicht erfasst'
+    assert only_missing.quality(english=True) == 'measured, exact count not recorded'
+    none_value = SupportEntry(family='N', status='development', measurements=[m('a', {'reference_2d': 100, 'exact_2d': None})])
+    assert '0/100' not in none_value.quality()
+    zero = SupportEntry(family='Z', status='development', measurements=[m('a', {'reference_2d': 100, 'exact_2d': 0})])
+    assert zero.quality().startswith('2D-Kennfelder exakt: Vollflash 0/100')            # an explicit zero stays zero
+    mixed = SupportEntry(family='X', status='development',
+                         measurements=[m('a', {'reference_2d': 100, 'exact_2d': 70}), m('b', {'reference_2d': 50})])
+    text = mixed.quality()
+    assert 'Vollflash 70/100' in text and '70/150' not in text and '1 unvollständige Messung(en) nicht gezählt' in text
+    assert '1 incomplete measurement(s) not counted' in mixed.quality(english=True)

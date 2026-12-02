@@ -62,6 +62,11 @@ IMAGE_KIND_EN = {'full': 'full flash', 'calibration': 'calibration area', 'mixed
 IMAGE_KIND_ORDER = {'full': 0, 'calibration': 1, 'mixed': 2, '': 3}
 
 
+def _count(value) -> int | None:
+    """A recorded count (non-negative integer) or None when it is missing or not a count."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
 @dataclass
 class Capability:
     status: str
@@ -132,17 +137,26 @@ class SupportEntry:
         if not pool:
             return 'not measured' if english else 'nicht gemessen'
         by_method: dict[str, list[Measurement]] = {}
+        incomplete = 0
         for m in pool:
-            if (m.metrics.get('reference_2d') or 0) > 0:
-                by_method.setdefault(m.method, []).append(m)
+            if not _count(m.metrics.get('reference_2d')):
+                continue
+            # Issue #39: only complete pairs are added up; a missing exact count is unknown, never 0.
+            if _count(m.metrics.get('exact_2d')) is None:
+                incomplete += 1
+                continue
+            by_method.setdefault(m.method, []).append(m)
         if not by_method:
+            if incomplete:
+                return ('measured, exact count not recorded' if english
+                        else 'gemessen, exakte Anzahl nicht erfasst')
             return 'measured without a reference' if english else 'ohne Referenz gemessen'
         method, ms = max(by_method.items(), key=lambda kv: sum(m.images or 1 for m in kv[1]))
         kinds: dict[str, list[int]] = {}
         for m in ms:
             k = kinds.setdefault(m.image_kind, [0, 0])
-            k[0] += m.metrics.get('exact_2d') or 0
-            k[1] += m.metrics.get('reference_2d') or 0
+            k[0] += m.metrics['exact_2d']
+            k[1] += m.metrics['reference_2d']
         names = IMAGE_KIND_EN if english else IMAGE_KIND
         parts = ', '.join(f'{names[k] + " " if names.get(k) else ""}{ex}/{ref}'
                           for k, (ex, ref) in sorted(kinds.items(), key=lambda kv: IMAGE_KIND_ORDER.get(kv[0], 9)))
@@ -150,9 +164,11 @@ class SupportEntry:
         images = sum(m.images or 1 for m in ms)
         if english:
             when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historical'
-            return f'2D maps exact: {parts} (from {size}, {images} images, {when})'
+            left = f'; {incomplete} incomplete measurement(s) not counted' if incomplete else ''
+            return f'2D maps exact: {parts} (from {size}, {images} images, {when}{left})'
         when = f'{ms[0].program_version}, {max(m.date for m in ms)}' if current else 'historisch'
-        return f'2D-Kennfelder exakt: {parts} (ab {size}, {images} Abbilder, {when})'
+        left = f'; {incomplete} unvollständige Messung(en) nicht gezählt' if incomplete else ''
+        return f'2D-Kennfelder exakt: {parts} (ab {size}, {images} Abbilder, {when}{left})'
 
     def search_text(self) -> str:
         """Everything a user may type to find this entry (lower case)."""

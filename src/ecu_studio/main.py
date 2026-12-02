@@ -38,10 +38,29 @@ def main():
     app.setWindowIcon(app_icon())
     apply_language(app)
     from .ui.main_window import Window
-    window = Window()
+    try:
+        window = Window()
+    except Exception:                    # noqa: BLE001 - shown and logged instead of a silent exit (#42)
+        return startup_failed()
     window.show()
+    window.report_storage_problems()
     set_relaunch_properties(int(window.winId()))
-    return app.exec()
+    code = app.exec()
+    from .ui.updates import drain_lingering
+    drain_lingering()
+    return code
+
+
+def startup_failed() -> int:
+    """The main window could not be built: write the error to the local start log and tell the user where."""
+    import traceback
+    from PySide6.QtWidgets import QMessageBox
+    from .core.startup_log import write_startup_log
+    log = write_startup_log('Hauptfenster konnte nicht erstellt werden', traceback.format_exc())
+    QMessageBox.critical(None, 'ECU Studio AI – Start nicht möglich',
+                         'ECU Studio AI konnte nicht gestartet werden. Es wurden keine Benutzerdaten gelöscht oder '
+                         'verändert.\n\nDetails stehen im Startprotokoll:\n' + (str(log) if log else '(nicht schreibbar)'))
+    return 1
 
 
 APP_USER_MODEL_ID = 'PCTestAdmin.ECUStudioAI'
@@ -160,23 +179,44 @@ def self_check():
     """Used by the updater after installing: load the whole UI offscreen, then exit 0.
 
     1.21.0: with its own throw-away settings. Closing the window saves its layout; with the real settings the
-    offscreen layout of the check replaced the user's window layout after every update."""
+    offscreen layout of the check replaced the user's window layout after every update.
+
+    Issue #46: a runtime check only. Every mutable store (settings, definition database, project index,
+    fingerprint library, models, logs) points into the throw-away folder, and the test profile keeps the
+    registry untouched (no "Apps & Features" sync). The user's data can neither make the check fail nor be
+    migrated by it; the normal first start of the new version opens it as usual."""
     import os
     import tempfile
-    from .app_settings import SETTINGS_DIR
-    os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
-    os.environ['ECU_STUDIO_NO_UPDATE_CHECK']='1'
-    with tempfile.TemporaryDirectory(prefix='ecu-studio-self-check-', ignore_cleanup_errors=True) as folder:
-        os.environ[SETTINGS_DIR]=folder
-        try:
-            app=QApplication([sys.argv[0]])
-            from .ui.main_window import Window
-            window=Window()
-            window.close()
-            app.processEvents()
-            return 0
-        except Exception:
-            return 1
+    from .app_settings import SETTINGS_DIR, TEST_PROFILE
+    names = ('QT_QPA_PLATFORM', 'ECU_STUDIO_NO_UPDATE_CHECK', SETTINGS_DIR, TEST_PROFILE, 'USERPROFILE', 'HOME',
+             'LOCALAPPDATA')
+    saved = {name: os.environ.get(name) for name in names}
+    try:
+        with tempfile.TemporaryDirectory(prefix='ecu-studio-self-check-', ignore_cleanup_errors=True) as folder:
+            os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+            os.environ['ECU_STUDIO_NO_UPDATE_CHECK'] = '1'
+            os.environ[SETTINGS_DIR] = os.path.join(folder, 'settings')
+            os.environ[TEST_PROFILE] = '1'
+            for name, sub in (('USERPROFILE', 'home'), ('HOME', 'home'), ('LOCALAPPDATA', 'local')):
+                os.environ[name] = os.path.join(folder, sub)
+                os.makedirs(os.environ[name], exist_ok=True)
+            try:
+                app = QApplication.instance() or QApplication([sys.argv[0]])
+                from .ui.main_window import Window
+                window = Window()
+                if window.storage.problems:          # an empty throw-away profile must open cleanly
+                    return 1
+                window.close()
+                app.processEvents()
+                return 0
+            except Exception:
+                return 1
+    finally:
+        for name, value in saved.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 if __name__ == "__main__":

@@ -192,7 +192,21 @@ def transfer_names(source: BinaryImage, target: BinaryImage, maps: list[MapDefin
         if dropped:
             note += (' ' + '/'.join(dropped) + '-Achse am Zielort nicht bestätigt (Bytes abweichend): '
                      'Achswerte des Schwesterstands nicht übernommen.')
+        # Issue #51: the source's ECU address and external axis names describe the SOURCE file. The target's
+        # address mapping is not known here, so its address is unknown; an axis name stays only where the
+        # axis itself was confirmed at the target. The source values are kept in the note as provenance.
+        refs = {'X': m.axis_x_ref if m.axis_x_offset is not None and ax is not None else '',
+                'Y': m.axis_y_ref if m.axis_y_offset is not None and ay is not None else ''}
+        origin = []
+        if m.ecu_address is not None:
+            origin.append(f'ECU-Adresse im Schwesterstand 0x{m.ecu_address:X}')
+        for axis, old in (('X', m.axis_x_ref), ('Y', m.axis_y_ref)):
+            if old and not refs[axis]:
+                origin.append(f'{axis}-Achsobjekt im Schwesterstand „{old}“ (am Zielort nicht bestätigt)')
+        if origin:
+            note += ' Herkunft: ' + '; '.join(origin) + '.'
         moved = replace(m, offset=m.offset + shift, source='transfer-proposed', verified=False,
+                        ecu_address=None, axis_x_ref=refs['X'], axis_y_ref=refs['Y'],
                         candidate_region_start=region + shift if region is not None and region + shift >= 0 else None,
                         axis_x_offset=ax, axis_y_offset=ay,
                         axes_x=[] if 'X' in dropped else m.axes_x, axes_y=[] if 'Y' in dropped else m.axes_y,
