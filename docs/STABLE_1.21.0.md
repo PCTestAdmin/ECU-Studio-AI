@@ -12,7 +12,7 @@ Veröffentlichung von 1.21.0 stabil **pausiert**.
 
 | Quelle | Stand 02.12.2026 |
 |---|---|
-| Externe GitHub-Issues | **0**. Die 24 Issues #31–#54 stammen aus der eigenen Prüfung des Projekts |
+| Externe GitHub-Issues | **0**. Die 29 Issues #31–#59 stammen aus der eigenen Prüfung des Projekts |
 | GitHub Discussions | **0** Beiträge |
 | Eingereichte Testberichte des Tester-Assistenten | **0** |
 | Installer- oder Update-Probleme, Abstürze, Schreibkonflikte | keine gemeldet |
@@ -30,7 +30,7 @@ Die abschließende Prüfung (§ 4) ersetzt die Testphase nicht, sie ist aber die
 | Kriterium | Stand | Nachweis bzw. offene Arbeit |
 |---|---|---|
 | Keine bekannten kritischen Schreibschutzfehler | ✅ | zentrale Schreibprüfung, Zellbreite der Achsen (rc2), synthetische Tests aller Schreibwege ([Schreibsicherheit](EDIT_SAFETY_REVIEW.md)); keine Meldungen |
-| Keine bekannten kritischen Absturz- oder Datenverlustprobleme | ✅ | eigene Prüfung nach rc2: Start mit beschädigten Daten (#42), Update/Wiederherstellung (#43, #44, #48), Selbsttest (#46), Analyse-Hänger (#47), Projekte öffnen (#45, #49), Versionsvergleich (#50, #52), Namensübertragung (#51) behoben, je mit Regressionstest |
+| Keine bekannten kritischen Absturz- oder Datenverlustprobleme | ✅ | eigene Prüfung nach rc2: Start mit beschädigten Daten (#42), Update/Wiederherstellung (#43, #44, #48), Selbsttest (#46), Analyse-Hänger (#47), Projekte öffnen (#45, #49), Versionsvergleich (#50, #52), Namensübertragung (#51); aus der abschließenden Prüfung Wiederherstellungsprojekte (#55), übergroße Originaldatei (#56), Achsrollen beim Smart Transfer (#57), Prüfstatus im Definitionseditor (#58), Fingerprint-Bibliothek mit zwei Fenstern (#59); alle behoben, je mit Regressionstest |
 | Deutsche und englische Oberfläche | ✅ | Übersetzungsprüfung ohne Lücken; Unterstützungsübersicht vollständig englisch (#53, #54) |
 | Vollständige Testsuite erfolgreich | Prüfung § 4 | auf dem unveränderten Release-Commit, lokal und im Release-Build, Python 3.11/3.12, CodeQL |
 | Geprüfter Installer und Update-Kanal | Prüfung § 4 | Installer-QA auf frischen Windows-Server-2022/2025-Runnern, einschließlich Update von 1.20.1 und rc2, Abbruch und Rückkehr zur vorherigen Version |

@@ -346,7 +346,9 @@ Echtheit prüfen: Die SHA-256 der Datei (`Get-FileHash <datei>`) muss mit der `.
 | Absichern | Selbsttest der neuen Version – bei einem Fehler automatisch zurück zur alten. **Einstellungen → Vorherige Version wiederherstellen …** holt sie jederzeit zurück. |
 
 Projekte (`%USERPROFILE%\.ecu_studio_ai`) und Einstellungen liegen außerhalb des Programmordners und bleiben
-unberührt. Protokoll: `%LOCALAPPDATA%\ECUStudioAI\updates\update.log`. Vor jeder Veröffentlichung wird genau dieser
+unberührt. Ungespeicherte Arbeit sichert das Programm alle zwei Minuten als Wiederherstellungsprojekt in
+`%USERPROFILE%\.ecu_studio_ai\recovery` (`<Projektname>-<SHA-256-Anfang>-<Kennung>.ecustudio`, ungespeichert:
+`unbenannt-…`); öffnen lässt es sich wie jedes Projekt über **Projekt öffnen**. Protokoll: `%LOCALAPPDATA%\ECUStudioAI\updates\update.log`. Vor jeder Veröffentlichung wird genau dieser
 Weg automatisch auf Windows Server 2022 und 2025 durchgespielt.
 </details>
 

@@ -87,6 +87,9 @@ sind **nicht unabhängig bestätigt**. Mit Datenrolle und Datum stehen sie in de
   Änderungen oder eine Flashfreigabe.
 - **Versionsvergleich:** Geänderte Definitionen werden mit den betroffenen Feldern gemeldet. Geänderte Füllbytes
   zwischen den Zellen gepaddeter Kennfelder zählen nicht als Kennfeldänderung.
+- **Prüfstatus im Definitionseditor:** Auch eine geänderte Einheit setzt ihn zurück; eine erneute Bestätigung gilt
+  nur für den Stand, für den sie gegeben wurde.
+- **Smart Transfer:** Unterschiedliche oder vertauschte Achsrollen blockieren auch die direkte Übertragung.
 
 ### Stabilität und Datensicherheit
 
@@ -95,7 +98,11 @@ sind **nicht unabhängig bestätigt**. Mit Datenrolle und Datum stehen sie in de
   gelöscht, repariert oder überschrieben; der Grund steht im lokalen Startprotokoll.
 - **Projekte öffnen:** Alle Abschnitte werden geprüft, bevor der Arbeitsbereich ersetzt wird. Ein fehlerhaftes
   Projekt lässt den aktuellen Stand unverändert. Fehlt die Originaldatei oder stimmt sie nicht mehr, bietet das
-  Programm die per SHA-256 geprüfte Sicherung des Projekts an.
+  Programm die per SHA-256 geprüfte Sicherung des Projekts an, auch wenn dort jetzt eine Datei über 128 MiB liegt.
+- **Automatische Wiederherstellungsprojekte** liegen nur noch im Benutzerordner `.ecu_studio_ai\recovery`, je
+  Fenster eine eigene Datei. Sie überschreiben nie ein gespeichertes Projekt oder die Datei eines anderen Fensters.
+- **Fingerprint-Bibliothek:** Zwei Fenster, die nacheinander speichern, verlieren keine Einträge mehr; eine
+  unlesbare Bibliothek wird nie überschrieben.
 - **Analyse:** hängt nicht mehr, wenn ein Arbeitsschritt selbst mit einer Zeitüberschreitung endet; die Zahl der
   Worker ist auf die Grenze von Windows beschränkt.
 - **Einstellungen und Tests:** Der Selbsttest nach einem Update arbeitet nur mit Wegwerf-Ordnern und liest oder
@@ -227,6 +234,9 @@ data and are **not independently confirmed**. They are listed with data role and
   flash release.
 - **Version comparison:** changed definitions are reported with the affected fields. Changed padding bytes between
   the cells of padded maps no longer count as a map change.
+- **Review status in the definition editor:** a changed unit now resets it as well; a renewed confirmation only
+  applies to the state it was given for.
+- **Smart Transfer:** different or swapped axis roles now also block a direct transfer.
 
 ### Stability and data safety
 
@@ -235,7 +245,11 @@ data and are **not independently confirmed**. They are listed with data role and
   reason is in the local start log.
 - **Opening projects:** all sections are checked before the workspace is replaced. A faulty project leaves the
   current state unchanged. If the original file is missing or no longer matches, the program offers the project's
-  backup, verified by SHA-256.
+  backup, verified by SHA-256, also when a file larger than 128 MiB now sits at its path.
+- **Automatic recovery projects** are kept only in the user folder `.ecu_studio_ai\recovery`, one file per window.
+  They never overwrite a saved project or another window's file.
+- **Fingerprint library:** two windows saving one after the other no longer lose entries; an unreadable library is
+  never overwritten.
 - **Analysis:** no longer hangs when a work step itself ends with a timeout; the number of workers is limited to the
   Windows limit.
 - **Settings and tests:** the self-test after an update only uses throwaway folders and neither reads nor writes user

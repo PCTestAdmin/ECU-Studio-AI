@@ -50,6 +50,28 @@ unten, Überblick in den [Release Notes](docs/RELEASE_NOTES_1.21.0.md)) und zus�
   - **Restliche deutsche Katalogtexte (#54):** 17 Texte ohne Umlaute und ohne Wörter der Prüfliste (z. B. Motor- und
     Quellenangaben, Bedarf, Grenzen der Korrektur) blieben auf Englisch deutsch. Sie sind übersetzt; ein Test verlangt
     jetzt, dass jeder unübersetzt gebliebene Katalogtext nur aus Namen und Kennungen besteht.
+- **Abschließende Prüfung (Issues #55–#59):**
+  - **Automatische Wiederherstellungsprojekte (#55):** wurden neben dem Projekt als `<Name>.recovery.ecustudio`
+    gespeichert und konnten dort ein gleichnamiges, ausdrücklich gespeichertes Projekt überschreiben; zwei ungespeicherte
+    Arbeitsbereiche mit derselben Firmware teilten sich eine Datei. Sie liegen jetzt nur noch im Programmordner
+    `.ecu_studio_ai\recovery` des Benutzers, je Fenster und Arbeitsbereich eine eigene Datei
+    (`<Projektname>-<SHA-256-Anfang>-<Kennung>.ecustudio`, Pfad in der Statuszeile). Eine Datei wird nur ersetzt,
+    solange sie genau den zuletzt von diesem Fenster geschriebenen Inhalt hat; sonst entsteht eine neue. Vorhandene
+    Wiederherstellungsdateien bleiben unverändert und lassen sich wie bisher als Projekt öffnen.
+  - **Übergroße Originaldatei (#56):** Lag am gespeicherten Pfad statt des Originals eine Datei über 128 MiB, brach das
+    Öffnen ab, ohne die geprüfte Sicherung des Projekts anzubieten. Die Datei wird weiterhin nicht gelesen; das Programm
+    nennt die Größengrenze und bietet nach Rückfrage die per SHA-256 geprüfte Sicherung an. Eine falsche oder ebenfalls
+    zu große Sicherung wird nie übernommen.
+  - **Smart Transfer und Achsrollen (#57):** Die hinterlegten Achsrollen (z. B. Motor- und Turbinendrehzahl) wurden
+    nur beim Umrechnen auf neue Achsen verglichen. Unterschiedliche oder vertauschte Rollen blockieren jetzt auch die
+    direkte Übertragung; fehlen sie bei einem der beiden Kennfelder, nennt der Beleg, dass sie nicht verglichen wurden.
+  - **Definitionseditor und Prüfstatus (#58):** Eine geänderte Einheit des Kennfelds oder einer Achse setzt den
+    Prüfstatus jetzt wie jede andere technische Änderung zurück. Eine erneute Bestätigung gilt nur für den Stand, für
+    den sie gegeben wurde; eine spätere Änderung im Dialog hebt sie wieder auf.
+  - **Fingerprint-Bibliothek (#59):** Speicherten zwei Fenster nacheinander, konnte das zweite die Einträge des ersten
+    verlieren. Gespeichert wird jetzt unter einer Sperrdatei, zusammengeführt mit dem aktuellen Stand auf dem Datenträger
+    (bei gleichen Bytes gilt der zuerst gespeicherte Eintrag) und atomar ersetzt. Eine unlesbare Bibliothek wird nie
+    überschrieben; ist die Sperre belegt, erscheint eine Meldung statt eines Schreibvorgangs.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,
