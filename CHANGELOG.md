@@ -1,5 +1,8 @@
 ## Unveröffentlicht (für 1.21.0)
 
+Erste stabile Version der Linie 1.21. Gegenüber 1.20.1 enthält sie alles aus 1.21.0-rc1 und 1.21.0-rc2 (Abschnitte
+unten, Überblick in den [Release Notes](docs/RELEASE_NOTES_1.21.0.md)) und zusätzlich:
+
 - **Entscheidungen für 1.21.0 Stable (docs/STABLE_1.21.0.md, Abschnitt 3):**
   - **Funktionshypothesen ab Werk aus (E1):** Die Filter „Funktion …“ der Kennfeldliste und der Funktionstext der
     Detailansicht erscheinen erst nach *Werkzeuge → Funktionshypothesen anzeigen (experimentell)*; die Wahl bleibt

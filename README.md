@@ -48,8 +48,9 @@ Sie liest den Programmcode des Steuergeräts, findet Kennfelder samt Achsen und 
   (only where the algorithm is proven on the original), flash preflight. The original file is never changed.
 - **Measured, not promised:** e.g. Siemens MSD85 279 of 1026 maps found exactly at 81 % precision on held-out test
   data (historical measurement of 21 Oct 2026); all results per ECU in the [support matrix](docs/ECU_SUPPORT_MATRIX.md).
-  Version 1.21.0 is not released as a stable version; it is available only as experimental pre-releases
-  (latest: [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), never "Latest"); its measurements are in the [roadmap](ROADMAP.md).
+  The measurements of the current version 1.21.0 come from one data provider's private reference data and are not
+  independently validated; they are in the [support matrix](docs/ECU_SUPPORT_MATRIX.md) and the [roadmap](ROADMAP.md).
+  Function hypotheses are experimental and off by default.
 - **English interface:** *Einstellungen → Sprache / Language → English* (defaults to the system language).
 - **Deliberately out of scope:** automatic "stage 1" tuning, disabling emission or protection functions, flash approval.
 
@@ -206,9 +207,8 @@ wo die Referenz vollständig ist. **Test** = Daten, die nie zum Einstellen der E
 > Diese Tabelle ist die **historische Messung vom 21.10.2026** (Stand 1.16.0); die Hersteller-A2L-Paare liegen
 > lokal nicht mehr vor und ließen sich nicht wiederholen. Mit 1.21.0-rc2 wiederholt: MS43 197 von 367 (Präzision 78 %),
 > MS42 22 von 213 (71 %), MSD80-Vollflash 93 von 99. Die aktuellen Messungen an privaten Referenzdaten
-> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) stehen in der [Support-Matrix](docs/ECU_SUPPORT_MATRIX.md) – 1.21.0 ist
-> bisher nur als experimentelle Vorabversion veröffentlicht (zuletzt
-> [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2), keine stabile Version).
+> (MEVD17.2, MEVD17.2.3, MSD80, MSV90, ME9) stehen in der [Support-Matrix](docs/ECU_SUPPORT_MATRIX.md); sie stammen
+> von einem Datengeber und sind nicht unabhängig validiert.
 
 | Steuergerät | Referenz | Exakt erkannte Kennfelder | Präzision |
 |---|---|---|---:|
@@ -279,7 +279,7 @@ angegeben (gleiche Softwarestände). Alle Werte, Grenzen und Quellen: <a href="d
 - **Belegstufe** je Fund (Code, Struktur, Datenmuster)
 - **Dubletten** und Überwachungskopien markiert
 - **Softwarestand-Vergleich** mit Namensübertragung
-- Funktionsgraph und Signal-Tracing
+- Funktionsgraph (experimentell) und Signal-Tracing
 
 </td>
 <td width="33%" valign="top">
@@ -339,7 +339,7 @@ Echtheit prüfen: Die SHA-256 der Datei (`Get-FileHash <datei>`) muss mit der `.
 
 | Schritt | Was passiert |
 |---|---|
-| Prüfen | Nur wenn du es willst: **Einstellungen → Jetzt nach Updates suchen**, oder automatisch beim Start und höchstens einmal täglich, sobald du **Automatisch nach Updates suchen** einschaltest (ab Werk aus). Abgefragt wird nur die GitHub-Releases-API, nur **stabile** Versionen; es wird nichts hochgeladen. Ohne Internet passiert still nichts. Ab 1.21.0-rc1 (Vorabversion; aktuell 1.21.0-rc2) zusätzlich: **Einstellungen → Testkanal: Vorabversionen (Release Candidates) anbieten …** nach einer Rückfrage; ohne diesen Schalter wird nie eine Vorabversion angeboten. |
+| Prüfen | Nur wenn du es willst: **Einstellungen → Jetzt nach Updates suchen**, oder automatisch beim Start und höchstens einmal täglich, sobald du **Automatisch nach Updates suchen** einschaltest (ab Werk aus). Abgefragt wird nur die GitHub-Releases-API, nur **stabile** Versionen; es wird nichts hochgeladen. Ohne Internet passiert still nichts. Ab 1.21.0 zusätzlich: **Einstellungen → Testkanal: Vorabversionen (Release Candidates) anbieten …** nach einer Rückfrage; ohne diesen Schalter wird nie eine Vorabversion angeboten. |
 | Fragen | Fenster mit Version und Änderungen: **Jetzt aktualisieren** · **Später erinnern** · **Diese Version überspringen**. |
 | Laden | Nur von den Releases dieses Repositorys; SHA-256 gegen die veröffentlichte Prüfsumme **und** GitHubs eigene Angabe. |
 | Installieren | Erst nach dem Schließen (ungespeicherte Arbeit wird abgefragt) durch einen separaten Updater: jede Datei geprüft, eigene Dateien übernommen, alte Version gesichert. |
@@ -398,7 +398,7 @@ build_exe_windows.bat                     :: Windows-Paket bauen (ZIP + Installe
 
 <a href="ROADMAP.md"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="Roadmap: veröffentlicht 1.20.1 (stabil) sowie 1.21.0-rc1 und 1.21.0-rc2 (Vorabversionen), in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
+  <img alt="Roadmap: veröffentlicht 1.21.0 (stabil), 1.22.0 pausiert bis nach 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
 </picture></a>
 
 **→ [Ganze Roadmap](ROADMAP.md)** – Versionen, Erkennungsgüte, Funktionsstand und Plan
