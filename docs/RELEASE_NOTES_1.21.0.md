@@ -1,6 +1,6 @@
 # ECU Studio AI 1.21.0 – Release Notes
 
-**Stabile Version vom 02.12.2026. Stable release of 2 Dec 2026.**
+**Stabile Version vom 03.12.2026. Stable release of 3 Dec 2026.**
 
 Fasst die Vorabversionen [1.21.0-rc1](RELEASE_NOTES_1.21.0-rc1.md) und [1.21.0-rc2](RELEASE_NOTES_1.21.0-rc2.md)
 sowie die Stabilitätskorrekturen danach zusammen. Freigabekriterien und Entscheidungen:

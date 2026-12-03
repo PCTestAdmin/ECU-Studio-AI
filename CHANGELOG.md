@@ -1,4 +1,4 @@
-## Unveröffentlicht (für 1.21.0)
+## 1.21.0 (03.12.2026) – stabile Version
 
 Erste stabile Version der Linie 1.21. Gegenüber 1.20.1 enthält sie alles aus 1.21.0-rc1 und 1.21.0-rc2 (Abschnitte
 unten, Überblick in den [Release Notes](docs/RELEASE_NOTES_1.21.0.md)) und zusätzlich:

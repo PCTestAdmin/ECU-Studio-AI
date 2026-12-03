@@ -3,6 +3,8 @@
 | Dokument | Inhalt |
 |---|---|
 | [../ROADMAP.md](../ROADMAP.md) | Versionen mit Status, Erkennungsgüte 1.20.1 → 1.21.0, Funktionsstand, Plan |
+| [RELEASE_NOTES_1.21.0.md](RELEASE_NOTES_1.21.0.md) | 1.21.0 (stabile Version, 03.12.2026): Release Notes Deutsch/Englisch, Umfang seit 1.20.1, Update-Wege, bekannte Einschränkungen |
+| [STABLE_1.21.0.md](STABLE_1.21.0.md) | Weg zu 1.21.0 stabil: Freigabekriterien, Entscheidungen E1–E3, abschließende Prüfung, Signaturen |
 | [ENTWICKLUNG_NEXTGEN.md](ENTWICKLUNG_NEXTGEN.md) | Nach 1.21.0-rc1 (als Vorabversion 1.21.0-rc2 veröffentlicht): Codebelege gegen Datenmuster-Fehlfunde, Datentyp-Status und Umrechnung mit Herkunft, Funktionsebene (Prototyp); Ergebnisse gegen rc1 und Grenzen |
 | [ENTWICKLUNG_1.21.0.md](ENTWICKLUNG_1.21.0.md) | 1.21.0 (als Vorabversion 1.21.0-rc1 veröffentlicht): Kennfelderkennung mit privaten A2L-/HEX-Referenzen, getrennter Holdout, Ergebnisse und Grenzen (nur Zählwerte) |
 | [RELEASE_NOTES_1.21.0-rc2.md](RELEASE_NOTES_1.21.0-rc2.md) | 1.21.0-rc2 (experimentelle Vorabversion, veröffentlicht am 29.11.2026 als Pre-Release): Release Notes Deutsch/Englisch mit bekannten Einschränkungen |
