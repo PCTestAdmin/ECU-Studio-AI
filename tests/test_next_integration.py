@@ -168,7 +168,8 @@ def test_gui_worker_transfer_preview_and_virtual_catalogue(tmp_path,monkeypatch)
     assert w.hex_model.data(w.hex_model.index(0,0))=='255'
     assert not w.hex_model.setData(w.hex_model.index(0,0),'256')
     w.autosave()
-    recovered=tmp_path/'.ecu_studio_ai'/'recovery'/f'{image.digest}.ecustudio'
+    # #55: one recovery file per window with its own ID, named after the workspace and the firmware hash.
+    (recovered,)=(tmp_path/'.ecu_studio_ai'/'recovery').glob(f'unbenannt-{image.digest[:12]}-*.ecustudio')
     assert load_project(recovered)[0].byte(0)==255
     w.saved_fingerprint=w.project_state()
     w.close()

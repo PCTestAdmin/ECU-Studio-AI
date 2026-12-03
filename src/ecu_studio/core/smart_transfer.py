@@ -106,6 +106,32 @@ def suggest_links(source: BinaryImage, target: BinaryImage, maps: list[MapDefini
     return results
 
 
+def _axis_role_conflict(m: MapDefinition, t: MapDefinition) -> str:
+    """#57: declared axis roles (log channels) must agree, for direct and interpolated transfers alike.
+
+    Equal breakpoints and units do not prove the same input signal. A role declared on both maps must be equal per
+    axis, and a role may not sit on the other axis of the other map (swapped axes with the same unit). Missing roles
+    invent nothing: the transfer stays possible and its evidence says that roles were not compared.
+    """
+    used = {'x': max(m.cols, t.cols) > 1, 'y': max(m.rows, t.rows) > 1}
+    role = lambda d, side: getattr(d, f'axis_{side}_channel').strip().casefold()  # noqa: E731
+    for side in ('x', 'y'):
+        if used[side] and role(m, side) and role(t, side) and role(m, side) != role(t, side):
+            return f'Unterschiedliche Achsenrollen: {side.upper()}'
+    for side, other in (('x', 'y'), ('y', 'x')):
+        if used[side] and used[other] and role(m, side) and role(m, side) == role(t, other):
+            return 'Achsenrollen vertauscht'
+    return ''
+
+
+def _axis_roles_complete(m: MapDefinition, t: MapDefinition) -> bool:
+    return all(getattr(d, f'axis_{side}_channel').strip() for d in (m, t)
+               for side, n in (('x', max(m.cols, t.cols)), ('y', max(m.rows, t.rows))) if n > 1)
+
+
+ROLES_NOT_COMPARED = 'Achsenrollen nicht für beide Kennfelder hinterlegt: nicht verglichen.'
+
+
 def plan_transfer(source: BinaryImage, target: BinaryImage,
                   source_maps: list[MapDefinition], target_maps: list[MapDefinition], *,
                   source_identity: FirmwareIdentity, target_identity: FirmwareIdentity,
@@ -160,6 +186,9 @@ def plan_transfer(source: BinaryImage, target: BinaryImage,
                 if n!=nt:resampled=True
             if (m.axis_x_unit,m.axis_y_unit)!=(t.axis_x_unit,t.axis_y_unit):
                 raise ValueError('Unterschiedliche Achseneinheiten')
+            role_conflict=_axis_role_conflict(m,t)
+            if role_conflict:
+                raise ValueError(role_conflict)
             code, width, low, high = FORMATS[t.dtype]
             fmt = ('>' if t.endian=='big' else '<')+code
             originals=base.matrix(m,physical=True)
@@ -199,7 +228,8 @@ def plan_transfer(source: BinaryImage, target: BinaryImage,
         plans.append(MapTransfer(m.name,t.name if t else '',m.offset,t.offset if t else -1,
                      'conflict' if conflict else 'ready', conflict or
                      ('Bestätigte Paarung; physikalisch linear/bilinear interpolierte Änderung, keine Extrapolation.' if resampled else
-                      'Bestätigte Definitionen, identische Achsen; physikalische Änderung mit Zielskalierung.'),tuple(cells)))
+                      'Bestätigte Definitionen, identische Achsen; physikalische Änderung mit Zielskalierung.')
+                     + ('' if t is None or _axis_roles_complete(m,t) else ' '+ROLES_NOT_COMPARED),tuple(cells)))
     # Overlaps block all affected maps, including identical writes.
     from dataclasses import replace
     owners = {}
