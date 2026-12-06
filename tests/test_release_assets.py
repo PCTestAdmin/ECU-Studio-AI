@@ -5,6 +5,7 @@ public download counter, metadata requests never do. No network access."""
 import hashlib
 import io
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -106,6 +107,24 @@ def test_parallel_jobs_share_one_download(tmp_path):
     assert not errors and len(gh.downloads) == 4              # 8 jobs, every file exactly once
     assert all((tmp_path / f'job{i}' / 'ECU-Studio-AI-1.20.1-windows-x64.zip').exists() for i in range(8))
     assert not list((tmp_path / 'cache').rglob('*.lock')) and not list((tmp_path / 'cache').rglob('*.part'))
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Windows: lock file with pending deletion')
+def test_lock_being_deleted_by_another_job_counts_as_busy_on_windows(tmp_path, monkeypatch):
+    # Found on a Windows runner: os.open(O_EXCL) on a lock file that another job is just deleting raises
+    # PermissionError instead of FileExistsError. The job must wait, not fail.
+    real_open, refused = os.open, []
+
+    def flaky_open(path, flags, *args):
+        if str(path).endswith('.lock') and len(refused) < 3:
+            refused.append(path)
+            raise PermissionError(13, 'Permission denied')
+        return real_open(path, flags, *args)
+    monkeypatch.setattr(ra.os, 'open', flaky_open)
+    gh = _github('1.20.1')
+    ra.fetch('v1.20.1', ['*-setup.exe'], tmp_path / 'cache', tmp_path / 'out', opener=gh)
+    assert len(refused) == 3 and len(gh.downloads) == 2
+    assert (tmp_path / 'out' / 'ECU-Studio-AI-1.20.1-setup.exe').read_bytes() == b'SETUP' * 100
 
 
 @pytest.mark.parametrize('damage', [b'', b'SETUP' * 99, b'XETUP' * 100])   # empty, truncated, same size wrong bytes

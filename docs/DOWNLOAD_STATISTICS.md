@@ -139,6 +139,25 @@ Update-Angebot. Wer die Dateien selbst prüfen will, kann sie wie bisher mit der
 
 ¹ Neu wird auch die `.sha256` der ZIP geprüft, die vorher ungeprüft geladen wurde.
 
+### Gemessen am 06.12.2026 (Zweige `qa/download-hygiene` und `release-dry-run/download-hygiene`)
+
+| Lauf | Downloads laut Protokoll | Cache-Treffer | Änderung der GitHub-Zähler | früher für denselben Lauf |
+|---|---:|---:|---:|---:|
+| Installer-QA, 26 Jobs, 1460 von 1460 Prüfungen bestanden | 8 (4 Pakete + 4 Prüfsummendateien) | 40 | +8 | 40 |
+| Release-Dry-Run, 1. Lauf (leerer Cache) | 4 (2 Pakete + 2 Prüfsummendateien) | 4 | +4 | 6 |
+| Release-Dry-Run, 2. Lauf (Cache des Zweigs) | 0 | 4 | 0 | 6 |
+
+Die Zähler aller 68 Release-Dateien wurden vor und nach den Läufen über die API abgefragt. Sie haben sich genau um
+die protokollierten Downloads erhöht, und keine andere Datei hat sich verändert. Die zusätzlichen 18 Prüfungen der
+Installer-QA (vorher 1442) sind die Cache-Prüfungen, eine je Abruf einer Vorversion. Der Job, der die Vorversionen
+holt, braucht 16–23 s und läuft parallel zum Build. An der Gesamtlaufzeit ist kein Unterschied über die übliche
+Streuung der Runner hinaus erkennbar.
+
+Der Dry-Run endet erwartungsgemäß im Job `publish-plan` mit „Release v1.21.0 existiert bereits – veröffentlichte
+Dateien werden nie ersetzt“, denn diese Version ist schon veröffentlicht. Der Test auf einem Windows-Runner deckte
+zudem einen Wettlauf in der Dateisperre auf: Ein gerade gelöschtes `.lock` meldet unter Windows „Zugriff
+verweigert“. Das gilt jetzt als „belegt“, ein Regressionstest deckt den Fall ab.
+
 ## Grenzen
 
 - Der Zähler von GitHub lässt sich weder filtern noch korrigieren. Die bisherigen Zahlen bleiben, wie sie sind.

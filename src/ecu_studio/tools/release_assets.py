@@ -157,6 +157,14 @@ def _lock(target: Path):
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             break
+        except PermissionError:
+            # Windows: a lock file another job is just deleting ("delete pending") refuses access instead of
+            # existing; that is a busy lock too. Elsewhere it is a real permission problem.
+            if os.name != 'nt':
+                raise
+            if time.monotonic() > deadline:
+                raise AssetError(f'Cache-Eintrag wird von einem anderen Lauf geschrieben: {lock}') from None
+            time.sleep(0.05)
         except FileExistsError:
             with contextlib.suppress(OSError):
                 if time.time() - lock.stat().st_mtime > STALE_LOCK:
