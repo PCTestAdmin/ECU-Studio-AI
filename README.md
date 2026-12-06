@@ -5,7 +5,6 @@
 <br>
 
 [![Version](https://img.shields.io/github/v/release/PCTestAdmin/ECU-Studio-AI?label=Version&sort=semver&style=flat-square&color=2f81f7&logo=github&logoColor=white)](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/PCTestAdmin/ECU-Studio-AI/total?cacheSeconds=3600&label=Downloads&style=flat-square&color=2f81f7&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik03IDFoMnY3LjZsMi4zLTIuMyAxLjQgMS40TDggMTIuNCAzLjMgNy43bDEuNC0xLjRMNyA4LjZ6TTIgMTNoMTJ2MkgyeiIvPjwvc3ZnPg==)](https://github.com/PCTestAdmin/ECU-Studio-AI/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/PCTestAdmin/ECU-Studio-AI/tests.yml?branch=main&label=Tests&style=flat-square&logo=githubactions&logoColor=white)](https://github.com/PCTestAdmin/ECU-Studio-AI/actions/workflows/tests.yml)
 [![Letzter Commit](https://img.shields.io/github/last-commit/PCTestAdmin/ECU-Studio-AI/main?label=Letzter%20Commit&style=flat-square&color=8957e5&logo=git&logoColor=white)](https://github.com/PCTestAdmin/ECU-Studio-AI/commits/main)
 <br>
@@ -319,6 +318,8 @@ angegeben (gleiche Softwarestände). Alle Werte, Grenzen und Quellen: <a href="d
 | **1** | **[Neueste Version herunterladen](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/latest)** – `…-windows-x64.zip` (portabel: entpacken, fertig) oder `…-setup.exe` (Installer, ohne Administratorrechte) |
 | **2** | `ECU-Studio-AI.exe` starten |
 | **3** | **Datei → BIN öffnen …** – zum Ausprobieren liegt unter [`examples/demo`](examples/README.md) eine synthetische Demo-Datei |
+
+<sub>Paketdownloads aller Versionen (Setup + ZIP laut GitHub-Zähler, einschließlich eigener automatischer Tests – keine Nutzer- oder Installationszahl): 577, Stand 03.12.2026 · [Erläuterung](docs/DOWNLOAD_STATISTICS.md)</sub>
 
 <details>
 <summary><b>⚠️ Windows meldet „Der Computer wurde durch Windows geschützt“?</b></summary>

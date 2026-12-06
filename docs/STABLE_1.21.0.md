@@ -16,10 +16,12 @@ Veröffentlichung von 1.21.0 stabil **pausiert**.
 | GitHub Discussions | **0** Beiträge |
 | Eingereichte Testberichte des Tester-Assistenten | **0** |
 | Installer- oder Update-Probleme, Abstürze, Schreibkonflikte | keine gemeldet |
-| Downloads `v1.21.0-rc2` (Setup / ZIP) | 3 / 2 |
-| Downloads `v1.21.0-rc1` (Setup / ZIP) | 10 / 10 |
-| Downloads `v1.20.1` (Setup / ZIP) | 93 / 67 |
+| Paketdownloads¹ `v1.21.0-rc2` (Setup / ZIP) | 3 / 2 |
+| Paketdownloads¹ `v1.21.0-rc1` (Setup / ZIP) | 10 / 10 |
+| Paketdownloads¹ `v1.20.1` (Setup / ZIP) | 93 / 67 |
 | Zugriffe auf das Repository (14 Tage) | 486 Aufrufe, 171 verschiedene Besucher |
+
+¹ GitHub-Downloadzähler, enthält die eigenen automatischen Test-Downloads (Release-Workflow und Installer-QA) und ist keine Zahl von Nutzern oder Installationen; siehe [DOWNLOAD_STATISTICS.md](DOWNLOAD_STATISTICS.md).
 
 Es liegen **keine externen Rückmeldungen** vor. Daraus folgt weder „fehlerfrei“ noch „bewährt“, denn die Vorabversionen
 hatten nur sehr wenige Nutzer. Der Inhaber hat entschieden, ohne weitere öffentliche Testphase freizugeben (§ 3, E3).

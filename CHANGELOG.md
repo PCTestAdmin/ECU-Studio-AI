@@ -1,3 +1,14 @@
+## Unveröffentlicht
+
+- **Downloadstatistik ([docs/DOWNLOAD_STATISTICS.md](docs/DOWNLOAD_STATISTICS.md)):** Release-Workflow und
+  Installer-QA laden veröffentlichte Dateien nicht mehr in jedem Job neu. Ein Job holt sie einmal, aus einem Cache mit
+  an die SHA-256 gebundenem Schlüssel; jede Wiederverwendung wird gegen GitHubs Digest und die veröffentlichte
+  `.sha256` geprüft, eine beschädigte Kopie verworfen. Eigene Abrufe und Cache-Treffer werden protokolliert
+  (`ledger-*`-Artefakte, keine Nutzerdaten). Nach der Veröffentlichung prüft der Workflow die veröffentlichten Dateien
+  über ihren GitHub-Digest und das reale Update-Angebot der Vorversion, ohne Download. Neues Werkzeug
+  `python -m ecu_studio.tools.release_assets` (stdlib). Das README nennt nur noch Paketdownloads (Setup + ZIP) mit
+  Datum statt des Badges mit allen Downloads einschließlich Prüfsummendateien; bestehende Releases bleiben unverändert.
+
 ## 1.21.0 (03.12.2026) – stabile Version
 
 Erste stabile Version der Linie 1.21. Gegenüber 1.20.1 enthält sie alles aus 1.21.0-rc1 und 1.21.0-rc2 (Abschnitte

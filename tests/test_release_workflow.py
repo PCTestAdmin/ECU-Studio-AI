@@ -4,6 +4,7 @@ Background (1.20.0): the workflow published the title "ECU Studio AI 1.20.0" (wi
 CHANGELOG section; both were corrected by hand afterwards. These tests keep that from happening again.
 """
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -130,4 +131,42 @@ def test_workflow_gates():
     assert "release-test-user-file.txt" in WORKFLOW and 'DisplayVersion -ne $version' in WORKFLOW
     assert 'release_guard assets dist' in WORKFLOW and 'actions/attest-build-provenance' in WORKFLOW
     assert 'gh attestation verify' in WORKFLOW
-    assert WORKFLOW.index('needs: [build, update-test]') < WORKFLOW.index('gh release create')
+    pub = _job('publish')
+    assert pub.index('needs: [build, update-test, previous-release]') < pub.index('gh release create')
+
+
+def _job(name: str) -> str:
+    start = WORKFLOW.index(f'\n  {name}:\n')
+    nxt = re.search(r'\n  [a-z][a-z-]*:\n', WORKFLOW[start + 1:])
+    return WORKFLOW[start:start + 1 + nxt.start()] if nxt else WORKFLOW[start:]
+
+
+def test_release_workflow_downloads_published_files_at_most_once():
+    # Every download of a release file raises GitHub's public counter (docs/DOWNLOAD_STATISTICS.md).
+    assert WORKFLOW.count('gh release download') == 0 and 'browser_download_url' not in WORKFLOW
+    prev = _job('previous-release')
+    assert 'actions/cache@v4' in prev and 'release_assets key' in prev and 'release_assets fetch' in prev
+    assert '--ledger ledger/previous-release.jsonl' in prev and 'contents: read' in prev
+    assert '--exclude-pre-releases' in prev and not re.search(r'^\s*pull_request(_target)?:', WORKFLOW, re.M)
+    upd = _job('update-test')
+    assert 'needs: [build, previous-release]' in upd and 'name: previous-release' in upd
+    assert 'release_assets fetch --offline' in upd and '--dest old' in upd and 'ledger-update-test-' in upd
+    # The installer test still checks the old setup.exe against its published checksum before running it.
+    assert 'old\\*-setup.exe' in upd and '.sha256' in upd
+    pub = _job('publish')
+    assert 'release_assets verify-published' in pub and 'release_assets offer --src old-src/src' in pub
+    assert pub.index('gh attestation verify') < pub.index('release_assets verify-published')
+    assert 'ref: ${{ needs.previous-release.outputs.old }}' in pub
+
+
+def test_no_workflow_downloads_release_files_directly():
+    # Downloads of published files only through release_assets (cache, verification, ledger); no PR trigger.
+    for path in (ROOT / '.github' / 'workflows').glob('*.yml'):
+        text = path.read_text(encoding='utf-8')
+        assert 'gh release download' not in text and 'browser_download_url' not in text, path.name
+        if 'release_assets fetch' in text:
+            assert not re.search(r'^\s*pull_request(_target)?:', text, re.M) and '--ledger' in text, path.name
+    seed = (ROOT / '.github' / 'workflows' / 'release-asset-cache.yml').read_text(encoding='utf-8')
+    assert 'schedule:' in seed and 'workflow_dispatch:' in seed and 'contents: read' in seed
+    assert 'path: release-cache/${{ matrix.tag }}' in seed and 'release_assets key' in seed
+    assert 'contents: write' not in seed and 'secrets.' not in seed

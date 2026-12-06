@@ -23,6 +23,7 @@
 | [ECU_SUPPORT_MATRIX.md](ECU_SUPPORT_MATRIX.md) | **Aktuelle Support-Matrix** (erzeugt): Status je Steuergerät und Funktion, Messungen mit Version, Datum, Datenrolle und Abbildart |
 | [ECU_SUPPORT.md](ECU_SUPPORT.md) | Verlauf und historische Messungen bis 1.21.0-rc2, Herkunft der Referenzdaten |
 | [RELEASE.md](RELEASE.md) | Neue Version veröffentlichen: Version, CHANGELOG, Tag, automatischer Build und Update-Verteilung; Release Candidates (Versionsschema `X.Y.Z-rcN`, Testkanal, Probelauf, Schutzprüfungen) und die erst beim Release gesetzten Versionsangaben |
+| [DOWNLOAD_STATISTICS.md](DOWNLOAD_STATISTICS.md) | Downloadzähler richtig lesen: Paketdownloads statt Gesamtsumme, eigene automatische Downloads, Cache und Protokoll der Release- und QA-Workflows |
 | [MAP_PACK.md](MAP_PACK.md) | Offenes Kennfeldpaket v2, Grenzen, Herkunft, Vorschau, Undo und Softwarestand-Abgleich |
 | [REFERENCE_VALIDATION.md](REFERENCE_VALIDATION.md) | Hashgebundene lokale Referenzmessung mit Rollen, Fehlfundanalyse und Baseline-Vergleich |
 | [MODELLKARTE.md](MODELLKARTE.md) | Belegstufen statt Prozentzahlen (seit 1.19.0), Historie der bis 1.18.2 ausgelieferten Trefferquoten und des zurückgezogenen Lernmodells |
