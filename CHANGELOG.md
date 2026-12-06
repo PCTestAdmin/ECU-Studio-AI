@@ -19,6 +19,11 @@
     Fremd-Release), ohne Tag, Release oder Anfrage an GitHub.
   - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
     `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
+- **README neu gestaltet:** englische Hauptseite und vollständige deutsche Fassung (`README.de.md`) mit Banner,
+  echten Programmansichten (synthetische Daten, hell/dunkel), Ablaufgrafik, Ergebnisgrafik der 1.21.0-Messung und
+  Steuergeräteklassen. Einheitliches Bildmaterial unter `docs/brand` mit Erzeugungsskripten, neues Vorschaubild
+  `docs/images/social-preview.png` (ersetzt die überholte Angabe „gemessene Konfidenz“). Keine Downloadzahl;
+  Programmcode unverändert.
 
 ## 1.21.0 (03.12.2026) – stabile Version
 

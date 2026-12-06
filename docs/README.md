@@ -29,6 +29,7 @@
 | [MODELLKARTE.md](MODELLKARTE.md) | Belegstufen statt Prozentzahlen (seit 1.19.0), Historie der bis 1.18.2 ausgelieferten Trefferquoten und des zurückgezogenen Lernmodells |
 | [OPEN_SOURCE_VERGLEICH.md](OPEN_SOURCE_VERGLEICH.md) | Vergleich quelloffener ECU-Werkzeuge: welche Ideen übernommen, welche verworfen wurden |
 | [ANALYSE_2026-10-23.md](ANALYSE_2026-10-23.md) | Fehlfundanalyse, gemeinsame Achsen, Softwarestand-Abgleich, Projektbibliothek, verworfene Ansätze, Qualitätsmatrix |
+| [brand/](brand/) | Gestaltung der README ([Englisch](../README.md), [Deutsch](../README.de.md)): Banner, Ablauf- und Ergebnisgrafik je hell/dunkel, Programmansichten; reproduzierbar mit `build_graphics.py` (Grafiken und Vorschaubild `images/social-preview.png`) und `render_screens.py` (echtes Programm, synthetische Daten) |
 | [../CHANGELOG.md](../CHANGELOG.md) | Änderungen je Version |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) · [../SECURITY.md](../SECURITY.md) | Mitmachen, Sicherheitslücken melden |
 | [../examples/README.md](../examples/README.md) | Synthetische Beispieldateien und Vorlagen |
