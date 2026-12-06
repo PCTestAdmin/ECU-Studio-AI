@@ -63,6 +63,7 @@ jobs:
           args=(); for p in ${{ matrix.patterns }}; do args+=(--pattern "$p"); done
           echo "key=$(python3 -m ecu_studio.tools.release_assets key --tag "${{ matrix.tag }}" "${args[@]}")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        continue-on-error: true    # cache unavailable: the fetch loads the files once instead
         with:
           path: release-cache/${{ matrix.tag }}
           key: ${{ steps.key.outputs.key }}

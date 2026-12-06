@@ -170,3 +170,58 @@ def test_no_workflow_downloads_release_files_directly():
     assert 'schedule:' in seed and 'workflow_dispatch:' in seed and 'contents: read' in seed
     assert 'path: release-cache/${{ matrix.tag }}' in seed and 'release_assets key' in seed
     assert 'contents: write' not in seed and 'secrets.' not in seed
+    # A failing or unavailable Actions cache never fails a run: the fetch loads the files once instead.
+    for path in (ROOT / '.github' / 'workflows').glob('*.yml'):
+        lines = path.read_text(encoding='utf-8').splitlines()
+        for i, line in enumerate(lines):
+            if 'uses: actions/cache@' in line:
+                assert 'continue-on-error: true' in lines[i + 1], f'{path.name}:{i + 1}'
+
+
+def test_exactly_one_validation_download_per_new_release_after_all_digest_checks():
+    pub = _job('publish')
+    assert WORKFLOW.count('release_assets validate-download') == 1 and 'release_assets validate-download' in pub
+    step = pub[pub.index('Validation download'):]
+    step = step[:step.index('\n      - ')]
+    assert "if: steps.plan.outputs.skip != 'true'" in step and '--ledger ledger/publish.jsonl' in step
+    assert pub.index('gh attestation verify') < pub.index('release_assets verify-published') \
+        < pub.index('release_assets validate-download') < pub.index('release_assets offer')
+    assert 'name: ledger-publish' in pub
+    # The snapshot of all other releases no longer needs jq (and is the same code in the isolated simulation).
+    assert 'jq -S' not in WORKFLOW and WORKFLOW.count('release_assets snapshot --exclude "$TAG"') == 2
+    assert 'release_assets cache-check' in _job('previous-release')
+
+
+def test_installer_qa_harness_always_uses_the_verified_cache():
+    # The canonical harness lives here (it only runs on qa/** branches); new QA branches start from it.
+    qa = (ROOT / '.github' / 'workflows' / 'installer-qa.yml').read_text(encoding='utf-8')
+    assert "branches: ['qa/**']" in qa and not re.search(r'^\s*pull_request(_target)?:', qa, re.M)
+    assert '\n  previous-releases:\n' in qa and 'needs: [build, previous-releases]' in qa
+    assert '-ReleaseCache "$PWD\\release-cache"' in qa and 'release_assets cache-check' in qa
+    script = (ROOT / '.github' / 'qa' / 'installer_test.ps1').read_text(encoding='utf-8-sig')
+    assert "[Parameter(Mandatory = $true)][string]$ReleaseCache" in script
+    assert "'fetch', '--offline'" in script and '--ledger' in script
+    for path in (ROOT / '.github' / 'qa').iterdir():
+        text = path.read_text(encoding='utf-8-sig')
+        assert 'gh release download' not in text and "'release', 'download'" not in text, path.name
+        if path.suffix == '.ps1':        # staging_server.py only imitates GitHub on the runner (hosts file)
+            assert 'releases/download' not in text and 'browser_download_url' not in text, path.name
+    # Every published version a mode installs comes from the fetch job.
+    tags = set(re.findall(r"= '(v[\d.]+(?:-rc\d+)?)'", script[script.index('$OldTag = @{'):].split('\n', 1)[0]))
+    modes = re.search(r'mode: \[([^\]]+)\]', qa).group(1).replace(' ', '').split(',')
+    fetched = set(re.findall(r'^\s+f (v[\d.]+(?:-rc\d+)?) ', qa, re.M))
+    old_tags = re.search(r'\$OldTag = @\{([^}]+)\}', script).group(1)
+    used = {t for m, t in re.findall(r"(\w+) = '(v[^']+)'", old_tags) if m in modes}
+    assert used and used <= fetched, (used, fetched)
+    assert tags >= used
+
+
+def test_readme_shows_no_download_number_or_badge():
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    # Owner decision 06.12.2026: the counters are too strongly influenced by our own automation; the README shows no
+    # download figure at all, docs/DOWNLOAD_STATISTICS.md has the transparent numbers.
+    for path in [ROOT / 'README.md'] + list(ROOT.glob('README.*.md')):
+        text = path.read_text(encoding='utf-8')
+        assert 'shields.io/github/downloads' not in text, path.name
+        assert not re.search(r'(?i)(paket|package)\s*downloads', text), path.name
+        assert not re.search(r'(?i)downloads?\D{0,60}\b\d{3,}\b', text), path.name

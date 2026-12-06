@@ -1,6 +1,7 @@
 # Downloadstatistik und eigene automatische Downloads
 
-Stand: 03.12.2026. Werkzeug: [`src/ecu_studio/tools/release_assets.py`](../src/ecu_studio/tools/release_assets.py).
+Stand: 03.12.2026, ergänzt am 06.12.2026. Werkzeug:
+[`src/ecu_studio/tools/release_assets.py`](../src/ecu_studio/tools/release_assets.py).
 
 ## Kurzfassung
 
@@ -11,9 +12,11 @@ Stand: 03.12.2026. Werkzeug: [`src/ecu_studio/tools/release_assets.py`](../src/e
 - Ab jetzt lädt die Automatisierung jede veröffentlichte Datei höchstens **einmal pro Cache-Eintrag**. Der Schlüssel
   des Eintrags ist an die SHA-256 der Datei gebunden, und jede Wiederverwendung wird erneut geprüft. Jeder eigene
   Abruf und jeder Cache-Treffer wird protokolliert.
-- Öffentlich genannt werden nur noch **Paketdownloads**, also `…-setup.exe` + `…-windows-x64.zip`. Sie sind
-  ausdrücklich keine Nutzer- oder Installationszahl. Das Badge mit allen Downloads einschließlich der
-  Prüfsummendateien wurde entfernt.
+- Pro neuer Veröffentlichung gibt es genau **einen kontrollierten Validierungsdownload** von Setup und ZIP über den
+  öffentlichen Downloadweg. Er wird als eigener Validierungsdownload protokolliert.
+- Die README nennt **keine Downloadzahl** mehr, und die Download-Badges sind dauerhaft entfernt (ein Test verhindert
+  ihre Rückkehr). Die Zahlen stehen nur hier, als **Paketdownloads** (`…-setup.exe` + `…-windows-x64.zip`). Sie
+  sind ausdrücklich keine Nutzer- oder Installationszahl.
 - Bestehende Releases bleiben unverändert: keine gelöschten oder neu hochgeladenen Dateien, keine zurückgesetzten
   Zähler, keine geänderten Tags.
 
@@ -74,8 +77,13 @@ Grundlage sind die Protokolle aller 60 noch abrufbaren Läufe von Release-Workfl
 
 Das Ergebnis ist eine **Untergrenze**. Abrufe in Jobs, die vor dieser Meldung abbrachen, Läufe ohne verfügbares
 Protokoll und manuelle Abrufe von Entwicklern sind nicht enthalten. Für `v1.21.0` sind zwei manuelle Prüfabrufe
-nach der Veröffentlichung bekannt (je einmal Setup und ZIP). Eine bereinigte Schätzung „echter“ Downloads wird
-hier bewusst **nicht** veröffentlicht. Falls sie später erscheint, ist sie ausdrücklich als Schätzung gekennzeichnet.
+nach der Veröffentlichung bekannt (je einmal Setup und ZIP).
+
+Die übrigen Paketdownloads sind **nicht zugeordnet**. Sie sind ausdrücklich **keine nachgewiesenen externen
+Downloads**. Darin können eigene Abrufe stecken, für die kein Protokoll mehr vorliegt, außerdem manuelle Abrufe,
+automatische Abrufe Dritter (Crawler, Spiegel, Sicherheitsscanner) und Downloads von Nutzern. Eine bereinigte
+Schätzung „echter“ Downloads wird hier bewusst **nicht** veröffentlicht. Falls sie später erscheint, ist sie
+ausdrücklich als Schätzung gekennzeichnet.
 
 Bei den Prüfsummendateien von `v1.19.1` übersteigen die rekonstruierten eigenen Abrufe (48) den öffentlichen
 Zähler (37). Der Zähler von GitHub ist also nicht in jedem Fall vollständig. Für die Paketdateien liegt die
@@ -103,6 +111,52 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    JSON-Zeile festgehalten: Zeit, Repository, Version, Datei, Art, Ereignis, Bytes, Workflow, Job, Lauf und Zweck.
    Die Zusammenfassung steht im Job-Summary, die Protokolle bleiben 90 Tage als Artefakte `ledger-*` erhalten. Es
    werden keine Daten von Nutzern erfasst, und das Programm selbst sendet nichts.
+7. **Genau ein Validierungsdownload je neuer Veröffentlichung.** Nach dem Veröffentlichen lädt
+   `release_assets validate-download` Setup und ZIP einmal über den öffentlichen Downloadweg, so wie ein Nutzer sie
+   bekommt (ohne Token). Beide Dateien müssen Byte für Byte dem Build und GitHubs Digest entsprechen. Gespeichert
+   wird nichts. Die Prüfsummendateien werden dabei nicht geladen, ihre Digests prüft `verify-published`. Im
+   Protokoll stehen diese Abrufe als `validation-download`, getrennt von den Test-Downloads (Artefakt
+   `ledger-publish`). Ein erneut gepushter Tag veröffentlicht nichts und lädt deshalb auch nichts.
+8. **Ausfall des Caches.** Jeder Cache-Schritt läuft mit `continue-on-error`, ein nicht erreichbarer Cache-Dienst
+   bricht also keinen Lauf ab. Wie sich die Jobs bei den einzelnen Cache-Zuständen verhalten, steht in der Tabelle
+   unten.
+9. **Installer-QA nur mit Cache.** Das Testgerüst (`.github/qa`, `installer-qa.yml`) liegt jetzt im
+   Entwicklungszweig und läuft weiterhin nur auf `qa/**`. Neue QA-Zweige gehen davon aus, statt einen älteren
+   QA-Zweig zu kopieren. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
+   Ein Test der normalen Testsuite schlägt fehl, sobald ein Testgerüst wieder selbst herunterlädt oder eine Vorversion
+   verwendet, die der Abrufjob nicht holt.
+
+### Verhalten bei Cache-Zuständen
+
+| Zustand | Abrufjob (`previous-release(s)`, darf laden) | Testjobs (offline) |
+|---|---|---|
+| intakt | Treffer, kein Download | Treffer |
+| abgelaufen oder verdrängt | lädt einmal und legt den Eintrag neu an | erhalten die geprüfte Kopie als Artefakt |
+| beschädigt oder fremde Bytes | verwirft die Kopie und lädt einmal neu | Abbruch, kein Download |
+| Cache-Dienst nicht verfügbar | Schritt wird übersprungen (`continue-on-error`), lädt einmal | erhalten die Kopie als Artefakt |
+| Artefakt fehlt | – | Abbruch, kein Download |
+
+Geprüft wird das an drei Stellen. Unittests mit einem nachgebildeten GitHub zählen jeden Dateiabruf. In jedem
+Release- und QA-Lauf prüft `release_assets cache-check` auf einer Kopie des echten Eintrags vier Zustände (intakt,
+abgeschnitten, fremde Bytes, leer). Ein Downloadverbot ist dabei erzwungen. Dazu kommen die Messläufe unten: Lauf 1
+mit leerem Cache, die Läufe 2 und 3 mit Treffer.
+
+### Isolierte Prüfung des vollständigen Veröffentlichungsplans
+
+`tests/test_release_publish_simulation.py` führt die unveränderten Skripte des Jobs `publish` aus `release.yml` mit
+bash gegen ein nachgebildetes GitHub auf dem eigenen Rechner aus. Ein lokaler Server stellt die Release-API und den
+Downloadweg bereit und zählt jeden Download. Ein nachgebildetes `gh` legt Entwürfe an, veröffentlicht sie und prüft
+Herkunftsnachweise. Es entstehen kein echter Tag, kein Release und keine Anfrage an GitHub: Das Token ist ein
+Platzhalter, die gh-Konfiguration ist leer, das Repository existiert nicht, und der Test startet erst, wenn `gh`
+nachweislich die Nachbildung ist. Geprüfte Abläufe:
+
+| Ablauf | Erwartung (erfüllt) |
+|---|---|
+| stabile Version | Entwurf, dann veröffentlicht und „Latest“; andere Releases unverändert; genau 2 Downloads (Validierung von Setup und ZIP); die Vorversion bekommt die neue Version angeboten |
+| Release Candidate | Pre-Release, „Latest“ unverändert; genau 2 Validierungsdownloads; der stabile Kanal bietet ihn nicht an |
+| erneut gepushter Tag | nichts angelegt, nichts geändert, kein Download |
+| auf dem Downloadweg veränderte Datei | Validierungsdownload schlägt fehl |
+| ein anderes Release ändert sich während der Veröffentlichung | Prüfung schlägt vor dem Validierungsdownload fehl |
 
 ### Sicherheitsgrenzen
 
@@ -123,11 +177,12 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
 | Prüfung des lokalen Builds | Build, Tests, Versionsangaben, Installer- und Update-Tests mit dem frisch gebauten Paket | nein |
 | Prüfung der veröffentlichten Dateien | `release_assets verify-published`: Name, Größe und SHA-256 jeder veröffentlichten Datei gegen den Build (GitHub-Digest). Dazu `gh attestation verify` und der Release-Guard. | nein |
 | Reales Update-Angebot | `release_assets offer`: Die Update-Logik der vorherigen stabilen Version (Quelltext ihres Tags) fragt die echte API ab. Sie muss die neue Version anbieten, und die angebotenen Digests müssen dem Build entsprechen. Ein Release Candidate darf auf dem stabilen Kanal nicht angeboten werden. | nein |
+| Validierungsdownload | `release_assets validate-download`: Setup und ZIP der neuen Version einmal über den öffentlichen Downloadweg, Byte für Byte gegen Build und GitHub-Digest | genau einmal je neuer Veröffentlichung (2 Dateien) |
 | Notwendige Downloads | Vorversionen für Update- und Installer-Tests (Installation von Setup/ZIP auf frischen Runnern) | höchstens einmal je Cache-Eintrag |
 
-Mindestens eine echte Prüfung der veröffentlichten Dateien bleibt damit in jedem Release erhalten: der Vergleich
-der von GitHub über die gespeicherten Bytes berechneten SHA-256 mit dem Build, der Herkunftsnachweis und das reale
-Update-Angebot. Wer die Dateien selbst prüfen will, kann sie wie bisher mit der `.sha256` vergleichen. Das ist in
+Jede Veröffentlichung prüft die veröffentlichten Dateien damit auf zwei Wegen. Ohne Download werden die SHA-256,
+die GitHub über die gespeicherten Bytes berechnet, mit dem Build verglichen, dazu kommen Herkunftsnachweis und
+reales Update-Angebot. Mit genau einem Download wird der tatsächliche öffentliche Weg geprüft. Wer die Dateien selbst prüfen will, kann sie wie bisher mit der `.sha256` vergleichen. Das ist in
 [CHECKSUMMEN.md](CHECKSUMMEN.md) beschrieben.
 
 ## Ersparnis
@@ -136,6 +191,7 @@ Update-Angebot. Wer die Dateien selbst prüfen will, kann sie wie bisher mit der
 |---|---|---|---|
 | Installer-QA | 20 Pakete + 20 Prüfsummendateien | 4 Pakete + 4 Prüfsummendateien | 0 |
 | Release-Workflow | 4 Pakete + 2 Prüfsummendateien | 2 Pakete + 2 Prüfsummendateien¹ | 0 |
+| Veröffentlichung (nur Tag-Lauf) | – | 2 Validierungsdownloads (Setup + ZIP der neuen Version) | 2 |
 
 ¹ Neu wird auch die `.sha256` der ZIP geprüft, die vorher ungeprüft geladen wurde.
 
@@ -146,6 +202,7 @@ Update-Angebot. Wer die Dateien selbst prüfen will, kann sie wie bisher mit der
 | Installer-QA, 26 Jobs, 1460 von 1460 Prüfungen bestanden | 8 (4 Pakete + 4 Prüfsummendateien) | 40 | +8 | 40 |
 | Release-Dry-Run, 1. Lauf (leerer Cache) | 4 (2 Pakete + 2 Prüfsummendateien) | 4 | +4 | 6 |
 | Release-Dry-Run, 2. Lauf (Cache des Zweigs) | 0 | 4 | 0 | 6 |
+| Release-Dry-Run, 3. Lauf (neuer Commit, Cache des Zweigs) | 0 | 4 | 0 | 6 |
 
 Die Zähler aller 68 Release-Dateien wurden vor und nach den Läufen über die API abgefragt. Sie haben sich genau um
 die protokollierten Downloads erhöht, und keine andere Datei hat sich verändert. Die zusätzlichen 18 Prüfungen der
@@ -168,6 +225,10 @@ verweigert“. Das gilt jetzt als „belegt“, ein Regressionstest deckt den Fa
 - Die Cache-Pflege wirkt erst, wenn `release-asset-cache.yml` auf `main` liegt. Bis dahin lädt jeder neue Tag und
   jeder neue `qa/**`-Zweig die Vorversionen einmal. GitHub verdrängt Cache-Einträge nach 7 Tagen ohne Zugriff
   oder bei mehr als 10 GB pro Repository.
-- Das Testgerüst der Installer-QA liegt nur auf `qa/**`-Zweigen. Neue QA-Zweige müssen vom Stand mit
-  `-ReleaseCache` ausgehen (erstmals `qa/download-hygiene`).
+- Ältere `qa/**`-Zweige mit dem früheren Testgerüst laden weiterhin selbst, falls jemand sie erneut pusht. Sie
+  werden nicht mehr verwendet.
+- Der Validierungsdownload jeder neuen Veröffentlichung erhöht den Zähler um je 1 für Setup und ZIP. Er steht im
+  Protokoll und ist so herausrechenbar.
+- Die isolierte Prüfung bildet GitHub nach. Ob GitHub selbst sich so verhält, zeigt erst die nächste echte
+  Veröffentlichung, deren Protokoll die Schritte einzeln belegt.
 - Downloads echter Nutzer durch den Updater des Programms sind echte Downloads und bleiben unverändert.

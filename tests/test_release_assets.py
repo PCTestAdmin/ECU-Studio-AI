@@ -261,7 +261,7 @@ def test_ledger_summary_counts_events_per_file(tmp_path):
     s = ra.summarize([a, b])
     assert s['totals'] == {'download': 2, 'cache-hit': 2}
     assert s['files']['v1.20.1/ECU-Studio-AI-1.20.1-setup.exe'] == {'download': 1, 'cache-hit': 1}
-    assert '| **Total** | **2** | **2** |' in ra.summary_markdown(s)
+    assert '| **Total** | **2** | **0** | **2** |' in ra.summary_markdown(s)   # download, validation, cache hit
 
 
 STUB_UPDATES = '''
@@ -339,3 +339,75 @@ def test_command_line_uses_the_given_repository_and_works_offline_in_jobs(tmp_pa
     assert {json.loads(l)['repository'] for l in ledger.read_text(encoding='utf-8').splitlines()} == {'someone/fork'}
     assert ra.main(['key', *base, '--repo', 'someone/fork']) == 0
     assert capsys.readouterr().out.strip().splitlines()[-1].startswith('release-assets-v1-v1.20.1-')
+
+
+def _dist_of(tmp_path, version, files):
+    dist = tmp_path / 'dist'
+    dist.mkdir(parents=True)
+    for name, data in files.items():
+        (dist / name).write_bytes(data)
+    return dist
+
+
+def test_validation_download_is_exactly_one_public_download_of_setup_and_zip(tmp_path):
+    files = _files('9.1.0')
+    gh = FakeGitHub([_release('v9.1.0', files)])
+    gh.add_files('v9.1.0', files)
+    ledger = tmp_path / 'ledger.jsonl'
+    lines = ra.validate_download('v9.1.0', _dist_of(tmp_path, '9.1.0', files), opener=gh,
+                                 meta=gh.releases['v9.1.0'], ledger=ra.Ledger(ledger, 'Validierung'))
+    # Exactly setup.exe and the ZIP, once each; checksum files are compared by digest, never downloaded.
+    assert sorted(gh.downloads) == ['ECU-Studio-AI-9.1.0-setup.exe', 'ECU-Studio-AI-9.1.0-windows-x64.zip']
+    assert len(lines) == 2 and all('öffentlicher Download = Build = GitHub-Digest' in l for l in lines)
+    entries = [json.loads(l) for l in ledger.read_text(encoding='utf-8').splitlines()]
+    assert [e['event'] for e in entries] == ['validation-download'] * 2
+    assert entries[0]['bytes'] == len(files[entries[0]['asset']]) and entries[0]['purpose'] == 'Validierung'
+    s = ra.summarize([ledger])
+    assert s['totals'] == {'validation-download': 2} and '| validation-download |' in ra.summary_markdown(s)
+
+
+def test_validation_download_refuses_a_public_file_that_differs_from_the_build(tmp_path):
+    files = _files('9.1.0')
+    gh = FakeGitHub([_release('v9.1.0', files)], served={f'{DL}/v9.1.0/ECU-Studio-AI-9.1.0-setup.exe': b'X' * 500})
+    gh.add_files('v9.1.0', files)
+    with pytest.raises(ra.AssetError, match='weicht vom Build ab'):
+        ra.validate_download('v9.1.0', _dist_of(tmp_path, '9.1.0', files), opener=gh, meta=gh.releases['v9.1.0'])
+    gh2 = _github('9.1.0')
+    gh2.fail.add(f'{DL}/v9.1.0/ECU-Studio-AI-9.1.0-setup.exe')
+    ledger = tmp_path / 'l2.jsonl'
+    with pytest.raises(ra.AssetError, match='fehlgeschlagen'):
+        ra.validate_download('v9.1.0', _dist_of(tmp_path / 'b', '9.1.0', files), opener=gh2,
+                             meta=gh2.releases['v9.1.0'], ledger=ra.Ledger(ledger, ''))
+    assert 'download-failed' in _events(ledger)
+    only_zip = _release('v9.1.0', {k: v for k, v in files.items() if 'setup' not in k})
+    with pytest.raises(ra.AssetError, match='genau Setup und ZIP'):
+        ra.validate_download('v9.1.0', tmp_path, opener=gh, meta=only_zip)
+
+
+def test_cache_scenarios_are_refused_offline_without_any_download(tmp_path):
+    gh = _github('1.20.1')
+    cache = tmp_path / 'cache'
+    ra.fetch('v1.20.1', ['*-setup.exe', '*-windows-x64.zip'], cache, opener=gh)
+    before = list(gh.downloads)
+    lines = ra.cache_check('v1.20.1', ['*-setup.exe', '*-windows-x64.zip'], cache, opener=gh)
+    assert lines == ['intakt: verwendet', 'beschädigt (abgeschnitten): abgelehnt',
+                     'fremd (gleiche Größe, andere Bytes): abgelehnt', 'abgelaufen/nicht verfügbar (leer): abgelehnt']
+    assert gh.downloads == before                                # not a single file request
+    # the real cache entry is untouched (the scenarios work on a copy)
+    assert ra.fetch('v1.20.1', ['*-setup.exe'], cache, offline=True, opener=gh)
+    victim = next(cache.rglob('ECU-Studio-AI-1.20.1-setup.exe'))
+    victim.write_bytes(b'broken')
+    with pytest.raises(ra.AssetError, match='nicht intakt'):
+        ra.cache_check('v1.20.1', ['*-setup.exe'], cache, opener=gh)
+    assert gh.downloads == before
+
+
+def test_snapshot_of_other_releases_ignores_the_new_tag_and_sorts(tmp_path):
+    a, b = _release('v1.20.1', _files('1.20.1')), _release('v1.21.0', _files('1.21.0'))
+    snap = ra.snapshot([b, a], exclude='v1.21.0')
+    assert [r['tag'] for r in snap] == ['v1.20.1']
+    assert [x['name'] for x in snap[0]['assets']] == sorted(x['name'] for x in a['assets'])
+    assert set(snap[0]['assets'][0]) == {'name', 'size', 'digest', 'updated_at'}
+    changed = json.loads(json.dumps(a))
+    changed['assets'][0]['digest'] = 'sha256:' + '0' * 64
+    assert ra.snapshot([changed]) != ra.snapshot([a])

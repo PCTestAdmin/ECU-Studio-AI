@@ -319,8 +319,6 @@ angegeben (gleiche Softwarestände). Alle Werte, Grenzen und Quellen: <a href="d
 | **2** | `ECU-Studio-AI.exe` starten |
 | **3** | **Datei → BIN öffnen …** – zum Ausprobieren liegt unter [`examples/demo`](examples/README.md) eine synthetische Demo-Datei |
 
-<sub>Paketdownloads aller Versionen (Setup + ZIP laut GitHub-Zähler, einschließlich eigener automatischer Tests – keine Nutzer- oder Installationszahl): 577, Stand 03.12.2026 · [Erläuterung](docs/DOWNLOAD_STATISTICS.md)</sub>
-
 <details>
 <summary><b>⚠️ Windows meldet „Der Computer wurde durch Windows geschützt“?</b></summary>
 <br>

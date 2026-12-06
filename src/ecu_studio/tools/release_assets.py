@@ -20,6 +20,11 @@ Commands:
   fetch      --tag TAG --pattern P... --cache DIR [--dest DIR] [--offline] [--ledger FILE] [--purpose TEXT]
   verify-published --tag TAG --dist DIR              published files equal the built ones (digest, no download)
   offer      --src OLD_SRC --tag TAG --dist DIR      update offer of an older version's own update logic (API only)
+  validate-download --tag TAG --dist DIR [--ledger FILE] [--purpose TEXT]
+                                                     the ONE controlled public download of setup.exe + ZIP of a new
+                                                     release, compared with the build (logged as validation-download)
+  cache-check --tag TAG --pattern P... --cache DIR   offline test jobs refuse a damaged, foreign or missing cache copy
+  snapshot   [--exclude TAG] --out FILE              comparable state of all other releases (API only)
   stats      [--json FILE] [--markdown FILE]         package downloads (setup.exe + Windows ZIP) per release
   summary    LEDGER... [--markdown FILE]             counts per file and event of one or more ledgers
 """
@@ -42,6 +47,10 @@ from pathlib import Path
 
 REPOSITORY = 'PCTestAdmin/ECU-Studio-AI'
 API = 'https://api.github.com/repos/{repo}/releases'
+# Isolated test environment only (tests/test_release_publish_simulation.py): a fake GitHub on this machine.
+_SANDBOX = os.environ.get('ECU_RELEASE_SANDBOX_API', '')
+if _SANDBOX.startswith(('http://127.0.0.1:', 'http://localhost:')):
+    API = _SANDBOX.rstrip('/') + '/repos/{repo}/releases'
 KEY_VERSION = 'v1'
 LOCK_TIMEOUT = 600.0         # a parallel local run waits this long for another one's download
 STALE_LOCK = 1800.0          # a lock older than this is left over from a crashed run
@@ -137,7 +146,7 @@ class Ledger:
     def add(self, tag: str, asset: dict, event: str, detail: str = '') -> dict:
         entry = {'time': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'repository': self.repo,
                  'tag': tag, 'asset': asset['name'], 'kind': kind(asset['name']), 'event': event,
-                 'bytes': asset.get('size', 0) if event == 'download' else 0,
+                 'bytes': asset.get('size', 0) if event in ('download', 'validation-download') else 0,
                  'workflow': os.environ.get('GITHUB_WORKFLOW', 'local'), 'job': os.environ.get('GITHUB_JOB', ''),
                  'run': os.environ.get('GITHUB_RUN_ID', ''), 'purpose': self.purpose}
         if detail:
@@ -270,6 +279,118 @@ def verify_published(tag: str, dist: Path, *, repo: str = REPOSITORY, opener=Non
     return lines
 
 
+def snapshot(releases: list[dict], exclude: str = '') -> list[dict]:
+    """Comparable state of all releases except `exclude`: flags, title and files (name, size, digest, upload time).
+    Taken before and after publishing; any difference means another release was touched."""
+    out = []
+    for r in releases:
+        if r.get('tag_name') == exclude:
+            continue
+        out.append({'tag': r.get('tag_name'), 'prerelease': r.get('prerelease'), 'draft': r.get('draft'),
+                    'name': r.get('name'),
+                    'assets': sorted(({'name': a.get('name'), 'size': a.get('size'), 'digest': a.get('digest'),
+                                       'updated_at': a.get('updated_at')} for a in r.get('assets', [])),
+                                     key=lambda a: a['name'])})
+    return sorted(out, key=lambda r: r['tag'] or '')
+
+
+def validate_download(tag: str, dist: Path, *, ledger: Ledger | None = None, repo: str = REPOSITORY,
+                      opener=None, meta: dict | None = None) -> list[str]:
+    """The ONE controlled download per new release: setup.exe and ZIP through the public download path, exactly as
+    a user gets them (no token), compared with the built files and GitHub's digest. Logged as 'validation-download';
+    nothing is kept. Checksum files are not downloaded (their digests are compared by verify_published)."""
+    opener = opener or _opener(None)
+    ledger = ledger or Ledger(None, '')
+    meta = meta or release(tag, repo, _opener(os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')))
+    packages = [a for a in meta.get('assets', []) if kind(a['name']) == 'package']
+    if (len(packages) != 2 or sum(a['name'].endswith('-setup.exe') for a in packages) != 1
+            or sum(a['name'].endswith('-windows-x64.zip') for a in packages) != 1):
+        raise AssetError(f'{tag}: erwartet genau Setup und ZIP, gefunden {[a["name"] for a in packages]}')
+    lines = []
+    for asset in sorted(packages, key=lambda a: a['name']):
+        local = Path(dist) / asset['name']
+        if not local.is_file():
+            raise AssetError(f'{asset["name"]}: nicht gebaut')
+        h, size = hashlib.sha256(), 0
+        try:
+            with opener(asset['browser_download_url'], 'application/octet-stream') as response:
+                for block in iter(lambda: response.read(CHUNK), b''):
+                    h.update(block)
+                    size += len(block)
+        except Exception as exc:
+            ledger.add(tag, asset, 'download-failed', f'Validierungsdownload: {exc}'[:300])
+            raise AssetError(f'Validierungsdownload {asset["name"]} fehlgeschlagen: {exc}') from exc
+        entry = ledger.add(tag, asset, 'validation-download')
+        if not (size == local.stat().st_size and h.hexdigest() == sha256_file(local) == digest(asset)):
+            raise AssetError(f'{asset["name"]}: über den öffentlichen Downloadweg geladene Datei weicht vom Build ab')
+        lines.append(f'{asset["name"]}: öffentlicher Download = Build = GitHub-Digest ({h.hexdigest()[:16]}…, '
+                     f'{size} Bytes, {entry["time"]})')
+    return lines
+
+
+class _NoDownloads:
+    """Opener for checks that must never download: metadata passes, any file request is refused and counted."""
+
+    def __init__(self, opener):
+        self.opener, self.refused = opener, []
+
+    def __call__(self, url: str, accept: str):
+        if accept == 'application/octet-stream':
+            self.refused.append(url)
+            raise AssetError(f'Download in einer Prüfung ohne Download verlangt: {url}')
+        return self.opener(url, accept)
+
+
+def cache_check(tag: str, patterns: list[str], cache: Path, *, repo: str = REPOSITORY, opener=None) -> list[str]:
+    """How the offline test jobs react to an intact, damaged, foreign, expired or unavailable cache, checked on a
+    temporary COPY of a verified cache entry. No file is downloaded (enforced): a bad copy must be refused, never
+    replaced by a silent download. Returns one line per scenario; raises if any scenario behaves wrongly."""
+    guard = _NoDownloads(opener or _opener(os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')))
+    meta = release(tag, repo, guard)
+    chosen = select(meta.get('assets', []), patterns)
+    package = next(a for a in chosen if kind(a['name']) == 'package')
+    lines, problems = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        def scenario(label: str, damage, must_pass: bool):
+            work = Path(tmp) / str(len(lines) + len(problems))
+            src = Path(cache) / tag
+            if src.is_dir():
+                shutil.copytree(src, work / tag)
+            if damage:
+                damage(work / tag / digest(package) / package['name'], work)
+            try:
+                fetch(tag, patterns, work, offline=True, repo=repo, opener=guard, meta=meta)
+                passed = True
+            except AssetError:
+                passed = False
+            ok = passed is must_pass
+            (lines if ok else problems).append(f'{label}: {"verwendet" if passed else "abgelehnt"}'
+                                               f'{"" if ok else " – FALSCH"}')
+
+        def truncate(path, _work):
+            path.write_bytes(path.read_bytes()[: max(1, path.stat().st_size // 2)])
+
+        def foreign(path, _work):
+            data = bytearray(path.read_bytes())
+            data[len(data) // 2] ^= 0xFF
+            path.write_bytes(bytes(data))
+
+        def expired(_path, work):
+            shutil.rmtree(work / tag, ignore_errors=True)
+
+        scenario('intakt', None, True)
+        if problems:
+            raise AssetError(f'Cache-Eintrag {tag} in {cache} ist nicht intakt – Szenarien nicht prüfbar')
+        scenario('beschädigt (abgeschnitten)', truncate, False)
+        scenario('fremd (gleiche Größe, andere Bytes)', foreign, False)
+        scenario('abgelaufen/nicht verfügbar (leer)', expired, False)
+    if guard.refused:
+        problems.append(f'Download verlangt: {guard.refused}')
+    if problems:
+        raise AssetError('Cache-Szenarien: ' + '; '.join(problems))
+    return lines
+
+
 OFFER_SNIPPET = r'''
 import inspect, json, sys
 sys.path.insert(0, sys.argv[1])
@@ -373,7 +494,7 @@ def summarize(paths: list[Path]) -> dict:
 
 
 def summary_markdown(s: dict) -> str:
-    events = ('download', 'cache-hit', 'cache-discarded', 'cache-missing', 'download-failed')
+    events = ('download', 'validation-download', 'cache-hit', 'cache-discarded', 'cache-missing', 'download-failed')
     lines = ['| File | ' + ' | '.join(events) + ' |', '|---|' + '---:|' * len(events)]
     for name, row in sorted(s['files'].items()):
         lines.append(f'| {name} | ' + ' | '.join(str(row.get(e, 0)) for e in events) + ' |')
@@ -401,13 +522,25 @@ def main(argv=None) -> int:
     o.add_argument('--src', type=Path, required=True)
     o.add_argument('--tag', required=True)
     o.add_argument('--dist', type=Path, required=True)
+    d = sub.add_parser('validate-download')
+    d.add_argument('--tag', required=True)
+    d.add_argument('--dist', type=Path, required=True)
+    d.add_argument('--ledger', type=Path)
+    d.add_argument('--purpose', default='')
+    c = sub.add_parser('cache-check')
+    c.add_argument('--tag', required=True)
+    c.add_argument('--pattern', action='append', required=True)
+    c.add_argument('--cache', type=Path, required=True)
+    n = sub.add_parser('snapshot')
+    n.add_argument('--exclude', default='')
+    n.add_argument('--out', type=Path, required=True)
     s = sub.add_parser('stats')
     s.add_argument('--json', type=Path)
     s.add_argument('--markdown', type=Path)
     m = sub.add_parser('summary')
     m.add_argument('ledgers', type=Path, nargs='+')
     m.add_argument('--markdown', type=Path)
-    for p in (k, f, v, s):
+    for p in (k, f, v, s, d, c, n):
         p.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY') or REPOSITORY)
     a = ap.parse_args(argv)
     try:
@@ -421,6 +554,15 @@ def main(argv=None) -> int:
         elif a.cmd == 'verify-published':
             for line in verify_published(a.tag, a.dist, repo=a.repo):
                 print(line)
+        elif a.cmd == 'validate-download':
+            for line in validate_download(a.tag, a.dist, ledger=Ledger(a.ledger, a.purpose, a.repo), repo=a.repo):
+                print(line)
+        elif a.cmd == 'cache-check':
+            for line in cache_check(a.tag, a.pattern, a.cache, repo=a.repo):
+                print(line)
+        elif a.cmd == 'snapshot':
+            text = json.dumps(snapshot(all_releases(a.repo), a.exclude), indent=1, sort_keys=True)
+            a.out.write_text(text + '\n', encoding='utf-8')
         elif a.cmd == 'offer':
             out = offer_check(a.src, a.tag, a.dist)
             print(f"Installierte Version {out['installed']}: neueste {out['latest']}, angeboten: {out['offered']}")

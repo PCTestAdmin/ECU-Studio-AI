@@ -6,8 +6,19 @@
   `.sha256` geprüft, eine beschädigte Kopie verworfen. Eigene Abrufe und Cache-Treffer werden protokolliert
   (`ledger-*`-Artefakte, keine Nutzerdaten). Nach der Veröffentlichung prüft der Workflow die veröffentlichten Dateien
   über ihren GitHub-Digest und das reale Update-Angebot der Vorversion, ohne Download. Neues Werkzeug
-  `python -m ecu_studio.tools.release_assets` (stdlib). Das README nennt nur noch Paketdownloads (Setup + ZIP) mit
-  Datum statt des Badges mit allen Downloads einschließlich Prüfsummendateien; bestehende Releases bleiben unverändert.
+  `python -m ecu_studio.tools.release_assets` (stdlib). Die Download-Badges sind dauerhaft entfernt, das README
+  nennt keine Downloadzahl mehr (ein Test verhindert ihre Rückkehr); die Zahlen stehen nur in der Downloadstatistik.
+  Bestehende Releases bleiben unverändert.
+  - **Genau ein Validierungsdownload je neuer Veröffentlichung:** Setup und ZIP werden einmal über den öffentlichen
+    Downloadweg geladen und Byte für Byte gegen Build und GitHub-Digest geprüft (`validate-download`, Protokoll
+    `validation-download` im Artefakt `ledger-publish`). Ein erneut gepushter Tag lädt nichts.
+  - **Cache-Ausfälle:** Cache-Schritte laufen mit `continue-on-error`; jeder Lauf prüft auf einer Kopie des echten
+    Eintrags, dass Offline-Jobs abgeschnittene, fremde und leere Kopien ohne Download ablehnen (`cache-check`).
+  - **Isolierte Prüfung der Veröffentlichung:** `tests/test_release_publish_simulation.py` führt die Skripte des
+    Jobs `publish` gegen ein nachgebildetes GitHub aus (stabil, RC, erneuter Tag, veränderte Datei, verändertes
+    Fremd-Release), ohne Tag, Release oder Anfrage an GitHub.
+  - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
+    `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
 
 ## 1.21.0 (03.12.2026) – stabile Version
 

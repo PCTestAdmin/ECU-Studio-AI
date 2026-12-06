@@ -95,7 +95,84 @@ Steuergerätefamilien und Gütewünsche sind keine Blocker. Geprüft wird auf de
 6. Freigabebericht an den Inhaber. Nach ausdrücklicher Freigabe: Merge nach `main`, Tag `v1.21.0`, Veröffentlichung
    als „Latest“ durch den Release-Workflow.
 
-Die Ergebnisse stehen im Freigabebericht; nach der Veröffentlichung werden sie hier nachgetragen.
+Die übrigen Ergebnisse stehen im Freigabebericht. Die Erkennungsprüfung (Punkt 2) ist nach der Veröffentlichung in
+Abschnitt 4.1 vollständig nachgetragen (Freigabe des Inhabers vom 06.12.2026).
+
+### 4.1 Ergebnisse der Erkennungsprüfung (Benchmarks)
+
+**Gemessener Stand:** Commit `8cfaacc` (E1/E2, Versionskennung zu dem Zeitpunkt noch „1.21.0-rc2“). Jeder
+Lauf protokolliert Commit, sauberen Arbeitsbaum und Importpfad. Beide Stände wurden aus einer eigenen, sauberen
+Arbeitskopie gemessen. **Vergleichsstand rc2:**
+Commit `edd926c`. Er unterscheidet sich vom Tag `v1.21.0-rc2` nur in der Versionskennung und im Testerassistenten.
+Die Commits zwischen `8cfaacc` und dem Release-Commit `e3ad456` ändern keinen Erkennungscode. Sie betreffen
+Versionsnummer, Unterstützungstexte, Übersetzungen, Projektwiederherstellung, Fingerprint-Bibliothek, Smart Transfer
+und Definitionseditor (#54–#59). Tag und veröffentlichte Dateien von `v1.21.0` bleiben unverändert.
+
+**Daten:** Private Referenzdaten eines Datengebers (A2L/HEX), lokal ausgewertet. Veröffentlicht werden nur
+zusammengefasste Werte je Linie, keine Dateien, Kennungen oder Kennfeldnamen. Die Entwicklungsdaten sind die Daten,
+an denen entwickelt wurde. Der Holdout dient seit seiner ersten Messung **nur als Regressionsprüfung** und ist keine
+unabhängige Validierung. Kein Modelltraining.
+
+**Ergebnis:** Alle Funde sind **identisch mit rc2**. In allen 58 + 105 Abbildern stimmen alle Felder außer der
+Laufzeit überein: Funde, Geometrie, Typ, Achsen, Verwechslungen. Regressionssatz, Negativbestand und
+Funktionsauswertung ändern sich ebenfalls nicht. Die gewollte Änderung E2, die Kennzeichnung „Experimentell
+(TriCore-Programmcode)“, betrifft nur Beleg- und Notiztexte und geht nicht in die Messung ein. E1 schaltet nur die
+Anzeige der Funktionshypothesen ab.
+
+**Entwicklungsdaten (58 Abbilder, gemessen 06.12.2026):**
+
+| Linie | Abbild | n | verifizierbar | Funde | exakt | Recall | teilweise | Verwechslung | Typ richtig (unter exakten) | Achsen richtig | Laufzeit rc2 → 1.21.0 (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| MEVD17.2 N55 | Kalibrierung | 9 | 9 894 | 6 063 | 4 837 | 0,489 | 355 | 798 | 93,2 % | 4 756/4 756 | 63 → 56 |
+| MEVD17.2 N55 | Vollflash | 9 | 9 894 | 10 174 | 8 545 | 0,864 | 166 | 856 | 97,2 % | 8 466/8 466 | 135 → 118 |
+| MSD80 N53/N54 | Kalibrierung | 21 | 17 107 | 10 031 | 7 091 | 0,415 | 1 072 | 1 805 | 89,7 % | 6 837/6 855 | 207 → 184 |
+| MSD80 N53/N54 | Vollflash | 19 | 15 613 | 17 164 | 14 803 | 0,948 | 432 | 658 | 99,7 % | 14 682/14 713 | 256 → 226 |
+| **Summe** | | **58** | **52 508** | **43 432** | **35 276** | **0,672** | 2 025 | 4 117 | 96,2 % | 34 741/34 790 | **661 → 584** |
+
+**Holdout, nur Regression (105 Abbilder, gemessen 03.12.2026):**
+
+| Linie | Abbild | n | verifizierbar | Funde | exakt | Recall | teilweise | Verwechslung | Typ richtig (unter exakten) | Achsen richtig | Laufzeit rc2 → 1.21.0 (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
+| ME9 N40 | Kalibrierung | 3 | 1 024 | 824 | 413 | 0,403 | 183 | 221 | 93,5 % | 375/375 | 15 → 15 |
+| MEVD17.2.3 B38 | Kalibrierung | 11 | 11 780 | 7 851 | 6 005 | 0,510 | 303 | 1 228 | 92,6 % | 5 961/5 970 | 66 → 62 |
+| MEVD17.2.3 B38 | Vollflash | 11 | 11 780 | 11 290 | 8 783 | 0,746 | 203 | 1 366 | 95,0 % | 8 738/8 747 | 249 → 228 |
+| MEVD17.2.3 B38 I12 | Kalibrierung | 4 | 3 099 | 2 312 | 1 518 | 0,490 | 97 | 488 | 91,6 % | 1 505/1 505 | 22 → 20 |
+| MEVD17.2.3 B38 I12 | Vollflash | 4 | 3 099 | 3 172 | 2 233 | 0,721 | 83 | 516 | 95,2 % | 2 217/2 217 | 83 → 79 |
+| MEVD17.2.3 B48 | Kalibrierung | 8 | 8 632 | 5 718 | 4 351 | 0,504 | 228 | 901 | 92,8 % | 4 312/4 320 | 49 → 41 |
+| MEVD17.2.3 B48 | Vollflash | 8 | 8 632 | 8 100 | 6 340 | 0,734 | 149 | 953 | 95,0 % | 6 304/6 312 | 183 → 159 |
+| MSD80 N43 | Kalibrierung | 11 | 10 253 | 5 834 | 4 401 | 0,429 | 530 | 850 | 88,4 % | 4 275/4 287 | 128 → 111 |
+| MSD80 N43 | Vollflash | 10 | 9 009 | 10 075 | 8 761 | 0,972 | 184 | 324 | 99,8 % | 8 711/8 733 | 117 → 101 |
+| MSV90 N52 | Kalibrierung | 19 | 13 340 | 7 331 | 4 156 | 0,312 | 1 174 | 1 951 | 68,1 % | 3 801/3 813 | 155 → 144 |
+| MSV90 N52 | Vollflash | 16 | 10 722 | 11 529 | 9 727 | 0,907 | 157 | 352 | 97,4 % | 9 690/9 690 | 253 → 235 |
+| **Summe** | | **105** | **91 370** | **74 036** | **56 688** | **0,620** | 3 291 | 9 150 | 93,1 % | 55 889/55 969 | **1 321 → 1 197** |
+
+Begriffe wie im [Entwicklungsbericht 1.21.0](ENTWICKLUNG_1.21.0.md):
+- *verifizierbar*: 2D-Kennfelder der A2L, deren Daten im Abbild nachprüfbar liegen.
+- *exakt*: Lage und Form stimmen.
+- *Recall*: exakt / verifizierbar.
+- *Funde*: alle 2D-Funde, auch nicht bewertbare.
+
+Der niedrige Typanteil bei MSV90-Kalibrierabbildern ist bekannt. Byte-Reihenfolge und Vorzeichen sind dort nicht immer
+belegt und tragen dann „?“ (siehe Release Notes, Bekannte Einschränkungen).
+
+**Weitere Prüfungen:**
+
+| Prüfung | Umfang | Ergebnis rc2 → 1.21.0 |
+|---|---|---|
+| Regressionssatz | 15 Paare: 4 synthetische Strukturen, 8 synthetische Negativkontrollen, 3 lokale Referenzpaare | alle 15 **unverändert** (exakt, Funde, Präzision, 1D) |
+| Negativbestand (Firmware ohne Bosch-/Siemens-Kennfelder: FOME, rusEFI, Speeduino) | 7 Abbilder | 549 Funde, unverändert. Davon **0 sicher falsch** und 549 unklar. Nach Beleg: 0 Code, 36 Struktur, 513 nur Datenmuster. Architektur 7/7 richtig erkannt. Laufzeit 127 → 113 s, Spitzenspeicher höchstens 68 MB |
+| Funktionsauswertung ohne Codebelege | 28 Abbilder (9 MEVD17.2, 19 MSD80) | Ergebnisdatei **byte-identisch**. Laufzeit 2 259 → 2 021 s |
+| Funktionsauswertung mit Codebelegen | dieselben 28 Abbilder | Ergebnisdatei **byte-identisch**. Laufzeit 5 440 → 4 569 s |
+
+**Laufzeit und Speicher:** Alle Läufe liefen auf demselben Rechner. Ein erster Lauf der Entwicklungsdaten brach
+ab, weil gleichzeitig die Testsuite lief: Es konnten keine weiteren Prozesse gestartet werden. Ein Fehler der
+Erkennung war das nicht. Am 06.12. wurde der Lauf allein wiederholt. Die um etwa 10 % kürzeren Zeiten liegen im Bereich der
+Schwankung zwischen Messtagen und werden **nicht** als Beschleunigung beansprucht. Spitzenspeicher je Abbild
+erfassen die Benchmark-Läufe für Entwicklung und Holdout nicht. Die Werte des Entwicklungsberichts (Abschnitt 6a.6)
+gelten unverändert, da sich der Erkennungscode nicht geändert hat.
+
+**Grenzen:** Alle Werte stammen von einem Datengeber und sind nicht unabhängig bestätigt. Sie sind keine Zusage zur
+Erkennungsgenauigkeit. Automatisch erkannte Kennfelder bleiben ungeprüfte Vorschläge ohne Schreibfreigabe.
 
 Neue Referenzdaten, falls sie kommen, werden **vor der ersten Auswertung eingefroren** (Liste mit Hash, Herkunft,
 Nutzungsrecht, Rolle) und nur als unabhängige Validierung gezählt, wenn an ihnen nichts entwickelt wurde.

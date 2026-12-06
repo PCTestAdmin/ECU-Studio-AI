@@ -171,6 +171,7 @@ jobs:
       - name: Cache of published files (key bound to their SHA-256)
         if: steps.old.outputs.old != ''
         uses: actions/cache@v4
+        continue-on-error: true    # cache service unavailable: the fetch below loads the files once instead
         with:
           # Same path and key as in release-asset-cache.yml (main), whose entries every tag run may restore.
           path: release-cache/${{ steps.old.outputs.old }}
@@ -184,6 +185,11 @@ jobs:
             --ledger ledger/previous-release.jsonl --purpose "Release-Workflow: Update- und Installer-Test über ${{ steps.old.outputs.old }}"
           echo "### Veröffentlichte Dateien ${{ steps.old.outputs.old }} (eigene Downloads und Cache)" >> "$GITHUB_STEP_SUMMARY"
           python3 -m ecu_studio.tools.release_assets summary ledger/previous-release.jsonl --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Offline test jobs refuse damaged, foreign, expired or missing cache copies (no download)
+        if: steps.old.outputs.old != ''
+        run: |
+          set -euo pipefail
+          python3 -m ecu_studio.tools.release_assets cache-check --tag "${{ steps.old.outputs.old }}" --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: steps.old.outputs.old != ''
         with:
@@ -445,8 +451,7 @@ jobs:
           gh release list --repo "$REPO" --json tagName,isPrerelease,isDraft --limit 200 > releases.json
           latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
           python3 -m ecu_studio.tools.release_guard plan "$TAG" --releases releases.json --latest "$latest" --out plan.json
-          gh api --paginate "repos/$REPO/releases?per_page=100" |
-            jq -S -s --arg t "$TAG" 'add | map(select(.tag_name != $t) | {tag: .tag_name, prerelease, draft, name, assets: [.assets[] | {name, size, digest, updated_at}]}) | sort_by(.tag)' > others-before.json
+          python3 -m ecu_studio.tools.release_assets snapshot --exclude "$TAG" --out others-before.json
           echo "skip=false" >> "$GITHUB_OUTPUT"
       - name: Build provenance (verifiable with "gh attestation verify")
         if: steps.plan.outputs.skip != 'true'
@@ -488,8 +493,7 @@ jobs:
           test "$(gh release view "$TAG" --repo "$REPO" --json name --jq .name)" = "$(cat dist/release-title.txt)"
           gh release view "$TAG" --repo "$REPO" --json body --jq .body | grep -q '^## English'
           # No other release, its flags or its files changed (a candidate never touches the stable releases).
-          gh api --paginate "repos/$REPO/releases?per_page=100" |
-            jq -S -s --arg t "$TAG" 'add | map(select(.tag_name != $t) | {tag: .tag_name, prerelease, draft, name, assets: [.assets[] | {name, size, digest, updated_at}]}) | sort_by(.tag)' > others-after.json
+          python3 -m ecu_studio.tools.release_assets snapshot --exclude "$TAG" --out others-after.json
           diff others-before.json others-after.json
           for f in "ECU-Studio-AI-$version-windows-x64.zip" "ECU-Studio-AI-$version-setup.exe"; do
             gh attestation verify "dist/$f" --repo "$REPO"
@@ -500,6 +504,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -m ecu_studio.tools.release_assets verify-published --tag "$TAG" --dist dist
+      - name: Validation download - the ONE controlled public download of setup.exe and ZIP of this release
+        # Exactly once per new release (a re-pushed tag skips publishing and this step): the real public download
+        # path, compared with the build and GitHub's digest; logged as validation-download (docs/DOWNLOAD_STATISTICS.md).
+        if: steps.plan.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}    # only for the release metadata; the download itself goes without a token
+        run: |
+          set -euo pipefail
+          python3 -m ecu_studio.tools.release_assets validate-download --tag "$TAG" --dist dist --ledger ledger/publish.jsonl --purpose "Validierungsdownload nach der Veröffentlichung von $TAG"
+          python3 -m ecu_studio.tools.release_assets summary ledger/publish.jsonl --markdown "$GITHUB_STEP_SUMMARY"
       - name: Update logic of the previous stable release (source of that tag, read-only)
         if: steps.plan.outputs.skip != 'true' && needs.previous-release.outputs.old != ''
         uses: actions/checkout@v5
@@ -513,3 +527,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m ecu_studio.tools.release_assets offer --src old-src/src --tag "$TAG" --dist dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-publish
+          path: ledger
+          if-no-files-found: ignore
+          retention-days: 90
