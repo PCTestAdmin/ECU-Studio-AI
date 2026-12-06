@@ -11,12 +11,21 @@
   Bestehende Releases bleiben unverändert.
   - **Genau ein Validierungsdownload je neuer Veröffentlichung:** Setup und ZIP werden einmal über den öffentlichen
     Downloadweg geladen und Byte für Byte gegen Build und GitHub-Digest geprüft (`validate-download`, Protokoll
-    `validation-download` im Artefakt `ledger-publish`). Ein erneut gepushter Tag lädt nichts.
+    `validation-download` im Artefakt `ledger-publish`).
+  - **Validierungsnachweis und Wiederaufnahme:** Jede Phase der Veröffentlichung (veröffentlicht und geprüft,
+    Validierungsdownload je Datei, Update-Angebot) wird als Commit-Status `release-validation/<tag>/<phase>`
+    festgehalten, vor dem Anlegen als `pending`. Ein erneuter Lauf für ein bestehendes Release legt nichts an und
+    lädt nichts hoch. Er holt nur die offenen Prüfungen nach und lädt nie eine bereits bestätigte Datei. Ohne
+    Nachweis, als Entwurf, bei unbestätigter Veröffentlichung oder nachträglich veränderter Datei bricht er ohne
+    Download ab. Die bloße Existenz eines Releases gilt nicht mehr als erfolgreiche Validierung.
+  - **Cache-Übernahme:** Ein Test stellt sicher, dass `release-asset-cache.yml` auf `main` genau die Einträge
+    (Schlüssel und Pfad) anlegt, die Tag-Läufe und `qa/**`-Zweige lesen.
   - **Cache-Ausfälle:** Cache-Schritte laufen mit `continue-on-error`; jeder Lauf prüft auf einer Kopie des echten
     Eintrags, dass Offline-Jobs abgeschnittene, fremde und leere Kopien ohne Download ablehnen (`cache-check`).
   - **Isolierte Prüfung der Veröffentlichung:** `tests/test_release_publish_simulation.py` führt die Skripte des
-    Jobs `publish` gegen ein nachgebildetes GitHub aus (stabil, RC, erneuter Tag, veränderte Datei, verändertes
-    Fremd-Release), ohne Tag, Release oder Anfrage an GitHub.
+    Jobs `publish` gegen ein nachgebildetes GitHub aus (stabil, RC, veränderte Datei, verändertes Fremd-Release,
+    erneute Läufe nach gescheitertem Validierungsdownload oder Update-Angebot, ohne Nachweis, als Entwurf),
+    ohne Tag, Release oder Anfrage an GitHub.
   - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
     `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
 
