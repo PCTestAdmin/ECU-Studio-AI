@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
                                QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
+from ..core.i18n import t
 from ..core.model import BinaryImage, MapDefinition, load_project
 from ..core.name_transfer import NOT_VALIDATED, definition_maps
 from ..core.version_compare import CLASSES, FILTERS, adopt_definitions, compare_versions, filter_pairs, transfer_links
@@ -145,14 +146,14 @@ class VersionCompareDialog(AsyncDialog):
     def compared(self, result):
         self.result = result
         counts = result['counts']
-        self.summary.setText(' · '.join(f'{c}: {counts[c]}' for c in CLASSES) +
+        self.summary.setText(' · '.join(f'{t(c)}: {counts[c]}' for c in CLASSES) +
                              f" · nur in Stand B: {len(result['target_only'])}\n"
                              + NOT_VALIDATED)
         self.show_pairs()
         self.only_b.setRowCount(len(result['target_only']))
         for row, j in enumerate(result['target_only']):
             m = self.window.maps[j]
-            for col, value in enumerate((m.name, f'0x{m.offset:08X}', f'{m.rows}×{m.cols} {m.dtype}', m.source)):
+            for col, value in enumerate((t(m.name), f'0x{m.offset:08X}', f'{m.rows}×{m.cols} {m.dtype}', m.source)):
                 item = QTableWidgetItem(value)
                 item.setData(Qt.ItemDataRole.UserRole, j)
                 self.only_b.setItem(row, col, item)
@@ -177,7 +178,9 @@ class VersionCompareDialog(AsyncDialog):
                       f'{p.max_relative_percent:g}' if p.max_relative_percent is not None else '–',
                       p.axes, p.conflict)
             for col, value in enumerate(values, start=1):
-                item = QTableWidgetItem(value)
+                # name (generated names are program texts, as in the catalogue), match, evidence, axes and conflict;
+        # offsets and numbers stay as they are
+                item = QTableWidgetItem(t(value) if col in (1, 5, 6, 10, 11) else value)
                 if col == 5:
                     item.setForeground(QColor(CLASS_COLORS[p.match]))
                 self.table.setItem(row, col, item)

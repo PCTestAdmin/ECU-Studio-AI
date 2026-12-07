@@ -118,7 +118,7 @@ class SupportDialog(QDialog):
         legend = ' · '.join(f'{MARK[k]} {status_label(k, en)}' for k in STATUSES)
         stand = (tx('stand', html.escape(str(doc.get('reviewed_for', '?'))), html.escape(str(doc.get('reviewed_on', '?'))))
                  if doc.get('format', 1) >= 2 else '')
-        info = QLabel('<p>' + (f"{tx('file')}: <b>{html.escape(current)}</b></p><p>" if current else '') + legend +
+        info = QLabel('<p>' + (f"{tx('file')}: <b>{html.escape(i18n.t(current))}</b></p><p>" if current else '') + legend +
                       f"</p><p>{stand}{html.escape(tx('claim'))}</p>")
         info.setWordWrap(True)
         layout.addWidget(info)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QLabel, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QDialogButtonBox
+from ..core.i18n import t
 
 MAX_ITEMS = 500
 
@@ -158,7 +159,7 @@ class FunctionGraphDialog(QDialog):
         from ..core.function_id import CONFIRMED, STATUSES, counts, identify
         hyps = identify(self.maps, self.relations)
         n = counts(hyps)
-        top = QTreeWidgetItem(self.tree, ['Funktionszuordnung (' + ' · '.join(f'{s} {n[s]}' for s in STATUSES) + ')'])
+        top = QTreeWidgetItem(self.tree, ['Funktionszuordnung (' + ' · '.join(f'{t(s)} {n[s]}' for s in STATUSES) + ')'])
         top.setToolTip(0, 'Funktionen nur aus Definitionen (A2L FUNCTION) oder über Beziehungen zu Kennfeldern mit '
                           'bekannter Funktion (gemeinsame Achse, Programmcode, direkter Nachbar). Keine Namen aus Werten. '
                           'Reichen die Belege nicht, bleibt die Funktion unbekannt; die zurückgehaltene Funktion und '

@@ -36,7 +36,9 @@ UI_CALLS = {'act', 'QAction', 'QLabel', 'QPushButton', 'QCheckBox', 'QRadioButto
             'setVerticalHeaderLabels', 'information', 'warning', 'question', 'critical', 'getText', 'getItem',
             'getInt', 'getDouble', 'getOpenFileName', 'getSaveFileName', 'getExistingDirectory', 'save_destination',
             'setPlainText', 'setInformativeText', 'setLabelText', 'addRow', '_label', 'QToolButton', 'setFormat',
-            'addAction', 'setIconText', 'QListWidgetItem', 'QTableWidgetItem', 'setWhatsThis'}
+            'addAction', 'setIconText', 'QListWidgetItem', 'QTableWidgetItem', 'setWhatsThis',
+            # header lists and tree rows: single words ("Rangwert", "Quelloffset") are shown texts there too
+            'setHeaderLabels', 'QTreeWidgetItem', 'table', 'RowsModel'}
 IGNORE = re.compile(r'^[\w./\\:%-]*$|^\s*$|^[A-Z0-9_]+$|^(utf-8|latin-1|ascii)$')
 
 
@@ -52,7 +54,8 @@ def _ui_text(s: str) -> bool:
 
 
 # Category names shown in combo boxes and the map list (data values, displayed translated).
-CATEGORY_TABLES = {'TYPES': 'all', 'KINDS': 'keys', 'CATEGORIES': 'keys', 'LEXICON': 'first', 'TIERS': 'first', 'TIER_FILTERS': 'all'}
+CATEGORY_TABLES = {'TYPES': 'all', 'KINDS': 'keys', 'CATEGORIES': 'keys', 'LEXICON': 'first', 'TIERS': 'first', 'TIER_FILTERS': 'all',
+                   'COLUMNS': 'labels', 'FILTERS': 'labels'}
 
 
 def _categories(tree) -> list[str]:
@@ -65,6 +68,9 @@ def _categories(tree) -> list[str]:
         mode, value = CATEGORY_TABLES[name], node.value
         if mode == 'all' and isinstance(value, (ast.Tuple, ast.List)):
             out += [e.value for e in value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        elif mode == 'labels' and isinstance(value, (ast.Tuple, ast.List)):     # shown column/filter names, not keys
+            out += [e.value for e in value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)
+                    and _ui_text(e.value) and not re.fullmatch(r'[a-z][a-z0-9_]*', e.value)]
         elif mode == 'keys' and isinstance(value, ast.Dict):
             out += [k.value for k in value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)]
         elif mode == 'first' and isinstance(value, (ast.Tuple, ast.List)):
@@ -155,7 +161,7 @@ def main(argv=None) -> int:
         entries.setdefault(t, '')
     CATALOG.parent.mkdir(parents=True, exist_ok=True)
     CATALOG.write_text(json.dumps({'language': 'en', 'entries': dict(sorted(entries.items()))}, ensure_ascii=False,
-                                  indent=0) + '\n', encoding='utf-8')
+                                  indent=1) + '\n', encoding='utf-8')
     print(f'{len(found)} Texte gesammelt, {len(missing)} neu/ohne Übersetzung')
     return 0
 

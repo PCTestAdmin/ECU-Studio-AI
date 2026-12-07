@@ -4,7 +4,7 @@ from math import cos, sin, radians
 from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex, QRectF, QPointF, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QBrush, QPolygonF
 from PySide6.QtWidgets import QWidget
-from ..core.i18n import translated_roles
+from ..core.i18n import t, translated_roles
 from ..core.model import BinaryImage, MapDefinition, FORMATS
 from .theme import palette, heat_rgb, heat_tint
 
@@ -154,7 +154,7 @@ class MapTableModel(QAbstractTableModel):
             v = self.image.physical_value(self.map,idx.row(),idx.column())
         except (ValueError, IndexError):
             if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
-                return 'N/A: Formel für Rohwert ungültig'
+                return t('N/A: Formel für Rohwert ungültig')
             return None
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
             # Editing must round-trip without losing significant digits. Raw
@@ -177,7 +177,7 @@ class MapTableModel(QAbstractTableModel):
             return QColor(palette("dark" if self.dark else "light")["text"])
         if role == Qt.ItemDataRole.ToolTipRole:
             raw = self.image.raw_value(self.map,idx.row(),idx.column())
-            return f"Rohwert {raw} | Physikalisch {v:g} {self.map.unit}"
+            return t(f"Rohwert {raw} | Physikalisch {v:g} {self.map.unit}".rstrip())
         return None
 
     def setData(self, idx, value, role=Qt.ItemDataRole.EditRole):

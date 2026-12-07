@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabe
     QPushButton,QFileDialog,QMessageBox,QCheckBox,QComboBox,QTableView,QTableWidget,
     QPlainTextEdit,QProgressBar,QDialogButtonBox,QTabWidget,QWidget,QDoubleSpinBox,
     QHeaderView,QAbstractItemView)
-from ..core.i18n import translated_roles
+from ..core.i18n import t, translated_roles
 from ..core.model import load_project, MapDefinition
 from ..core.smart_transfer import FirmwareIdentity, plan_transfer, apply_transfer, suggest_links
 from ..core.log_analyzer import (CHANNELS, UNITS, infer_header, inspect_log_headers, read_log,
@@ -246,7 +246,7 @@ class SmartTransferDialog(AsyncDialog):
 
     def show_plan(self,plan):
         self.plan=plan
-        self.maps_model.set_rows([(m.source+' → '+m.target,f'0x{m.source_offset:X}',f'0x{m.target_offset:X}',
+        self.maps_model.set_rows([(t(m.source)+' → '+t(m.target),f'0x{m.source_offset:X}',f'0x{m.target_offset:X}',
                                    m.status,len(m.cells) if m.status=='ready' else m.evidence) for m in plan.maps])
         self.apply_button.setEnabled(any(m.status=='ready' and m.cells for m in plan.maps))
         self.cells_model.set_rows([])

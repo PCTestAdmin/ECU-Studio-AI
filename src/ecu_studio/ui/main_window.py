@@ -1757,12 +1757,13 @@ class Window(QMainWindow):
                          'Markenspezifische Trainingsabdeckung darf aus ECU-Plattformen nicht abgeleitet werden.')
             label.setWordWrap(True);layout.addWidget(label)
             table=QTableWidget(len(BRANDS),4,dialog)
+            from ..core.i18n import t as translated
             table.setHorizontalHeaderLabels(['Marke','Öffentliche Quellen','Fachlich freigegebene Trainingspaare','Status'])
             for i,brand in enumerate(BRANDS):
                 count=sum(entry['brand']==brand for entry in entries)
                 for j,value in enumerate([brand,str(count),'Nicht nachgewiesen',
                     'Import geprüfter Firmware/Definition-Paare erforderlich']):
-                    table.setItem(i,j,QTableWidgetItem(value))
+                    table.setItem(i,j,QTableWidgetItem(translated(value)))
             table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             table.horizontalHeader().setStretchLastSection(True)
             table.resizeColumnsToContents()
@@ -3135,12 +3136,13 @@ class Window(QMainWindow):
         outer.addWidget(QLabel('Zuordnungen stammen aus vorhandenen Definitionen. Nähe und Form sind KEIN Funktionsnachweis.'))
         tree=QTreeWidget(dialog)
         tree.setHeaderLabels(['Gruppe / Kennfeld','Offset','Typ','Status'])
+        from ..core.i18n import t as tr                     # group title, then the count (no catalog template for that)
         tree.setAlternatingRowColors(True)
         tree.setColumnWidth(0,430)
         tree.setColumnWidth(1,130)
         tree.setColumnWidth(2,180)
         for group in groups:
-            node=QTreeWidgetItem(tree,[f'{group.title} ({len(group.indices)})','',group.basis,
+            node=QTreeWidgetItem(tree,[f'{tr(group.title)} ({len(group.indices)})','',group.basis,
                                        f'{group.verified_members} geprüft'])
             node.setToolTip(0,group.note)
             for i in group.indices:

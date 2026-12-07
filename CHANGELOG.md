@@ -1,5 +1,20 @@
 ## Unveröffentlicht
 
+- **Englische Oberfläche ohne deutsche Reste:** Rechte Analyseleiste (Tooltips der Kennfeldliste, Präzisions- und
+  Strukturnotizen, Achsenangaben), 2D-/3D-/Hex-Ansicht samt gezeichneter Texte, Versionsvergleich, Smart Map Transfer,
+  mathematischer Kennfeldabgleich, Kennfeldgruppen, Funktionsgraph, Integritäts- und Quellenberichte zeigen auf
+  Englisch keine deutschen Texte mehr. Ursachen statt Einzelfälle behoben:
+  - Übersetzung: Notizen aus mehreren Sätzen werden Satz für Satz übersetzt; eine einzeilige Vorlage greift nicht
+    mehr über mehrere Zeilen eines Tooltips; Vorlagen für ganze `·`-Statuszeilen gehen der Zerlegung in Teile vor;
+    angehängte Notizen (mit führendem Leerzeichen im Katalog) gelten auch als eigenständiger Satz.
+  - Qt: Kopfzeilen und Einträge von Baumansichten werden übersetzt; Elemente, die erst nach dem Öffnen eines
+    Fensters erscheinen (Editor-Tabs), werden beim Anzeigen übersetzt. Programmlogik liest weiter die Originalwerte.
+  - Katalog: rund 100 neue Einträge; `i18n_extract` erfasst jetzt auch Spaltenköpfe, Baumzeilen und einzelne Wörter
+    in Tabellenköpfen (`Rangwert`, `Quelloffset`).
+  - Neuer Test `tests/test_english_ui_audit.py`: öffnet das echte Hauptfenster auf Englisch mit dem synthetischen
+    Showcase, jede Analyseansicht und jeden Dialog mit Daten, und sammelt alle sichtbaren Texte, Tooltips,
+    Tabellenzellen, Baumzeilen, Statusmeldungen und gezeichneten Texte. Nichts wird ausgeblendet; ausgenommen sind
+    nur Daten (Dateiname) und zitierter Lizenztext.
 - **Downloadstatistik ([docs/DOWNLOAD_STATISTICS.md](docs/DOWNLOAD_STATISTICS.md)):** Release-Workflow und
   Installer-QA laden veröffentlichte Dateien nicht mehr in jedem Job neu. Ein Job holt sie einmal, aus einem Cache mit
   an die SHA-256 gebundenem Schlüssel; jede Wiederverwendung wird gegen GitHubs Digest und die veröffentlichte
