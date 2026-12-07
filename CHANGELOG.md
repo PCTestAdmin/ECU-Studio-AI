@@ -6,6 +6,9 @@
     Herstellerquelle und Messreferenz übersetzt, in Tabelle, Filtern und Detailansicht; die nur in 1.22 vorhandenen
     Katalogtexte stehen in derselben Übersetzungstabelle. Der Test prüft Kopfzeilen, Filterlisten und jede Zeile
     der gefilterten Tabelle samt Detailansicht in der englischen Oberfläche.
+    Nach der Übernahme von main (strengere 1.21.0-Prüfung: unübersetzte Katalogtexte dürfen nur Namen sein) haben
+    auch die Fahrzeug- und Quellenangaben der neuen Einträge MEVD17.2.3, MG1CS201 und DQ250 MQB eine englische
+    Fassung; Adressen bleiben unverändert.
   - **MapNet-Lesartsuche (#32):** Eine ersetzte Lesart übernimmt keine Geometrie- und Prüfangaben des alten Kandidaten
     mehr (ECU-Adresse, Achswerte/-adressen/-objekte, Achstypen, Typalternativen, Belegstufe, Kalibrierrate); sie wird
     neu gelesen, als ungeprüft markiert und gegen die Dateigröße geprüft. Geprüfte, definitionsgestützte und

@@ -445,11 +445,11 @@ def test_every_catalogue_text_shown_in_english_is_english():
 # "Korrektur gesperrt bis zum OEM-Nachweis.", "Projektdokumentation", ...). A text the translation leaves unchanged
 # may only consist of names and identifiers.
 NAMES = {'Speeduino', 'Infineon', 'TriCore', 'Motorola', 'PowerPC', 'Renesas', 'SuperH', 'Subaru', 'Volvo',
-         'manufacturer', 'measured', 'data'}
+         'manufacturer', 'measured', 'data', 'third', 'party', 'Actronics'}   # evidence codes, vendor names
 
 
 def _name_like(text):
-    for token in re.split(r'[\s(),;:/+]+', text):
+    for token in re.split(r'[\s(),;:/+]+', re.sub(r'https?://\S+', '', text)):   # addresses are never translated
         if not token or re.search(r'[\d_]', token):          # software numbers, file names, 37IIAFAA, MPC5xx
             continue
         if any(part and not (part.isupper() or part in NAMES) for part in token.split('-')):
@@ -470,6 +470,8 @@ def test_catalogue_texts_left_untranslated_are_names():
                      f'{sorted(left)[:5]}'
     assert _name_like('Speeduino Miata_PNP96-98_SpeedyEFI') and _name_like('Infineon AURIX (TriCore)')
     assert not _name_like('Motor N55') and not _name_like('Original-BIN + A2L')
+    assert _name_like('Actronics, TCU DSG 6 DQ250 (02E), https://actronics.co.uk/tcu/dsg-6-dq250-02e')
+    assert not _name_like('Leebmann24, Teileseite DME, https://www.leebmann24.com/x')
 
 
 def test_catalogue_translation_table_and_generator_phrases():
