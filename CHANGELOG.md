@@ -47,6 +47,8 @@
     ohne Tag, Release oder Anfrage an GitHub.
   - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
     `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
+  - **CodeQL-Hinweise (#4, #5):** Der lokale HTTPS-Ersatzserver der Installer-QA lässt nur noch TLS 1.2 und neuer
+    zu; ein Test prüft API-Adressen über den Hostnamen statt über eine Teilzeichenkette. Nur QA- und Testcode.
 - **README neu gestaltet:** englische Hauptseite und vollständige deutsche Fassung (`README.de.md`) mit Banner,
   echten Programmansichten (synthetische Daten, hell/dunkel), Ablaufgrafik, Ergebnisgrafik der 1.21.0-Messung und
   Steuergeräteklassen. Einheitliches Bildmaterial unter `docs/brand` mit Erzeugungsskripten, neues Vorschaubild

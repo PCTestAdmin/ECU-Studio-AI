@@ -126,6 +126,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 certificates()
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.minimum_version = ssl.TLSVersion.TLSv1_2   # no TLS 1.0/1.1, also for the local stand-in
 context.load_cert_chain(WORK / 'server.pem', WORK / 'server.key')
 server = http.server.ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('QA_STAGING_PORT', '443'))), Handler)
 server.socket = context.wrap_socket(server.socket, server_side=True)
