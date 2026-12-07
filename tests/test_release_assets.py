@@ -8,6 +8,7 @@ import json
 import os
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -335,7 +336,7 @@ def test_command_line_uses_the_given_repository_and_works_offline_in_jobs(tmp_pa
     assert ra.main(['fetch', *base, '--cache', str(cache), '--dest', str(tmp_path / 'old'), '--offline',
                     '--ledger', str(ledger)]) == 0
     assert len(gh.downloads) == 2 and (tmp_path / 'old' / 'ECU-Studio-AI-1.20.1-setup.exe').is_file()
-    assert all(u.startswith(fork) for u in seen if 'api.github.com' in u)
+    assert all(u.startswith(fork) for u in seen if urlsplit(u).hostname == 'api.github.com')
     assert {json.loads(l)['repository'] for l in ledger.read_text(encoding='utf-8').splitlines()} == {'someone/fork'}
     assert ra.main(['key', *base, '--repo', 'someone/fork']) == 0
     assert capsys.readouterr().out.strip().splitlines()[-1].startswith('release-assets-v1-v1.20.1-')
