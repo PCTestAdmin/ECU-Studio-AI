@@ -15,6 +15,10 @@
     Showcase, jede Analyseansicht und jeden Dialog mit Daten, und sammelt alle sichtbaren Texte, Tooltips,
     Tabellenzellen, Baumzeilen, Statusmeldungen und gezeichneten Texte. Nichts wird ausgeblendet; ausgenommen sind
     nur Daten (Dateiname) und zitierter Lizenztext.
+  - Programmansichten mit den Korrekturen neu erzeugt und für die nächste veröffentlichte Version unter
+    `docs/brand/next-release/` abgelegt; die README zeigt bis dahin weiter die Ansichten der stabilen Version 1.21.0.
+  - Die deutsche Oberfläche ist unverändert (ohne Englisch wird nichts gepatcht); Programmlogik und gespeicherte
+    Projekte bleiben sprachunabhängig.
 - **Downloadstatistik ([docs/DOWNLOAD_STATISTICS.md](docs/DOWNLOAD_STATISTICS.md)):** Release-Workflow und
   Installer-QA laden veröffentlichte Dateien nicht mehr in jedem Job neu. Ein Job holt sie einmal, aus einem Cache mit
   an die SHA-256 gebundenem Schlüssel; jede Wiederverwendung wird gegen GitHubs Digest und die veröffentlichte
