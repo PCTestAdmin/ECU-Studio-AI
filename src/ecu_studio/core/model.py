@@ -22,6 +22,9 @@ FORMATS = {
 TYPES = ("Unbekannt", "Ladedruck / Boost", "AGR / EGR", "Drehmoment", "Einspritzung", "Zündung", "Luftmasse / Lambda", "Turbo / VTG", "Drehzahl / Leerlauf", "Temperatur / Schutz", "Kraftstoff / Druck", "Diagnose", "Abgasnachbehandlung", "Boost", "AGR", "Boost-Verdacht", "AGR-Verdacht", "Andere")
 
 
+MAX_IMAGE_BYTES = 128 * 1024 * 1024   # largest firmware image the program reads
+
+
 @dataclass
 class MapDefinition:
     name: str
@@ -255,8 +258,8 @@ class BinaryImage:
     @classmethod
     def from_file(cls, path: str) -> BinaryImage:
         p = Path(path)
-        if p.stat().st_size > 128 * 1024 * 1024:
-            raise ValueError("Dateien über 128 MiB werden in diesem Prototyp nicht unterstützt")
+        if p.stat().st_size > MAX_IMAGE_BYTES:
+            raise UnsupportedFileError("Dateien über 128 MiB werden in diesem Prototyp nicht unterstützt")
         return cls(p.read_bytes(), str(p.resolve()))
 
     @property
@@ -543,6 +546,10 @@ def save_project(path: str, image: BinaryImage, maps: list[MapDefinition], bookm
                  backup=overwrite, protected=(image.path, original), overwrite=overwrite)
 
 
+class UnsupportedFileError(ValueError):
+    """A file the program does not read (larger than MAX_IMAGE_BYTES); it is never read into memory."""
+
+
 class SourceMismatchError(ValueError):
     """The original BIN at the stored path is not the project's original (issue #49).
 
@@ -599,6 +606,10 @@ def _original_image(path: str, payload: dict, use_backup: bool) -> tuple[BinaryI
                 reason = 'mismatch'
         except OSError:
             reason = 'inaccessible'
+        except UnsupportedFileError:
+            # #56: a file too large to be the original (size limit kept, nothing read): like an unreadable file,
+            # the project's hash-verified backup is offered, with the user's confirmation.
+            reason = 'unsupported'
     backup = _project_backup(path, payload)
     if backup is None:
         if reason == 'mismatch':

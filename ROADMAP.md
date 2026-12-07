@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="ECU Studio AI Roadmap: veröffentlicht 1.20.1 (stabil) sowie 1.21.0-rc1 und 1.21.0-rc2 (Vorabversionen), in Entwicklung 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
+  <img alt="ECU Studio AI Roadmap: veröffentlicht 1.21.0 (stabil), 1.22.0 pausiert bis nach 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
 </picture>
 
 <br><br>
@@ -17,16 +17,16 @@
 
 # Roadmap
 
-Stand: 29.11.2026. Diese Seite beschreibt, was veröffentlicht ist, was in Entwicklung ist und was als Nächstes
+Stand: 02.12.2026. Diese Seite beschreibt, was veröffentlicht ist, was in Entwicklung ist und was als Nächstes
 geplant ist. Grundlage sind Code, Tags, [CHANGELOG](CHANGELOG.md), Release Notes, Pull Requests, Tests und
 Prüfberichte.
 
 | | Version | Status |
 |---|---|---|
-| 🟢 | **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** · 14.11.2026 | **aktuelle Version** ([Release Notes](docs/RELEASE_NOTES_1.20.1.md)) |
-| 🧪 | **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** · 20.11.2026 | **veröffentlichte Vorabversion** (GitHub-Pre-Release, nicht „Latest“) für freiwillige Tests, keine stabile Version; der stabile Update-Kanal bietet sie nicht an ([Release Notes](docs/RELEASE_NOTES_1.21.0-rc1.md)) |
-| 🧪 | **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** · 29.11.2026 | **veröffentlichte experimentelle Vorabversion** (GitHub-Pre-Release, nicht „Latest“) für freiwillige Tests, keine stabile Version: nächste Generation der Kennfelderkennung, zentrale Schreibprüfung mit Zellbreite der Achsen, Tester-Assistent; der stabile Update-Kanal bietet sie nicht an, nur der eingeschaltete Testkanal ([Release Notes](docs/RELEASE_NOTES_1.21.0-rc2.md), [Bericht](docs/ENTWICKLUNG_NEXTGEN.md), [Freigabestand](docs/RELEASE_READINESS_RC2.md)) |
-| 📋 | **1.21.0** | **geplante stabile Version, nicht veröffentlicht**; ihr Inhalt ist bisher als Vorabversionen 1.21.0-rc1 und 1.21.0-rc2 veröffentlicht ([PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29), [Entwicklungsbericht](docs/ENTWICKLUNG_1.21.0.md)) |
+| 🟢 | **[1.21.0](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0)** · 03.12.2026 | **aktuelle stabile Version**: Inhalt der Vorabversionen rc1 und rc2, Stabilitätskorrekturen, Funktionshypothesen ab Werk aus, TriCore-Codebelege je Fund als experimentell gekennzeichnet ([Release Notes](docs/RELEASE_NOTES_1.21.0.md), [Freigabe](docs/STABLE_1.21.0.md)) |
+| ⏸️ | **1.22.0** | **pausiert** bis zur Veröffentlichung von 1.21.0 stabil; nicht veröffentlicht (siehe [D](#d-plan)) |
+| | **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** · 14.11.2026 | vorherige stabile Version ([Release Notes](docs/RELEASE_NOTES_1.20.1.md)) |
+| | **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** · 20.11.2026, **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** · 29.11.2026 | Vorabversionen (GitHub-Pre-Release), durch 1.21.0 abgelöst ([rc1](docs/RELEASE_NOTES_1.21.0-rc1.md), [rc2](docs/RELEASE_NOTES_1.21.0-rc2.md)) |
 
 Termine gibt es bewusst nicht: Ein Punkt gilt erst als fertig, wenn er an echten, rechtmäßig nutzbaren Daten
 gemessen und veröffentlicht ist.
@@ -42,8 +42,8 @@ gemessen und veröffentlicht ist.
 | Status | Bedeutung |
 |---|---|
 | ✅ **veröffentlicht** | In einem GitHub-Release enthalten |
-| 🧪 **Vorabversion** | In einer veröffentlichten Vorabversion (1.21.0-rc1 oder 1.21.0-rc2) enthalten (GitHub-Pre-Release, nie „Latest“), noch in keinem stabilen Release |
-| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit keiner: der Stand nach 1.21.0-rc1 ist in 1.21.0-rc2 enthalten) |
+| 🧪 **Vorabversion** | In einer veröffentlichten Vorabversion enthalten (GitHub-Pre-Release, nie „Latest“), noch in keinem stabilen Release (derzeit keiner: rc1 und rc2 sind in 1.21.0 enthalten) |
+| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit: 1.22-Entwicklung, pausiert) |
 | ⚗️ **experimentell** | Ausdrücklich als ungeprüft/experimentell gekennzeichnet (veröffentlicht oder nicht); Ergebnisse sind Vorschläge |
 | 🟡 **teilweise** | Veröffentlicht, deckt aber nur einen Teil ab (welcher, steht in der Zeile) |
 | 📋 **geplant** | Noch nicht begonnen oder ohne lauffähigen Stand |
@@ -58,10 +58,10 @@ veröffentlicht; sie stehen nur im [CHANGELOG](CHANGELOG.md).
 
 | Version | Datum | Status | Schwerpunkte | Belege |
 |---|---|---|---|---|
-| **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** | 29.11.2026 | 🧪 Vorabversion veröffentlicht (Pre-Release, nicht „Latest“) | Nächste Generation: Codebeleg aus direkt geladenen Werten gegen Datenmuster-Fehlfunde, Funktionsebene (Prototyp, Status Bestätigt/Stark gestützt/Vermutet/Unbekannt), Datentyp-Status je Eigenschaft und Umrechnung mit Herkunft; nicht unabhängig validiert; zentrale Schreibprüfung aller Schreibwege mit Zellbreite der Achsen, Tester-Assistent mit lokalem Bericht | [Notes](docs/RELEASE_NOTES_1.21.0-rc2.md), [Bericht](docs/ENTWICKLUNG_NEXTGEN.md), PR [#30](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/30) |
-| **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** | 20.11.2026 | 🧪 Vorabversion veröffentlicht (Pre-Release, nicht „Latest“) | Vorabversion des Stands unten zum Praxistest; Testkanal für Vorabversionen (stabiler Kanal bietet sie nie an), Versionsschema `X.Y.Z-rcN`, Release-Workflow nur als Pre-Release mit Schutzprüfungen; TriCore-Vorzeichen nur bei einheitlichen Ladebefehlen belegt | [Notes](docs/RELEASE_NOTES_1.21.0-rc1.md), [PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29) |
-| **1.21.0** | – | 📋 stabile Version geplant; Inhalt als 1.21.0-rc1 veröffentlicht | Kennfelderkennung mit privaten A2L-/HEX-Referenzdaten: verlagerte TriCore-Kalibrierung, Zeigertripel, gemischte Achsbreiten, Wertebreite aus Datensatzgrenzen, widersprochene Datenmuster verworfen, Datentyp mit „?“, unbelegte Byte-Reihenfolge sichtbar, Prüfhilfen (Filter, fehlender Beleg, Lesarten nebeneinander), gelber Preflight-Befund für ungeprüfte Vorschläge; Testisolierung der Einstellungen (Registry) | [PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29), [Bericht](docs/ENTWICKLUNG_1.21.0.md) |
-| **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** | 14.11.2026 | ✅ veröffentlicht, aktuelle stabile Version | Deinstallation nach In-App-Update ohne Rückstände (Inventar), Updates von Installer-Installationen über den geprüften Installer, weitere ME7-Prüfsummen (nur Prüfung), Signaturstatus mit sechs Zuständen, Release-Prüfungen | [Notes](docs/RELEASE_NOTES_1.20.1.md), PR [#24](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/24)–[#28](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/28) |
+| **[1.21.0](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0)** | 03.12.2026 | ✅ veröffentlicht, aktuelle stabile Version | Inhalt von rc1 und rc2; Stabilität (Start mit beschädigten Daten, Update-Abbruch und Wiederherstellung, Projekte öffnen, Analyse ohne Hänger, Versionsvergleich, Wiederherstellungsprojekte, Fingerprint-Bibliothek, Issues #42–#59); Unterstützungsübersicht neu aus einer versionierten Quelle (DE/EN); Funktionshypothesen ab Werk aus (E1), TriCore-Codebelege je Fund gekennzeichnet (E2) | [Notes](docs/RELEASE_NOTES_1.21.0.md), [Freigabe](docs/STABLE_1.21.0.md) |
+| **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** | 29.11.2026 | 🧪 Vorabversion (Pre-Release), durch 1.21.0 abgelöst | Nächste Generation: Codebeleg aus direkt geladenen Werten gegen Datenmuster-Fehlfunde, Funktionsebene (Prototyp, Status Bestätigt/Stark gestützt/Vermutet/Unbekannt), Datentyp-Status je Eigenschaft und Umrechnung mit Herkunft; nicht unabhängig validiert; zentrale Schreibprüfung aller Schreibwege mit Zellbreite der Achsen, Tester-Assistent mit lokalem Bericht | [Notes](docs/RELEASE_NOTES_1.21.0-rc2.md), [Bericht](docs/ENTWICKLUNG_NEXTGEN.md), PR [#30](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/30) |
+| **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** | 20.11.2026 | 🧪 Vorabversion (Pre-Release), durch 1.21.0 abgelöst | Kennfelderkennung mit privaten A2L-/HEX-Referenzdaten (verlagerte TriCore-Kalibrierung, Zeigertripel, gemischte Achsbreiten, Datentyp mit „?“, Prüfhilfen, Testisolierung); Testkanal für Vorabversionen (stabiler Kanal bietet sie nie an), Versionsschema `X.Y.Z-rcN`, Release-Workflow nur als Pre-Release mit Schutzprüfungen; TriCore-Vorzeichen nur bei einheitlichen Ladebefehlen belegt | [Notes](docs/RELEASE_NOTES_1.21.0-rc1.md), [PR #29](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/29) |
+| **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** | 14.11.2026 | ✅ veröffentlicht | Deinstallation nach In-App-Update ohne Rückstände (Inventar), Updates von Installer-Installationen über den geprüften Installer, weitere ME7-Prüfsummen (nur Prüfung), Signaturstatus mit sechs Zuständen, Release-Prüfungen | [Notes](docs/RELEASE_NOTES_1.20.1.md), PR [#24](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/24)–[#28](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/28) |
 | **1.20.0** | 11.11.2026 | ✅ veröffentlicht | Checksummen & Integrität mit fünf Status, Bosch-Multipoint unabhängig belegt (199/199), sichere Korrektur, getrennte Preflight-Stufen, stabiler Definitionseditor | [Notes](docs/RELEASE_NOTES_1.20.0.md), PR [#19](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/19)–[#22](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/22) |
 | **1.19.1** | 08.11.2026 | ✅ veröffentlicht | Architektur nur mit zwei Merkmalen, weniger Fehlfunde (offene Firmware: nachweislich falsche Funde 921 → 0), A2L-Zwischenspeicher, Dateiversion | [Notes](docs/RELEASE_NOTES_1.19.1.md), PR [#16](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/16)–[#18](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/18) |
 | **1.19.0** | 04.11.2026 | ✅ veröffentlicht | Drei Erkennungsebenen, Art des Belegs statt Prozentzahl, TriCore-Programmcode (experimentell), Identifikation mit Stufe, Prüfliste, Lernmodelle ohne Freigabe entfernt | [Notes](docs/RELEASE_NOTES_1.19.0.md), [Validierung](docs/VALIDIERUNG_1.19.0.md), PR [#14](https://github.com/PCTestAdmin/ECU-Studio-AI/pull/14) |
@@ -82,7 +82,8 @@ veröffentlicht; sie stehen nur im [CHANGELOG](CHANGELOG.md).
 ## B. Erkennungsgüte 1.20.1 → 1.21.0-rc1 (Vorabversion)
 
 > [!IMPORTANT]
-> **Der Stand der letzten Spalte ist als Vorabversion 1.21.0-rc1 veröffentlicht, nicht als stabile Version.**
+> **Der Stand der letzten Spalte wurde als Vorabversion 1.21.0-rc1 veröffentlicht und ist in 1.21.0 stabil
+> enthalten** (dort zusätzlich die Erkennung aus rc2; Funde von 1.21.0 stabil und rc2 siehe [Freigabe](docs/STABLE_1.21.0.md)).
 > Die Zahlen beschreiben den Entwicklungszweig von 1.21.0 (PR #29, Funde identisch mit rc1), gemessen an privaten A2L-/HEX-Referenzdaten eines Datengebers (163 Abbilder, 80 A2L, BMW-Linien der
 > Familien ME9, MEVD17.2, MEVD17.2.3, MSD80, MSV90). Sie gelten **nur für diese Daten** und nur für
 > **verifizierbare 2D-Kennfelder** (A2L-Objekte, deren Lage und Form sich am Abbild prüfen lassen). Die Daten
@@ -152,31 +153,31 @@ Aktueller Stand je Steuergerät und Funktion (geprüft für 1.21.0, historische 
 
 | Bereich | Status | Seit | Was es heute kann | Grenzen |
 |---|---|---|---|---|
-| **Automatische Kennfelderkennung** | ✅ veröffentlicht · 🧪 Ausbau in 1.21.0-rc1 · 🟠 nächste Generation | 1.15.0, Ebenen 1.19.0 | Code-Verweise (C16x, TriCore, 68k, SH-2, HC11, 8051), Datensätze mit Anzahl und Achsen, Achsen-Arrays, Datenmuster; jeder Fund mit Belegstufe. 🟠 Nächste Generation: direkt geladene Werte widerlegen Datenmuster-Funde | Funde sind Geometrie-Hypothesen, nicht unabhängig validiert; TriCore-Code ⚗️; Präzision nur für einzelne Referenzen bekannt |
-| **A2L / DAMOS** | ✅ veröffentlicht · 🧪 Korrekturen in 1.21.0-rc1 · 🟠 Umrechnung mit Herkunft, A2L-Funktionen | 1.15.0 | Kennfelder, Kennlinien und Werte mit Achsen und Umrechnung, EPK-Prüfung gegen die Datei, Zwischenspeicher | Keine vollständige ASAP2-Implementierung; 1.21.0: verdoppelte Anführungszeichen, VAL_BLK mit `NUMBER` |
+| **Automatische Kennfelderkennung** | ✅ veröffentlicht · Ausbau in 1.21.0 | 1.15.0, Ebenen 1.19.0 | Code-Verweise (C16x, TriCore, 68k, SH-2, HC11, 8051), Datensätze mit Anzahl und Achsen, Achsen-Arrays, Datenmuster; jeder Fund mit Belegstufe. 1.21.0: verlagerte TriCore-Kalibrierung, Zeigertripel, direkt geladene Werte widerlegen Datenmuster-Funde, Kennlinien aus dem Code (je Fund ⚗️ gekennzeichnet) | Funde sind Geometrie-Hypothesen, nicht unabhängig validiert; TriCore-Code ⚗️; Präzision nur für einzelne Referenzen bekannt |
+| **A2L / DAMOS** | ✅ veröffentlicht · Korrekturen, Umrechnung mit Herkunft und A2L-Funktionen in 1.21.0 | 1.15.0 | Kennfelder, Kennlinien und Werte mit Achsen und Umrechnung, EPK-Prüfung gegen die Datei, Zwischenspeicher | Keine vollständige ASAP2-Implementierung; 1.21.0: verdoppelte Anführungszeichen, VAL_BLK mit `NUMBER` |
 | **Weitere Definitionen** | ✅ veröffentlicht | ≤ 1.14, Pakete 1.17.0 | XDF (Import, Export mit Rückimport-Prüfung), RomRaider, CSV, HEX/S19, offenes Kennfeldpaket | XDF-Export nur für Tabellen, Kennlinien, Konstanten |
 | **Editor und Visualisierung** | ✅ veröffentlicht | ≤ 1.14 | Tabelle, Heatmap, 2D, 3D, Hex, Speicheratlas, ORI/MOD-Vergleich, Definition bearbeiten mit Vorschau, Undo, Projektstände | Original bleibt unverändert; Änderungen als Ebene |
-| **Steuergeräte-Identifikation** | ✅ veröffentlicht · 🟡 teilweise | 1.16.0, Stufen 1.19.0 | Familie und Softwarestand mit Stufe und Grund | Siemens-Familien ohne Klartext „unbekannt“; ME9-Referenz nicht erkannt; 1.21.0-rc1 🧪: EPK verfeinert Plattformfamilie |
-| **Wiedererkennung über Versionen** | ✅ veröffentlicht · 🧪 Ausbau in 1.21.0-rc1 | 1.16.0 / 1.16.4 | Softwarestand-Vergleich (auch verschoben), Namensübertragung, Werteübernahme mit Vorschau | Übertragene Namen sind Vorschläge; 1.21.0: flache Blöcke nur mit Ankern |
+| **Steuergeräte-Identifikation** | ✅ veröffentlicht · 🟡 teilweise | 1.16.0, Stufen 1.19.0 | Familie und Softwarestand mit Stufe und Grund | Siemens-Familien ohne Klartext „unbekannt“; ME9-Referenz nicht erkannt; 1.21.0: EPK verfeinert Plattformfamilie |
+| **Wiedererkennung über Versionen** | ✅ veröffentlicht · Ausbau in 1.21.0 | 1.16.0 / 1.16.4 | Softwarestand-Vergleich (auch verschoben), Namensübertragung, Werteübernahme mit Vorschau | Übertragene Namen sind Vorschläge; 1.21.0: flache Blöcke nur mit Ankern |
 | **KI / Lernmodelle** | ⚗️ eingeschränkt | vor 1.15.0; Rückzug 1.19.0 | Zwei kleine Modelle mit geklärter Herkunft sortieren Strukturvorschläge nur um (Strukturprüfung aus synthetischen Flächen; Reihung aus rusEFI-Quellen, GPL-3.0) und entfernen keine; Modellsperre für überwacht trainierte Typmodelle | Lernmodell für Datenmuster und angezeigte Trefferquoten 1.19.0 entfernt (Herkunft nicht nachweisbar); kein Training mit den 1.21.0-Referenzdaten ([Modellkarte](docs/MODELLKARTE.md)) |
 | **Getriebesteuergeräte (TCU)** | ⚗️ experimentell | 1.9.0 | Opt-in-Suche nach 1D-Wortpaar-Kurven, Familienhinweise (u. a. GS20) | Keine validierte TCU-Kennfelderkennung, keine TCU-Referenzdaten |
 | **Checksummen** | ✅ veröffentlicht · 🟡 teilweise | 1.15.0, System 1.20.0 | Bosch-Multipoint (ME7.x, ME9, MED9) prüfen und korrigieren (199/199 Herstellerwerte); weitere ME7-Prüfsummen und EDC16/EDC17-Blöcke nur prüfen | Keine Datei bisher vollständig abgedeckt; Siemens/Continental „nicht unterstützt“ ([Details](docs/CHECKSUMMEN.md)) |
 | **Signaturprüfung** | 🟡 teilweise | 1.20.1 | Herstellersignaturen mit sechs getrennten Status; „gültig“ nur mit vertrauenswürdigem Schlüssel | Für keine Familie liegt ein solcher Schlüssel vor; keine Funktion erzeugt, entfernt oder umgeht Signaturen |
-| **Firmware-Schutz und Flash-Sicherheit** | ✅ veröffentlicht | 1.18.0 – 1.18.2 | Git-Hooks gegen Firmware im Repository, strukturelle Bildprüfung, Preflight mit getrennten Stufen; 1.21.0-rc1 🧪: Befund für Änderungen in ungeprüften Vorschlägen | **Keine Flashfreigabe**; Pixelinhalte von Bildern nicht prüfbar ([Details](docs/FIRMWARE_PROTECTION.md)) |
-| **Updates und Deinstallation** | ✅ veröffentlicht · 🧪 Testkanal in der Vorabversion 1.21.0-rc1 | 1.15.0, Offline zuerst 1.18.0, Inventar 1.20.1 | Update-Suche ab Werk aus, SHA-256 und Build-Herkunft, Rücksicherung, Deinstallation nach Inventar | Signierte Updates eingebaut, aber ohne Schlüssel inaktiv; EXE nicht code-signiert (SmartScreen); Updates mit dem Updater von 1.20.0 hinterlassen Dateien; 1.21.0-rc1: stabiler Kanal bietet nie eine Vorabversion an, Testkanal nur nach Rückfrage, ein Release mit widersprüchlicher Markierung wird in keinem Kanal angeboten |
-| **Leistung** | ✅ veröffentlicht · 🧪 1.21.0-rc1 | 1.16.0 | Alle CPU-Kerne; 1.21.0: Leistungssatz 160 s → 144 s bei 48 % mehr exakten Funden | Messstreuung zwischen Tagen bis 7 %; 10-MB-Vollflashs brauchen rund 18 s |
-| **Funktionsebene** | 🟠 Prototyp, nicht veröffentlicht | – | Funktion je Kennfeld nur aus A2L `FUNCTION` oder über Beziehungen (gemeinsame Achse, Programmcode, Nachbar nur zwischen Tabellen derselben Funktion) zu Kennfeldern mit bekannter Funktion; Status Bestätigt / Stark gestützt / Vermutet / Unbekannt, Widersprüche und Belege mit Herkunft; Funktionsgruppen ohne Namen | Ohne Definition bleibt jede Funktion „Unbekannt“; Namen werden nie aus Werten abgeleitet; unter harten Aufteilungen geprüft, nur an zwei BMW-Linien der Entwicklungsdaten, nicht unabhängig validiert |
-| **Code-Datenfluss (TriCore)** | 🟠 ⚗️ experimentell, nicht veröffentlicht | – | Eingangsgrößen und Ergebnisort der Interpolationsaufrufe in begrenzten Fenstern; Beziehungen gleiche Routine, gleiche Ergebnisvariable, Datenfluss; offene Fälle mit Grund | Nur TriCore; keine PowerPC/C16x-Datenflussanalyse; an zwei Vollabbildern gegen A2L-Messgrößen geprüft |
-| **Datentyp und Umrechnung mit Herkunft** | 🟠 nicht veröffentlicht | – | Wertebreite, Vorzeichen, Byte-Reihenfolge je mit Status (bestätigt, codebelegt, abgeleitet, wertgleich, alternativ, unbestimmt), Quelle und Widerspruch; Faktor/Offset/Einheit mit Quelle (A2L COMPU_METHOD) | Erkannte Kennfelder bleiben Rohwerte; nicht unterstützte A2L-Umrechnungen ebenso; A2L-Grenzen nur als Hinweis; „wertgleich“ ist kein Typbeleg |
-| **Oberfläche** | ✅ veröffentlicht | – | Prüfliste, Belegstufen, Filter, Detailansicht; 1.21.0-rc1 🧪: Datentyp mit „?“, Filter „Datentyp nicht belegt“ und „Überschneidung“, fehlender Beleg je offener Frage, Lesarten derselben Bytes nebeneinander, Prüfliste nach Prüfgrund, geprüfte Einträge hervorgehoben | Windows 10/11; Lesarten zeigen Rohwerte, keine Bewertung |
-| **Sprachen** | ✅ veröffentlicht | 1.16.0 | Deutsch und Englisch (Systemsprache als Standard) | Dokumentation überwiegend Deutsch |
-| **Tests und CI/CD** | ✅ veröffentlicht · 🧪 Isolierung in 1.21.0-rc1 | – | pytest unter Python 3.11/3.12 in CI, CodeQL, Release-Workflow mit Update-Praxistest auf Windows Server 2022/2025 und Build-Herkunft | 1.21.0-rc1: Testlauf mit eigenem Einstellungsprofil, Registry-Wächter, Updater ohne echten Deinstallationseintrag im Testlauf, Tests für Abbruch und Fehlerfälle; echte Daten nur lokal. 1.21.0-rc1 🧪: Release-Wächter (Pre-Release-Plan, Prüfung von Entwurf und Veröffentlichung, Vergleich aller anderen Releases), Negativtests für falsche Versionierung, Probelauf ohne Veröffentlichung, Installer-QA auf Windows Server 2022/2025 |
+| **Firmware-Schutz und Flash-Sicherheit** | ✅ veröffentlicht | 1.18.0 – 1.18.2 | Git-Hooks gegen Firmware im Repository, strukturelle Bildprüfung, Preflight mit getrennten Stufen; 1.21.0: Befund für Änderungen in ungeprüften Vorschlägen, zentrale Schreibprüfung aller Schreibwege mit Zellbreite der Achsen | **Keine Flashfreigabe**; Pixelinhalte von Bildern nicht prüfbar ([Details](docs/FIRMWARE_PROTECTION.md)) |
+| **Updates und Deinstallation** | ✅ veröffentlicht · Testkanal seit 1.21.0 | 1.15.0, Offline zuerst 1.18.0, Inventar 1.20.1 | Update-Suche ab Werk aus, SHA-256 und Build-Herkunft, Rücksicherung, Deinstallation nach Inventar | Signierte Updates eingebaut, aber ohne Schlüssel inaktiv; EXE nicht code-signiert (SmartScreen); Updates mit dem Updater von 1.20.0 hinterlassen Dateien; 1.21.0: stabiler Kanal bietet nie eine Vorabversion an, Testkanal nur nach Rückfrage, ein Release mit widersprüchlicher Markierung wird in keinem Kanal angeboten |
+| **Leistung** | ✅ veröffentlicht | 1.16.0 | Alle CPU-Kerne; 1.21.0: Leistungssatz 160 s → 144 s bei 48 % mehr exakten Funden | Messstreuung zwischen Tagen bis 7 %; 10-MB-Vollflashs brauchen rund 18 s |
+| **Funktionsebene** | ✅ 1.21.0 · ⚗️ experimentell, ab Werk aus | 1.21.0 | Funktion je Kennfeld nur aus A2L `FUNCTION` oder über Beziehungen (gemeinsame Achse, Programmcode, Nachbar nur zwischen Tabellen derselben Funktion) zu Kennfeldern mit bekannter Funktion; Status Bestätigt / Stark gestützt / Vermutet / Unbekannt, Widersprüche und Belege mit Herkunft; Funktionsgruppen ohne Namen | Ohne Definition bleibt jede Funktion „Unbekannt“; Namen werden nie aus Werten abgeleitet; unter harten Aufteilungen geprüft, nur an zwei BMW-Linien der Entwicklungsdaten, nicht unabhängig validiert; bei Funktionen, die in der Definition fehlen, nur falsche Namen – deshalb nur über *Werkzeuge → Funktionshypothesen anzeigen (experimentell)* |
+| **Code-Datenfluss (TriCore)** | ✅ 1.21.0 · ⚗️ experimentell (Funktionsgraph auf Aufruf) | 1.21.0 | Eingangsgrößen und Ergebnisort der Interpolationsaufrufe in begrenzten Fenstern; Beziehungen gleiche Routine, gleiche Ergebnisvariable, Datenfluss; offene Fälle mit Grund | Nur TriCore; keine PowerPC/C16x-Datenflussanalyse; an zwei Vollabbildern gegen A2L-Messgrößen geprüft |
+| **Datentyp und Umrechnung mit Herkunft** | ✅ 1.21.0 | 1.21.0 | Wertebreite, Vorzeichen, Byte-Reihenfolge je mit Status (bestätigt, codebelegt, abgeleitet, wertgleich, alternativ, unbestimmt), Quelle und Widerspruch; Faktor/Offset/Einheit mit Quelle (A2L COMPU_METHOD) | Erkannte Kennfelder bleiben Rohwerte; nicht unterstützte A2L-Umrechnungen ebenso; A2L-Grenzen nur als Hinweis; „wertgleich“ ist kein Typbeleg |
+| **Oberfläche** | ✅ veröffentlicht | – | Prüfliste, Belegstufen, Filter, Detailansicht; 1.21.0: Datentyp mit „?“, Filter „Datentyp nicht belegt“ und „Überschneidung“, fehlender Beleg je offener Frage, Lesarten derselben Bytes nebeneinander, Prüfliste nach Prüfgrund, geprüfte Einträge hervorgehoben | Windows 10/11; Lesarten zeigen Rohwerte, keine Bewertung |
+| **Sprachen** | ✅ veröffentlicht | 1.16.0 | Deutsch und Englisch (Systemsprache als Standard); 1.21.0: Unterstützungsübersicht vollständig englisch | Dokumentation überwiegend Deutsch |
+| **Tests und CI/CD** | ✅ veröffentlicht · Isolierung seit 1.21.0 | – | pytest unter Python 3.11/3.12 in CI, CodeQL, Release-Workflow mit Update-Praxistest auf Windows Server 2022/2025 und Build-Herkunft | 1.21.0: Testlauf mit eigenem Einstellungsprofil, Registry-Wächter, Updater ohne echten Deinstallationseintrag im Testlauf, Tests für Abbruch und Fehlerfälle; echte Daten nur lokal. Release-Wächter (Pre-Release-Plan, Prüfung von Entwurf und Veröffentlichung, Vergleich aller anderen Releases), Negativtests für falsche Versionierung, Probelauf ohne Veröffentlichung, Installer-QA auf Windows Server 2022/2025 |
 
 ---
 
 ## D. Plan
 
-### 1.21.0 – Release-Kandidat veröffentlicht, stabile Version in Arbeit
+### 1.21.0 – Release-Kandidat rc1
 
 | Punkt | Stand |
 |---|---|
@@ -186,11 +187,11 @@ Aktueller Stand je Steuergerät und Funktion (geprüft für 1.21.0, historische 
 | Englische Oberfläche der Prüfhilfen | 🧪 rc1: Prüfliste, Detailansicht, Preflight-Bericht und Markierungen der Kennfeldliste übersetzt, GUI-Test |
 | Release Candidate: Versionen, Testkanal, Workflow nur als Pre-Release | 🧪 in 1.21.0-rc1 veröffentlicht; Installer-QA Windows Server 2022/2025 und Release-Probelauf vor der Veröffentlichung bestanden |
 | Neue unabhängige Referenzdaten | 📋 offen: zweimal öffentlich gesucht (15. und 17.11.2026), keine rechtmäßig nutzbaren Paare realer Steuergeräte; nur eine synthetische externe Stichprobe |
-| Release-Prüfung (Tests, Smoke, Firmware-Guard, Leistung) und **ausdrückliche Freigabe** | 🧪 1.21.0-rc1: Prüfung abgeschlossen, Freigabe erteilt, am 20.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1) veröffentlicht (Leistung nur unter Fremdlast gemessen). Für die stabile Version 1.21.0: Rückmeldungen der Tester, neue Prüfung und neue Freigabe offen |
+| Release-Prüfung (Tests, Smoke, Firmware-Guard, Leistung) und **ausdrückliche Freigabe** | 🧪 1.21.0-rc1: Prüfung abgeschlossen, Freigabe erteilt, am 20.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1) veröffentlicht (Leistung nur unter Fremdlast gemessen). Stabile Version: siehe unten |
 
 ### Nach 1.21.0-rc1 – nächste Generation (🧪 in der Vorabversion 1.21.0-rc2 veröffentlicht)
 
-Die Einordnung „Draft-PR“ in den Tabellen dieses Abschnitts heißt seit dem 29.11.2026: in der experimentellen Vorabversion [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) enthalten, in keiner stabilen Version.
+Die Einordnung „Draft-PR“ in den Tabellen dieses Abschnitts heißt seit dem 29.11.2026: in der Vorabversion [1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) enthalten, seit 1.21.0 auch in der stabilen Version (Funktionsebene dort ab Werk aus, TriCore-Codebelege je Fund gekennzeichnet). Die Tabellen sind der Verlauf der Qualitätsphasen.
 
 Zweig `feat/post-rc1-recognition-nextgen`, Draft-PR, Bericht [ENTWICKLUNG_NEXTGEN.md](docs/ENTWICKLUNG_NEXTGEN.md).
 Kein Teil davon ist unabhängig validiert; gemessen nur an den Entwicklungsdaten, der Holdout nur als Regression.
@@ -313,23 +314,28 @@ Letzter Schreibsicherheits-Fix vor rc2, keine Erkennungsarbeit. Einzelheiten:
 | Letzter Schreibsicherheits-Fix: Zellbreite gespeicherter Achsen | 🧪 in 1.21.0-rc2, getestet ([§ 4a](docs/EDIT_SAFETY_REVIEW.md#4a-zellbreite-gespeicherter-achsen-rc2-release-fix)) |
 | Probelauf und Installer-QA für rc2 auf frischen Runnern | ✅ bestanden ([Vorlage rc2](docs/RELEASE_READINESS_RC2.md) § 5) |
 | Veröffentlichung als Pre-Release (nie „Latest“, stabiler Kanal bietet sie nicht an) | 🧪 Freigabe erteilt, am 29.11.2026 als [Pre-Release](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2) veröffentlicht; Latest bleibt 1.20.1 |
-| Danach: Rückmeldungen und lokale Testberichte der Tester sammeln | 📋 ab jetzt |
+| Danach: Rückmeldungen und lokale Testberichte der Tester sammeln | keine eingegangen (Stand 02.12.2026) |
 
 ### 1.21.0 stabil
 
-Keine großen Qualitätsphasen mehr. Bekannte Sicherheitsprobleme gelten nicht dadurch als behoben, dass eine Warnung
-angezeigt wird.
+Keine weitere öffentliche Testversion (kein rc3): Entscheidung vom 02.12.2026, Einzelheiten in
+[STABLE_1.21.0.md](docs/STABLE_1.21.0.md). Bekannte Sicherheitsprobleme gelten nicht dadurch als behoben, dass eine
+Warnung angezeigt wird.
 
-| Punkt | Voraussetzung |
+| Punkt | Stand |
 |---|---|
-| Rückmeldungen und Testberichte zu rc2 auswerten | Tester mit eigener Firmware und Definition |
-| Echte Blocker beheben (Datenverlust, Absturz, Schreibsicherheit, Installer, Update) | nur belegte Fehler, keine neue Erkennungsarbeit |
-| Schreibsicherheit erneut prüfen | alle Schreibwege, synthetische Gegenbeispiele |
-| Installations- und Update-Wege erneut prüfen | frische Runner; Update von 1.20.1 und von rc2; stabiler Kanal |
-| Unabhängige Validierung im Umfang der standardmäßig eingeschalteten Funktionen | neue, rechtmäßig nutzbare Referenzdaten; ohne sie bleiben Funktionen experimentell oder ausgeschaltet |
-| Abschließende Stable-Prüfung und ausdrückliche Freigabe | ⛔ |
+| Rückmeldungen zu rc1/rc2 | keine externen Issues, Diskussionsbeiträge oder Testberichte |
+| Belegte Fehler aus der eigenen Stable-Prüfung (Start mit beschädigten Daten, Update-Abbruch, Projekte, Analyse, Versionsvergleich, Unterstützungsübersicht, Wiederherstellungsprojekte, Smart Transfer, Definitionseditor, Fingerprint-Bibliothek) | ✅ behoben mit Regressionstests (Issues #39, #42–#59) |
+| Funktionshypothesen ab Werk aus (E1), TriCore-Codebelege je Fund gekennzeichnet (E2) | ✅ umgesetzt, Tests |
+| Schreibsicherheit, vollständige Tests, Installations-, Update- und Rollback-Wege, Release-Probelauf | abschließende Prüfung auf dem unveränderten Release-Commit ([STABLE_1.21.0.md](docs/STABLE_1.21.0.md)) |
+| Unabhängige Validierung | ❌ nicht vorhanden; nicht ausreichend belegte Funktionen sind experimentell gekennzeichnet oder ab Werk aus |
+| Veröffentlichung | nur nach ausdrücklicher Freigabe |
 
 ### 1.22.0 und später (Reihenfolge = Priorität, ohne Termine)
+
+**Pausiert bis zur Veröffentlichung von 1.21.0 stabil.** Der Entwicklungszweig der nächsten Generation ist nicht
+veröffentlicht. Eine Einbindung von ECU Map Core ist nicht vorgesehen; die zugehörigen Issues (#31, #34–#37) bleiben
+als zurückgestellte Aufgaben offen.
 
 Themen: KI-Modelle und Training nur mit rechtmäßig nutzbaren Daten (nie mit privaten Daten des Datengebers), mehr
 Referenzen, EDC16/EDC17/MED17, MD1/MG1, Simos/SID, Getriebesteuergeräte, Funktionsidentifikation, gemeinsame Achsen
@@ -391,9 +397,9 @@ als viele scheinbar erkannte mit falschen Angaben.
 
 | Stufe | Inhalt | Stand |
 |---|---|---|
-| 1 | Lage, Form, Zellbreite, Achsen aus Programmcode und Datensätzen | 🧪 1.21.0-rc1 (Teil der Familien), 🟠 Ausbau |
-| 2 | Datentyp je Eigenschaft mit Status und Quelle | 🟠 nach rc1 |
-| 3 | Funktion aus Definitionen und Beziehungen, nie aus Werten | 🟠 Prototyp |
+| 1 | Lage, Form, Zellbreite, Achsen aus Programmcode und Datensätzen | ✅ 1.21.0 (Teil der Familien; TriCore-Codebelege ⚗️) |
+| 2 | Datentyp je Eigenschaft mit Status und Quelle | ✅ 1.21.0 |
+| 3 | Funktion aus Definitionen und Beziehungen, nie aus Werten | ⚗️ 1.21.0, ab Werk aus |
 | 4 | Physikalische Umrechnung aus Programmcode (z. B. Konstanten von Umrechnungsroutinen) oder aus Definitionen verwandter Softwarestände | 📋 geplant; braucht Referenzen mit Umrechnung je Familie |
 | 5 | Unabhängige Validierung je Familie mit vorab eingefrorener Testgruppe | 📋 wartet auf rechtmäßig nutzbare Daten |
 

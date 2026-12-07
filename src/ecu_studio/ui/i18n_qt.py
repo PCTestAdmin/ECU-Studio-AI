@@ -6,7 +6,7 @@ active nothing is patched. With English active:
 - text setters and painted text (labels, buttons, titles, tooltips, status bar, tabs, headers,
   message boxes, input/file dialogs) translate their argument,
 - every window is translated again when it is shown (covers texts given to
-  constructors),
+  constructors, including the rows and headers of tree widgets),
 - combo boxes SHOW the translation but keep returning the original value from
   currentText()/itemText(), and accept original values in setCurrentText()/
   findText(): program logic and saved projects stay language-independent.
@@ -16,7 +16,8 @@ from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QAction, QPainter
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QDockWidget, QFileDialog, QGroupBox,
                                QInputDialog, QLabel, QLineEdit, QMenu, QMenuBar, QMessageBox, QPlainTextEdit,
-                               QStatusBar, QTableWidget, QTabWidget, QTextEdit, QToolBar, QToolButton, QWidget)
+                               QStatusBar, QTableWidget, QTabWidget, QTextEdit, QToolBar, QToolButton, QTreeWidget,
+                               QTreeWidgetItem, QTreeWidgetItemIterator, QWidget)
 from ..core import i18n
 from ..core.i18n import t
 
@@ -53,6 +54,34 @@ def _wrap_static(cls, name, positions):
                 kwargs[k] = t(kwargs[k])
         return original(*args, **kwargs)
     setattr(cls, name, staticmethod(patched))
+
+
+def _wrap_labels(cls, name):
+    """Header setters taking a list of texts (QTreeWidget.setHeaderLabels)."""
+    original = getattr(cls, name)
+
+    def patched(self, labels, *args):
+        return original(self, [t(x) if isinstance(x, str) else x for x in labels], *args)
+    setattr(cls, name, patched)
+
+
+def translate_tree_items(tree: QTreeWidget) -> None:
+    """Header and every row of a tree widget (rows are often created with their texts in the constructor).
+    Program logic reads rows through item data (UserRole), never through the shown text."""
+    header = tree.headerItem()
+    for col in range(tree.columnCount()):
+        if header.text(col):
+            header.setText(col, t(header.text(col)))
+    it = QTreeWidgetItemIterator(tree)
+    while it.value() is not None:
+        item = it.value()
+        for col in range(item.columnCount()):
+            text, tip = item.text(col), item.toolTip(col)
+            if text and t(text) != text:
+                item.setText(col, t(text))
+            if tip and t(tip) != tip:
+                item.setToolTip(col, t(tip))
+        it += 1
 
 
 def _patch_combo():
@@ -121,46 +150,52 @@ def _patch_combo():
 
 def translate_tree(root: QWidget) -> None:
     """Translate texts of a shown window that were set through constructors."""
-    widgets = [root] + root.findChildren(QWidget)
-    for w in widgets:
-        if w.isWindow() and w.windowTitle():
-            w.setWindowTitle(w.windowTitle())
-        if w.toolTip():
-            w.setToolTip(w.toolTip())
-        if isinstance(w, QLabel) and w.text():
-            w.setText(w.text())
-        elif isinstance(w, QAbstractButton) and w.text() and not isinstance(w, QToolButton):
-            w.setText(w.text())
-        elif isinstance(w, QGroupBox) and w.title():
-            w.setTitle(w.title())
-        elif isinstance(w, QLineEdit) and w.placeholderText():
-            w.setPlaceholderText(w.placeholderText())
-        elif isinstance(w, QTabWidget):
-            for i in range(w.count()):
-                w.setTabText(i, w.tabText(i))
-        elif isinstance(w, QDockWidget) and w.windowTitle():
-            w.setWindowTitle(w.windowTitle())
-        elif isinstance(w, QComboBox):
-            model = w.model()
-            for i in range(w.count()):
-                if isinstance(w.itemData(i, ORIGINAL), str):
-                    continue
-                index = model.index(i, 0)
-                shown = index.data(Qt.ItemDataRole.DisplayRole)
-                if isinstance(shown, str) and t(shown) != shown:
-                    w.setItemData(i, shown, ORIGINAL)
-                    model.setData(index, t(shown), Qt.ItemDataRole.DisplayRole)
-        elif isinstance(w, QTableWidget):
-            for i in range(w.columnCount()):
-                item = w.horizontalHeaderItem(i)
-                if item and item.text():
-                    item.setText(t(item.text()))
-        elif isinstance(w, (QPlainTextEdit, QTextEdit)) and w.isReadOnly():
-            text = w.toPlainText()
-            if text and t(text) != text:
-                w.setPlainText(text)
-        if isinstance(w, (QMenu, QMenuBar, QToolBar)) or w.isWindow():
-            _translate_actions(w)
+    for w in [root] + root.findChildren(QWidget):
+        translate_widget(w)
+
+
+def translate_widget(w: QWidget) -> None:
+    """One widget's own texts (constructor texts never pass the patched setters)."""
+    if w.isWindow() and w.windowTitle():
+        w.setWindowTitle(w.windowTitle())
+    if w.toolTip():
+        w.setToolTip(w.toolTip())
+    if isinstance(w, QLabel) and w.text():
+        w.setText(w.text())
+    elif isinstance(w, QAbstractButton) and w.text() and not isinstance(w, QToolButton):
+        w.setText(w.text())
+    elif isinstance(w, QGroupBox) and w.title():
+        w.setTitle(w.title())
+    elif isinstance(w, QLineEdit) and w.placeholderText():
+        w.setPlaceholderText(w.placeholderText())
+    elif isinstance(w, QTabWidget):
+        for i in range(w.count()):
+            w.setTabText(i, w.tabText(i))
+    elif isinstance(w, QDockWidget) and w.windowTitle():
+        w.setWindowTitle(w.windowTitle())
+    elif isinstance(w, QComboBox):
+        model = w.model()
+        for i in range(w.count()):
+            if isinstance(w.itemData(i, ORIGINAL), str):
+                continue
+            index = model.index(i, 0)
+            shown = index.data(Qt.ItemDataRole.DisplayRole)
+            if isinstance(shown, str) and t(shown) != shown:
+                w.setItemData(i, shown, ORIGINAL)
+                model.setData(index, t(shown), Qt.ItemDataRole.DisplayRole)
+    elif isinstance(w, QTableWidget):
+        for i in range(w.columnCount()):
+            item = w.horizontalHeaderItem(i)
+            if item and item.text():
+                item.setText(t(item.text()))
+    elif isinstance(w, QTreeWidget):
+        translate_tree_items(w)
+    elif isinstance(w, (QPlainTextEdit, QTextEdit)) and w.isReadOnly():
+        text = w.toPlainText()
+        if text and t(text) != text:
+            w.setPlainText(text)
+    if isinstance(w, (QMenu, QMenuBar, QToolBar)) or w.isWindow():
+        _translate_actions(w)
 
 
 def _translate_actions(w: QWidget) -> None:
@@ -177,9 +212,14 @@ def _translate_actions(w: QWidget) -> None:
 
 class _ShowFilter(QObject):
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Type.Show and isinstance(obj, QWidget) and (obj.isWindow() or isinstance(obj, QMenu)):
+        if event.type() == QEvent.Type.Show and isinstance(obj, QWidget):
             try:
-                translate_tree(obj)
+                if obj.isWindow() or isinstance(obj, QMenu):
+                    translate_tree(obj)
+                else:
+                    # Widgets added to a window that is already open (editor tabs, panels filled later) are
+                    # shown on their own: translated then, so nothing depends on being hidden at window start.
+                    translate_widget(obj)
             except RuntimeError:
                 pass
         return False
@@ -201,6 +241,8 @@ def install(app: QApplication, code: str) -> None:
     _wrap(QTabWidget, 'setTabText', (1,)); _wrap(QTabWidget, 'setTabToolTip', (1,))
     _wrap(QTabWidget, 'addTab', (1, 2)); _wrap(QTabWidget, 'insertTab', (2, 3))
     _wrap(QTableWidget, 'setHorizontalHeaderLabels'); _wrap(QTableWidget, 'setVerticalHeaderLabels')
+    _wrap_labels(QTreeWidget, 'setHeaderLabels')
+    _wrap(QTreeWidgetItem, 'setText', (1,)); _wrap(QTreeWidgetItem, 'setToolTip', (1,))
     _wrap(QAction, 'setText'); _wrap(QAction, 'setToolTip'); _wrap(QAction, 'setStatusTip'); _wrap(QAction, 'setIconText')
     _wrap(QMenu, 'addAction', (0, 1))   # addAction(text, ...) and addAction(icon, text, ...)
     _wrap(QMenu, 'setTitle'); _wrap(QMenu, 'addMenu'); _wrap(QMenuBar, 'addMenu')

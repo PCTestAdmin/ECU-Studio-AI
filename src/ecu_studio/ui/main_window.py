@@ -6,6 +6,7 @@ import numpy as np
 import os
 import json
 import urllib.request
+import uuid
 from pathlib import Path
 from bisect import bisect_left, bisect_right
 from datetime import datetime
@@ -92,6 +93,14 @@ TIER_FILTERS=('Alle Belege',*EVIDENCE_LEVELS,'Geprüft / aus Definition','Noch n
 AXIS_FILTERS=('Gemeinsame Achse','Achsenreferenz ungeklärt')
 FUNCTION_FILTERS=('Funktion unbekannt','Funktion vermutet','Widersprüchliche Funktionsbelege')
 TIER_FILTERS=TIER_FILTERS+AXIS_FILTERS+FUNCTION_FILTERS
+# 1.21.0 Stable (decision E1): function hypotheses (core/function_id) are off by default. Without a definition they
+# name unknown functions wrongly; shown only after the user switches them on (stored only when switched).
+FUNCTION_HYPOTHESES_KEY='recognition/function_hypotheses'
+
+
+def setting_enabled(value)->bool:
+    """QSettings booleans come back as bool, 'true'/'false' (registry, INI) or None."""
+    return value is True or (isinstance(value,str) and value.strip().lower() in ('true','1')) or value==1
 
 
 def tier_matches(m,choice:str,overlaps:bool=False)->bool:
@@ -105,6 +114,14 @@ def tier_matches(m,choice:str,overlaps:bool=False)->bool:
     if choice==TIER_FILTERS[6]:return bool(dtype_doubt(m))
     if choice==TIER_FILTERS[7]:return overlaps
     return evidence_level(m)==choice
+
+
+def _written_by_us(own:dict)->bool:
+    """#55: the window's recovery file still holds exactly the bytes this window wrote last (ownership check)."""
+    try:
+        return hashlib.sha256(own['path'].read_bytes()).hexdigest()==own['sha256']
+    except OSError:
+        return False
 
 
 class ScanWorker(QThread):
@@ -451,7 +468,7 @@ class Window(QMainWindow):
         self.kind_filter.currentIndexChanged.connect(self.refresh_map_list)
         filters.addWidget(self.kind_filter,2)
         self.tier_filter=QComboBox()
-        self.tier_filter.addItems(TIER_FILTERS)
+        self.tier_filter.addItems(self._tier_filter_items())
         self.tier_filter.setToolTip('Nach Art des Belegs filtern: Code, gespeicherte Struktur oder nur Datenmuster '
                                     '(keine Wahrscheinlichkeit, nicht unabhängig validiert)')
         self.tier_filter.currentIndexChanged.connect(self.refresh_map_list)
@@ -820,7 +837,11 @@ class Window(QMainWindow):
         act(tools,"Achsen und Log-Eingangssignale …",self.edit_axes)
         act(tools,"Bearbeitungsrezept ausführen …",self.execute_recipe)
         act(tools,"Intelligente Kennfeldsuche (Struktur + Referenz)",self.scan_maps,"Ctrl+K")
-        act(tools,"Funktionsgraph: zusammengehörige Kennfelder …",self.show_function_graph,"Ctrl+Shift+U")
+        act(tools,"Funktionsgraph: zusammengehörige Kennfelder (experimentell) …",self.show_function_graph,"Ctrl+Shift+U")
+        self.function_hypotheses_action=act(tools,'Funktionshypothesen anzeigen (experimentell)',
+                                            self.set_function_hypotheses)
+        self.function_hypotheses_action.setCheckable(True)
+        self.function_hypotheses_action.setChecked(self.function_hypotheses_enabled())
         act(tools,"Signal-Tracing: Achseingänge aus dem Code …",self.show_signal_trace)
         self.scan32_action=act(tools,'Zusätzliche 32-Bit-Rohsuche (experimentell)',lambda checked:None)
         self.scan32_action.setCheckable(True)
@@ -1303,9 +1324,33 @@ class Window(QMainWindow):
             self._function_key,self._function_hyps=key,identify(self.maps,rels)
         return self._function_hyps
 
+    def function_hypotheses_enabled(self) -> bool:
+        """Decision E1 (1.21.0 Stable): function hypotheses are shown only after the user switched them on."""
+        return setting_enabled(self.settings.value(FUNCTION_HYPOTHESES_KEY,False))
+
+    def _tier_filter_items(self) -> list:
+        """Review filters; the function filters only while function hypotheses are switched on (E1)."""
+        return [f for f in TIER_FILTERS if f not in FUNCTION_FILTERS or self.function_hypotheses_enabled()]
+
+    def set_function_hypotheses(self, checked: bool):
+        """Menu switch (experimental): store the choice, rebuild the review filters, refresh the selected table."""
+        self.settings.setValue(FUNCTION_HYPOTHESES_KEY,bool(checked))
+        current=self.tier_filter.currentText()
+        self.tier_filter.blockSignals(True)
+        self.tier_filter.clear()
+        items=self._tier_filter_items()
+        self.tier_filter.addItems(items)
+        self.tier_filter.setCurrentIndex(items.index(current) if current in items else 0)
+        self.tier_filter.blockSignals(False)
+        self.refresh_map_list()
+        self.on_map_selection(show_table=False)   # returns at once without image or selection
+
     def _function_hypothesis(self, m) -> str:
         """Function of the selected table with status, evidence, reason for "unbekannt", held-back candidates
-        and contradictions; '' when there is nothing to say (no relation at all)."""
+        and contradictions; '' when there is nothing to say (no relation at all) or while function hypotheses
+        are switched off (E1)."""
+        if not self.function_hypotheses_enabled():
+            return ''
         index=next((i for i,x in enumerate(self.maps) if x is m),None)
         if index is None:return ''
         h=self._function_hypotheses()[index]
@@ -1712,12 +1757,13 @@ class Window(QMainWindow):
                          'Markenspezifische Trainingsabdeckung darf aus ECU-Plattformen nicht abgeleitet werden.')
             label.setWordWrap(True);layout.addWidget(label)
             table=QTableWidget(len(BRANDS),4,dialog)
+            from ..core.i18n import t as translated
             table.setHorizontalHeaderLabels(['Marke','Öffentliche Quellen','Fachlich freigegebene Trainingspaare','Status'])
             for i,brand in enumerate(BRANDS):
                 count=sum(entry['brand']==brand for entry in entries)
                 for j,value in enumerate([brand,str(count),'Nicht nachgewiesen',
                     'Import geprüfter Firmware/Definition-Paare erforderlich']):
-                    table.setItem(i,j,QTableWidgetItem(value))
+                    table.setItem(i,j,QTableWidgetItem(translated(value)))
             table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             table.horizontalHeader().setStretchLastSection(True)
             table.resizeColumnsToContents()
@@ -2785,8 +2831,8 @@ class Window(QMainWindow):
         except SourceMismatchError as exc:
             if exc.backup is None:raise
             # #49: the file at the stored path is not the original, but the project's own copy is (SHA-256).
-            why=('hat einen anderen Inhalt als beim Speichern des Projekts' if exc.reason=='mismatch'
-                 else 'kann nicht gelesen werden')
+            why={'mismatch':'hat einen anderen Inhalt als beim Speichern des Projekts',
+                 'unsupported':'ist größer als 128 MiB und wird nicht gelesen'}.get(exc.reason,'kann nicht gelesen werden')
             answer=QMessageBox.question(self,'Originaldatei abweichend',
                 f'Die Originaldatei {exc.source} {why}.\n\nDas Projekt enthält eine geprüfte Sicherung des richtigen '
                 f'Originals (SHA-256 stimmt):\n{exc.backup}\n\nProjekt mit dieser Sicherung öffnen? Die externe Datei '
@@ -3090,12 +3136,13 @@ class Window(QMainWindow):
         outer.addWidget(QLabel('Zuordnungen stammen aus vorhandenen Definitionen. Nähe und Form sind KEIN Funktionsnachweis.'))
         tree=QTreeWidget(dialog)
         tree.setHeaderLabels(['Gruppe / Kennfeld','Offset','Typ','Status'])
+        from ..core.i18n import t as tr                     # group title, then the count (no catalog template for that)
         tree.setAlternatingRowColors(True)
         tree.setColumnWidth(0,430)
         tree.setColumnWidth(1,130)
         tree.setColumnWidth(2,180)
         for group in groups:
-            node=QTreeWidgetItem(tree,[f'{group.title} ({len(group.indices)})','',group.basis,
+            node=QTreeWidgetItem(tree,[f'{tr(group.title)} ({len(group.indices)})','',group.basis,
                                        f'{group.verified_members} geprüft'])
             node.setToolTip(0,group.note)
             for i in group.indices:
@@ -3731,13 +3778,34 @@ class Window(QMainWindow):
     def autosave(self):
         if not self.image or self.project_state()==self.saved_fingerprint:
             return
-        # Reuse the durable project format and exact original backup. Recovery
-        # files never replace an explicit save or change the saved fingerprint.
-        path=(Path(self.project_path).with_name(Path(self.project_path).stem+'.recovery.ecustudio')
-              if self.project_path else Path.home()/'.ecu_studio_ai'/'recovery'/f'{self.image.digest}.ecustudio')
+        # Reuse the durable project format and exact original backup. Recovery files never replace an explicit save or
+        # change the saved fingerprint (#55): they live only in the program's own recovery folder, one file per window
+        # and workspace with a random ID (project name and firmware hash in the name keep it findable). A file there
+        # is only replaced while it still holds exactly what this window wrote; otherwise a new file is created.
+        key=(str(self.project_path or ''),self.image.digest)
+        own=getattr(self,'_recovery',None)
+        if own is not None and (own['key']!=key or not _written_by_us(own)):
+            own=None
         try:
-            save_project(str(path),self.image,self.maps,self.bookmarks,self.notes.toPlainText(),self.snapshots,reviews=self.reviews)
-            self.statusBar().showMessage('Automatisches Wiederherstellungsprojekt gespeichert',4000)
+            if own is None:
+                stem=(Path(self.project_path).stem if self.project_path else 'unbenannt')[:60]
+                for _ in range(3):
+                    path=(Path.home()/'.ecu_studio_ai'/'recovery'/
+                          f'{stem}-{self.image.digest[:12]}-{uuid.uuid4().hex[:12]}.ecustudio')
+                    try:          # create-if-absent: an existing file is never replaced
+                        save_project(str(path),self.image,self.maps,self.bookmarks,self.notes.toPlainText(),
+                                     self.snapshots,reviews=self.reviews,overwrite=False)
+                        break
+                    except FileExistsError:
+                        continue
+                else:
+                    raise FileExistsError(str(path))
+            else:
+                path=own['path']
+                save_project(str(path),self.image,self.maps,self.bookmarks,self.notes.toPlainText(),self.snapshots,
+                             reviews=self.reviews)
+            self._recovery={'key':key,'path':path,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+            self.statusBar().showMessage(f'Automatisches Wiederherstellungsprojekt gespeichert: {path}',6000)
         except Exception as exc:
             self.statusBar().showMessage(f'Automatische Sicherung fehlgeschlagen: {exc}',8000)
 

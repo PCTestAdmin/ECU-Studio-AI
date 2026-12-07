@@ -2750,8 +2750,8 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 - Fahrzeug: BMW – Motor N55 (eigene Messdaten: A2L-Projekte des privaten Messbestands (nur Linie))
 - Steuergeräteidentifikation: 18 von 18 Abbildern (9 Vollflash, 9 Kalibrierbereiche) über die Bosch-EPK benannt: 14 × MEVD17.2, 4 × nur Plattform MED17 (Messung rc2). Seit 1.22 nennen diese 4 MEVD17.2 als Alternative mit Beleg (EPK-Projekt), nicht als Ergebnis.
 - Fahrzeugidentifikation: Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.
-- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.
-- Funktionsidentifikation: QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 stabil ab Werk aus (Vorschlag E1).
+- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.
+- Funktionsidentifikation: QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).
 - Skalierung und Einheiten: Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition.
 - Kalibrierungsbearbeitung: Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.
 - Checksum-Prüfung: MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt.
@@ -2777,7 +2777,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 - Fahrzeug: BMW – B38 (z. B. 218i), B48 (z. B. 220i); F20/F22/F30/F32/F46/F48 (Drittquelle (nicht vom Hersteller): Leebmann24, Teileseite DME MEVD17.2.3, https://www.leebmann24.com/hr/en/product/bmw-base-control-unit-dme-mevd-1723-10092612)
 - Steuergeräteidentifikation: Seit 1.22 46 von 46 Abbildern als MEVD17.2.3 benannt (EPK „MEVD“ + Klartext; Regel an diesen Entwicklungsdaten entworfen, nicht unabhängig). Mit rc2 nur „MEVD“.
 - Fahrzeugidentifikation: Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.
-- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.
+- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.
 - Skalierung und Einheiten: Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition.
 - Kalibrierungsbearbeitung: Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.
 - Checksum-Prüfung: MED17/EDC17-Blöcke rechnerisch implementiert (EDC17CP09: 8 von 11 Strukturen bestätigt); OEM-Nachweis fehlt.
@@ -4096,8 +4096,8 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 - Fahrzeug: BMW – Motoren N53, N54, N43 (eigene Messdaten: A2L-Projekte des privaten Messbestands (nur Linie))
 - Steuergeräteidentifikation: Aus der Datei 0 von 62 Abbildern bestimmbar (keine Kennung); Identität über die EPK-Prüfung einer passenden A2L (Messung rc2).
 - Fahrzeugidentifikation: Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.
-- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.
-- Funktionsidentifikation: QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 stabil ab Werk aus (Vorschlag E1).
+- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.
+- Funktionsidentifikation: QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).
 - Skalierung und Einheiten: Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition.
 - Kalibrierungsbearbeitung: Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.
 - Checksum-Prüfung: Kein Verfahren für diese Familie.
@@ -4137,7 +4137,7 @@ Eine aufgeführte Familie heißt **nicht**, dass ihre Kennfelder zuverlässig er
 - Fahrzeug: BMW – Motor N52 (eigene Messdaten: A2L-Projekte des privaten Messbestands (nur Linie))
 - Steuergeräteidentifikation: Aus der Datei 0 von 35 Abbildern bestimmbar; Identität über die EPK-Prüfung einer passenden A2L (Messung rc2).
 - Fahrzeugidentifikation: Die App bestimmt kein Fahrzeug. Aufgeführte Fahrzeuge sind Katalogangaben mit Quelle.
-- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80; experimentell gekennzeichnet.
+- Codegestützte Erkennung: TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.
 - Skalierung und Einheiten: Datentyp ohne Definition gemessen; Faktor und Einheit nur aus einer Definition.
 - Kalibrierungsbearbeitung: Bearbeitung über Definition oder geprüfte Funde, zentrale Schreibprüfung (synthetisch aller Schreibwege getestet); unabhängig von der Familie. Keine Flashfreigabe.
 - Checksum-Prüfung: Kein Verfahren für diese Familie.

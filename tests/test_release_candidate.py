@@ -391,8 +391,10 @@ def test_workflow_publishes_a_candidate_only_as_pre_release_after_the_guard():
     assert 'app_version $tag channel' in WORKFLOW and 'app_version $tag windows' in WORKFLOW
     assert "m.version('ecu-studio-ai')" in WORKFLOW and '/DAppFileVersion=' in WORKFLOW
     assert 'FilePrivatePart' in WORKFLOW and "'dist\\ECU-Studio-AI\\ECU-Studio-AI.exe'" in WORKFLOW
-    # The update test still starts from the last STABLE release.
-    assert WORKFLOW.count('--exclude-pre-releases') == 2
+    # The update test still starts from the last STABLE release: chosen once in previous-release, used by update-test.
+    previous = WORKFLOW[WORKFLOW.index('\n  previous-release:\n'):WORKFLOW.index('\n  update-test:\n')]
+    assert WORKFLOW.count('--exclude-pre-releases') == 1 and '--exclude-pre-releases' in previous
+    assert 'OLD: ${{ needs.previous-release.outputs.old }}' in WORKFLOW
 
 
 def test_installer_needs_a_numeric_file_version_for_a_candidate():

@@ -148,8 +148,10 @@ def test_axis_change_resets_review_but_text_edits_keep_it():
     image, maps = _image(), _maps()
     m = _verified(maps[0])
     assert not propose(image, m, {'verified': True}, axis_y=AxisSpec(0x210, 'u16')).proposed.verified
-    kept = propose(image, m, {'name': 'Neuer Name', 'notes': 'Notiz', 'unit': 'bar', 'verified': True})
+    kept = propose(image, m, {'name': 'Neuer Name', 'notes': 'Notiz', 'verified': True})
     assert kept.proposed.verified and not any('zurückgesetzt' in w for w in kept.warnings)
+    # #58 (1.21.0 Stable): a changed physical unit is no text edit; it resets the review like scaling does
+    assert not propose(image, m, {'unit': 'bar', 'verified': True}).proposed.verified
 
 
 def test_stored_axis_address_can_be_removed():

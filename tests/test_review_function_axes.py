@@ -35,6 +35,8 @@ def test_review_filters_detail_text_and_graph(tmp_path, monkeypatch):
     image = BinaryImage(bytes(0x4000))
     w.load_state(image, maps, [], '', None)
     assert TIER_FILTERS[-5:] == AXIS_FILTERS + FUNCTION_FILTERS
+    w.function_hypotheses_action.trigger()          # E1: off by default, switched on through the menu
+    assert w.function_hypotheses_action.isChecked()
 
     def shown(choice):
         w.tier_filter.setCurrentText(choice)

@@ -63,8 +63,81 @@
   anstelle von v113 (Holdout +80/0, mit Suche +302 bei 306 gewonnen / 4 verloren; vorerst zu langsam, braucht
   Batch-Ranking und eigene Freigabe). Bericht: [docs/KI_PAKET_D_1.22.md](docs/KI_PAKET_D_1.22.md).
 
-## Unveröffentlicht (für 1.21.0)
+## Unveröffentlicht (nach 1.21.0, bereits auf main)
 
+- **Englische Oberfläche ohne deutsche Reste:** Rechte Analyseleiste (Tooltips der Kennfeldliste, Präzisions- und
+  Strukturnotizen, Achsenangaben), 2D-/3D-/Hex-Ansicht samt gezeichneter Texte, Versionsvergleich, Smart Map Transfer,
+  mathematischer Kennfeldabgleich, Kennfeldgruppen, Funktionsgraph, Integritäts- und Quellenberichte zeigen auf
+  Englisch keine deutschen Texte mehr. Ursachen statt Einzelfälle behoben:
+  - Übersetzung: Notizen aus mehreren Sätzen werden Satz für Satz übersetzt; eine einzeilige Vorlage greift nicht
+    mehr über mehrere Zeilen eines Tooltips; Vorlagen für ganze `·`-Statuszeilen gehen der Zerlegung in Teile vor;
+    angehängte Notizen (mit führendem Leerzeichen im Katalog) gelten auch als eigenständiger Satz.
+  - Qt: Kopfzeilen und Einträge von Baumansichten werden übersetzt; Elemente, die erst nach dem Öffnen eines
+    Fensters erscheinen (Editor-Tabs), werden beim Anzeigen übersetzt. Programmlogik liest weiter die Originalwerte.
+  - Katalog: rund 100 neue Einträge; `i18n_extract` erfasst jetzt auch Spaltenköpfe, Baumzeilen und einzelne Wörter
+    in Tabellenköpfen (`Rangwert`, `Quelloffset`).
+  - Neuer Test `tests/test_english_ui_audit.py`: öffnet das echte Hauptfenster auf Englisch mit dem synthetischen
+    Showcase, jede Analyseansicht und jeden Dialog mit Daten, und sammelt alle sichtbaren Texte, Tooltips,
+    Tabellenzellen, Baumzeilen, Statusmeldungen und gezeichneten Texte. Nichts wird ausgeblendet; ausgenommen sind
+    nur Daten (Dateiname) und zitierter Lizenztext.
+  - Programmansichten mit den Korrekturen neu erzeugt und für die nächste veröffentlichte Version unter
+    `docs/brand/next-release/` abgelegt; die README zeigt bis dahin weiter die Ansichten der stabilen Version 1.21.0.
+  - Die deutsche Oberfläche ist unverändert (ohne Englisch wird nichts gepatcht); Programmlogik und gespeicherte
+    Projekte bleiben sprachunabhängig.
+- **Downloadstatistik ([docs/DOWNLOAD_STATISTICS.md](docs/DOWNLOAD_STATISTICS.md)):** Release-Workflow und
+  Installer-QA laden veröffentlichte Dateien nicht mehr in jedem Job neu. Ein Job holt sie einmal, aus einem Cache mit
+  an die SHA-256 gebundenem Schlüssel; jede Wiederverwendung wird gegen GitHubs Digest und die veröffentlichte
+  `.sha256` geprüft, eine beschädigte Kopie verworfen. Eigene Abrufe und Cache-Treffer werden protokolliert
+  (`ledger-*`-Artefakte, keine Nutzerdaten). Nach der Veröffentlichung prüft der Workflow die veröffentlichten Dateien
+  über ihren GitHub-Digest und das reale Update-Angebot der Vorversion, ohne Download. Neues Werkzeug
+  `python -m ecu_studio.tools.release_assets` (stdlib). Die Download-Badges sind dauerhaft entfernt, das README
+  nennt keine Downloadzahl mehr (ein Test verhindert ihre Rückkehr); die Zahlen stehen nur in der Downloadstatistik.
+  Bestehende Releases bleiben unverändert.
+  - **Genau ein Validierungsdownload je neuer Veröffentlichung:** Setup und ZIP werden einmal über den öffentlichen
+    Downloadweg geladen und Byte für Byte gegen Build und GitHub-Digest geprüft (`validate-download`, Protokoll
+    `validation-download` im Artefakt `ledger-publish`).
+  - **Validierungsnachweis und Wiederaufnahme:** Jede Phase der Veröffentlichung (veröffentlicht und geprüft,
+    Validierungsdownload je Datei, Update-Angebot) wird als Commit-Status `release-validation/<tag>/<phase>`
+    festgehalten, vor dem Anlegen als `pending`. Ein erneuter Lauf für ein bestehendes Release legt nichts an und
+    lädt nichts hoch. Er holt nur die offenen Prüfungen nach und lädt nie eine bereits bestätigte Datei. Ohne
+    Nachweis, als Entwurf, bei unbestätigter Veröffentlichung oder nachträglich veränderter Datei bricht er ohne
+    Download ab. Die bloße Existenz eines Releases gilt nicht mehr als erfolgreiche Validierung.
+  - **Cache-Übernahme:** Ein Test stellt sicher, dass `release-asset-cache.yml` auf `main` genau die Einträge
+    (Schlüssel und Pfad) anlegt, die Tag-Läufe und `qa/**`-Zweige lesen.
+  - **Cache-Ausfälle:** Cache-Schritte laufen mit `continue-on-error`; jeder Lauf prüft auf einer Kopie des echten
+    Eintrags, dass Offline-Jobs abgeschnittene, fremde und leere Kopien ohne Download ablehnen (`cache-check`).
+  - **Isolierte Prüfung der Veröffentlichung:** `tests/test_release_publish_simulation.py` führt die Skripte des
+    Jobs `publish` gegen ein nachgebildetes GitHub aus (stabil, RC, veränderte Datei, verändertes Fremd-Release,
+    erneute Läufe nach gescheitertem Validierungsdownload oder Update-Angebot, ohne Nachweis, als Entwurf),
+    ohne Tag, Release oder Anfrage an GitHub.
+  - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
+    `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
+- **README neu gestaltet:** englische Hauptseite und vollständige deutsche Fassung (`README.de.md`) mit Banner,
+  echten Programmansichten (synthetische Daten, hell/dunkel), Ablaufgrafik, Ergebnisgrafik der 1.21.0-Messung und
+  Steuergeräteklassen. Einheitliches Bildmaterial unter `docs/brand` mit Erzeugungsskripten, neues Vorschaubild
+  `docs/images/social-preview.png` (ersetzt die überholte Angabe „gemessene Konfidenz“). Keine Downloadzahl;
+  Programmcode unverändert.
+  - Abschnitte „Lokale KI, die Regeln entscheiden“ (die beiden ausgelieferten Modelle mit Trainingsdaten und Rolle,
+    Funktionshypothesen standardmäßig aus, Netzwerkzugriffe nur auf Anforderung) und „Smart Map Transfer“.
+  - Aufklappbereich mit 2D-Bearbeitung, Hex-Editor und Smart-Map-Transfer-Vorschau; alle Programmansichten neu
+    erzeugt, ohne ausgeblendete Bereiche (`render_screens.py`). Die englische Fassung nennt offen, dass 1.21.0 in
+    einzelnen Analysetexten und Dialogen noch Deutsch zeigt.
+  - Steuergerätetabelle trennt Entwicklungsdaten und historischen Holdout; keine Vergleiche mit anderen Programmen.
+
+## 1.21.0 (03.12.2026) – stabile Version
+
+Erste stabile Version der Linie 1.21. Gegenüber 1.20.1 enthält sie alles aus 1.21.0-rc1 und 1.21.0-rc2 (Abschnitte
+unten, Überblick in den [Release Notes](docs/RELEASE_NOTES_1.21.0.md)) und zusätzlich:
+
+- **Entscheidungen für 1.21.0 Stable (docs/STABLE_1.21.0.md, Abschnitt 3):**
+  - **Funktionshypothesen ab Werk aus (E1):** Die Filter „Funktion …“ der Kennfeldliste und der Funktionstext der
+    Detailansicht erscheinen erst nach *Werkzeuge → Funktionshypothesen anzeigen (experimentell)*; die Wahl bleibt
+    gespeichert, der Programmstart speichert nichts. Ist beim Ausschalten ein Funktionsfilter aktiv, zeigt die Liste
+    wieder alle Kennfelder. Achsprüfhilfen bleiben eingeschaltet. Der Funktionsgraph trägt „experimentell“ im Titel.
+  - **TriCore-Codebelege gekennzeichnet (E2):** Funde, die auf den in rc2 neuen Codebelegen beruhen (Kennlinienroutinen,
+    Achsen, die nur der Code als Achse liest, die beiden Achssuchen einer Routine), beginnen in Beleg und Notiz mit
+    „Experimentell (TriCore-Programmcode)“. Funde der vorher veröffentlichten Verfahren bleiben unmarkiert; Geometrie,
+    Herkunft und Prüfstatus ändern sich nicht, und kein Fund erhält dadurch eine Schreibfreigabe.
 - **Stabilität vor 1.21.0 Stable (Issues #42–#52):**
   - **Start trotz beschädigter lokaler Daten (#42):** Lässt sich die Definitionsdatenbank, die Fingerprint-Bibliothek
     oder das Projektverzeichnis nicht öffnen (ungültiges JSON, keine SQLite-Datei, Datei einer neueren Version,
@@ -100,6 +173,31 @@
     deutsch. Die Oberflächentexte stehen jetzt als Deutsch/Englisch-Paare im Dialog, die Katalogtexte kommen aus einer
     geprüften Übersetzungstabelle (`recognition/data/ecu_support_en.json`, mit Vorlagen für die erzeugten Sätze).
     Ein Test schlägt fehl, sobald ein im englischen Dialog gezeigter Text noch deutsch ist.
+  - **Restliche deutsche Katalogtexte (#54):** 17 Texte ohne Umlaute und ohne Wörter der Prüfliste (z. B. Motor- und
+    Quellenangaben, Bedarf, Grenzen der Korrektur) blieben auf Englisch deutsch. Sie sind übersetzt; ein Test verlangt
+    jetzt, dass jeder unübersetzt gebliebene Katalogtext nur aus Namen und Kennungen besteht.
+- **Abschließende Prüfung (Issues #55–#59):**
+  - **Automatische Wiederherstellungsprojekte (#55):** wurden neben dem Projekt als `<Name>.recovery.ecustudio`
+    gespeichert und konnten dort ein gleichnamiges, ausdrücklich gespeichertes Projekt überschreiben; zwei ungespeicherte
+    Arbeitsbereiche mit derselben Firmware teilten sich eine Datei. Sie liegen jetzt nur noch im Programmordner
+    `.ecu_studio_ai\recovery` des Benutzers, je Fenster und Arbeitsbereich eine eigene Datei
+    (`<Projektname>-<SHA-256-Anfang>-<Kennung>.ecustudio`, Pfad in der Statuszeile). Eine Datei wird nur ersetzt,
+    solange sie genau den zuletzt von diesem Fenster geschriebenen Inhalt hat; sonst entsteht eine neue. Vorhandene
+    Wiederherstellungsdateien bleiben unverändert und lassen sich wie bisher als Projekt öffnen.
+  - **Übergroße Originaldatei (#56):** Lag am gespeicherten Pfad statt des Originals eine Datei über 128 MiB, brach das
+    Öffnen ab, ohne die geprüfte Sicherung des Projekts anzubieten. Die Datei wird weiterhin nicht gelesen; das Programm
+    nennt die Größengrenze und bietet nach Rückfrage die per SHA-256 geprüfte Sicherung an. Eine falsche oder ebenfalls
+    zu große Sicherung wird nie übernommen.
+  - **Smart Transfer und Achsrollen (#57):** Die hinterlegten Achsrollen (z. B. Motor- und Turbinendrehzahl) wurden
+    nur beim Umrechnen auf neue Achsen verglichen. Unterschiedliche oder vertauschte Rollen blockieren jetzt auch die
+    direkte Übertragung; fehlen sie bei einem der beiden Kennfelder, nennt der Beleg, dass sie nicht verglichen wurden.
+  - **Definitionseditor und Prüfstatus (#58):** Eine geänderte Einheit des Kennfelds oder einer Achse setzt den
+    Prüfstatus jetzt wie jede andere technische Änderung zurück. Eine erneute Bestätigung gilt nur für den Stand, für
+    den sie gegeben wurde; eine spätere Änderung im Dialog hebt sie wieder auf.
+  - **Fingerprint-Bibliothek (#59):** Speicherten zwei Fenster nacheinander, konnte das zweite die Einträge des ersten
+    verlieren. Gespeichert wird jetzt unter einer Sperrdatei, zusammengeführt mit dem aktuellen Stand auf dem Datenträger
+    (bei gleichen Bytes gilt der zuerst gespeicherte Eintrag) und atomar ersetzt. Eine unlesbare Bibliothek wird nie
+    überschrieben; ist die Sperre belegt, erscheint eine Meldung statt eines Schreibvorgangs.
 - **Support-Matrix aktualisiert und neu aufgebaut:** eine einzige versionierte Quelle
   (`recognition/data/support/catalog.json` und `measurements.json`), daraus erzeugt die App-Daten und
   [docs/ECU_SUPPORT_MATRIX.md](docs/ECU_SUPPORT_MATRIX.md). Status je Funktion (13 Funktionen, z. B. Identifikation,

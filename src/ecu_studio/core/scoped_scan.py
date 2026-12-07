@@ -13,10 +13,10 @@ from .profiles import identify_profile
 from .precision import rank_candidates
 from .axis_records import scan_axis_records, record_axes
 from .curve_records import scan_curve_records
-from .structure_scan import scan_structures, lookup_descriptors, c16x_base
+from .structure_scan import scan_structures, lookup_descriptors, c16x_base, EXPERIMENTAL_CODE_NOTE
 from .tricore_refs import call_descriptors
 from .type_status import open_axis_signs
-from .axis_arrays import scan_count_axes, axis_definitions
+from .axis_arrays import scan_count_axes, axis_definitions, AXIS_LAYOUT
 from .data_regions import data_mask, data_fraction, data_regions, block_size
 from .confidence import apply_confidence
 from .candidate_model import load_model, model_status, score_candidates
@@ -286,6 +286,9 @@ def scan_calibration_candidates(image: BinaryImage, *,
         return []
     stage('Programmcode: Interpolationsaufrufe', 78)
     calls=call_descriptors(raw,lo,hi) if structure_limit>0 and arch.name==TRICORE else {}
+    # 1.21.0 Stable (decision E2): headers of axes that only the TriCore code evidence of 1.21.0-rc2 adds (axes the
+    # code alone reads as axes, axes of code-named curves); their axis candidates carry EXPERIMENTAL_CODE_NOTE.
+    experimental_axes=set()
     if structure_limit>0:
         # Axes named by lookup calls are code-confirmed even without a chain.
         known={ax.header for ax in axes}
@@ -304,9 +307,15 @@ def scan_calibration_candidates(image: BinaryImage, *,
             # Values decide: a record's second count lies inside the span of its first axis.
             if ax and ax.header not in known and not any(ax.offset<e and s<ax.end for s,e in spans):
                 axes.append(ax);known.add(ax.header);spans.append((ax.header,ax.end))
+                return True
+            return False
+        # Only the axis the code alone accepts (breakpoints not strictly increasing), not its strict partner.
+        code_only={id(ax) for c in calls.values() if getattr(c,'axis_state','') for ax in (c.x_axis,c.y_axis)
+                   if ax and not all(b>a for a,b in zip(ax.values,ax.values[1:]))}
         for pair in pairs:
             for ax in pair:
-                add_axis(ax)
+                if add_axis(ax) and id(ax) in code_only:
+                    experimental_axes.add(ax.header)
         axes.sort(key=lambda ax:ax.header)
     stage('Strukturen und Zeilenabstände', 82)
     structures=scan_structures(image,lo,hi,max_results=structure_limit,cancelled=cancelled,
@@ -319,7 +328,8 @@ def scan_calibration_candidates(image: BinaryImage, *,
         accepted={m.offset for m in structures if min(m.rows,m.cols)==1}
         for c in calls.values():
             if getattr(c,'curve','') and c.data in accepted:
-                add_axis(c.x_axis)
+                if add_axis(c.x_axis):
+                    experimental_axes.add(c.x_axis.header)
             elif getattr(c,'curve','') and c.x_axis.header not in known and c.x_axis.count>=ORPHAN_MIN_POINTS:
                 orphans.append(c.x_axis)
         axes.sort(key=lambda ax:ax.header)
@@ -387,10 +397,16 @@ def scan_calibration_candidates(image: BinaryImage, *,
             s=a.candidate_region_start if a.candidate_region_start is not None else a.offset
             if not _overlaps_any(s,a.offset+a.length,_merged(filled)):
                 extra.append(a);filled.append((s,a.offset+a.length));added.append(a.offset)
+                experimental_axes.add(s)
         if diagnostics is not None:diagnostics['curve_orphan_axes']=added
     before=len(kept)
     kept=refuted_by_loads(kept,getattr(calls,'loaded',()))
     if diagnostics is not None:diagnostics['loaded_refuted_patterns']=before-len(kept)
+    for m in lines+extra:
+        if (m.record_layout==AXIS_LAYOUT and m.candidate_region_start in experimental_axes
+                and not m.label_evidence.startswith(EXPERIMENTAL_CODE_NOTE)):
+            m.label_evidence=EXPERIMENTAL_CODE_NOTE+m.label_evidence
+            m.notes=EXPERIMENTAL_CODE_NOTE+m.notes
     result=sorted(kept+lines+extra,key=lambda m:m.offset)
     # Proven non-tables: runs of text strings, and pointer tables of an
     # architecture with a known pointer format (core/region_classes). Only

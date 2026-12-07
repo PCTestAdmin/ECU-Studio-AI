@@ -137,11 +137,79 @@ jobs:
             dist/release-channel.txt
           retention-days: 7
 
+  previous-release:
+    # The last published stable release, fetched at most ONCE per run for both update-test jobs and kept in the
+    # Actions cache under a key bound to its SHA-256 (docs/DOWNLOAD_STATISTICS.md): every download of a release file
+    # raises GitHub's public download counter, so our tests must not download the same file again and again.
+    # Every file is checked against GitHub's digest and, for packages, the published .sha256; a damaged or foreign
+    # cache entry is discarded. Runs on push events of tags and release-dry-run/** only (no pull requests).
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    outputs:
+      old: ${{ steps.old.outputs.old }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: src/ecu_studio
+      - name: Last published stable release (API only, no download)
+        id: old
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"
+          else tag="v$(python3 -c 'import ecu_studio; print(ecu_studio.__version__)')"; fi
+          old="$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | awk -v t="$tag" '$0 != t { print; exit }')"
+          echo "old=$old" >> "$GITHUB_OUTPUT"
+          if [ -n "$old" ]; then
+            echo "key=$(python3 -m ecu_studio.tools.release_assets key --tag "$old" --pattern '*-setup.exe' --pattern '*-windows-x64.zip')" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Neue Version $tag, vorherige stabile Version: ${old:-keine}"
+      - name: Cache of published files (key bound to their SHA-256)
+        if: steps.old.outputs.old != ''
+        uses: actions/cache@v4
+        continue-on-error: true    # cache service unavailable: the fetch below loads the files once instead
+        with:
+          # Same path and key as in release-asset-cache.yml (main), whose entries every tag run may restore.
+          path: release-cache/${{ steps.old.outputs.old }}
+          key: ${{ steps.old.outputs.key }}
+      - name: Fetch once and verify (GitHub digest and published .sha256)
+        if: steps.old.outputs.old != ''
+        run: |
+          set -euo pipefail
+          python3 -m ecu_studio.tools.release_assets fetch --tag "${{ steps.old.outputs.old }}" \
+            --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache \
+            --ledger ledger/previous-release.jsonl --purpose "Release-Workflow: Update- und Installer-Test über ${{ steps.old.outputs.old }}"
+          echo "### Veröffentlichte Dateien ${{ steps.old.outputs.old }} (eigene Downloads und Cache)" >> "$GITHUB_STEP_SUMMARY"
+          python3 -m ecu_studio.tools.release_assets summary ledger/previous-release.jsonl --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Offline test jobs refuse damaged, foreign, expired or missing cache copies (no download)
+        if: steps.old.outputs.old != ''
+        run: |
+          set -euo pipefail
+          python3 -m ecu_studio.tools.release_assets cache-check --tag "${{ steps.old.outputs.old }}" --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.old.outputs.old != ''
+        with:
+          name: previous-release
+          path: release-cache
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-previous-release
+          path: ledger
+          if-no-files-found: ignore
+          retention-days: 90
+
   update-test:
     # Exercise the updater and the resulting installation on clean Windows runners.
     # The legacy application's GUI hand-off is not reproduced here: the script is
     # started directly from an external work directory, as documented below.
-    needs: build
+    # The previous release comes from the job previous-release (artifact), never from a download in this job.
+    needs: [build, previous-release]
     strategy:
       fail-fast: false
       matrix:
@@ -150,11 +218,30 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen     # runners have no interactive desktop
       TAG: ${{ needs.build.outputs.tag }}
+      OLD: ${{ needs.previous-release.outputs.old }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: src/ecu_studio
       - uses: actions/download-artifact@v4
         with:
           name: package
           path: new
+      - uses: actions/download-artifact@v4
+        if: env.OLD != ''
+        with:
+          name: previous-release
+          path: release-cache
+      - name: Previous release from the artifact, verified again (offline, no download)
+        if: env.OLD != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: |
+          python -m ecu_studio.tools.release_assets fetch --offline --tag $env:OLD --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache --dest old --ledger ledger/update-test.jsonl --purpose "Release-Workflow: update-test ${{ matrix.os }}"
+          if ($LASTEXITCODE -ne 0) { throw "Vorherige Version $env:OLD nicht gültig übergeben" }
       - name: Update from the last published release
         shell: pwsh
         env:
@@ -168,8 +255,7 @@ jobs:
           if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $sha) { throw 'Prüfsumme des neuen Pakets stimmt nicht' }
           $work = Join-Path $env:RUNNER_TEMP 'update'
           New-Item -ItemType Directory $work | Out-Null
-          $old = gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
-                 Where-Object { $_ -ne $env:TAG } | Select-Object -First 1
+          $old = $env:OLD           # job previous-release; its files were verified in the step before
           if (-not $old) {
             Write-Host '::notice::Kein früheres Release – nur Neuinstallation geprüft.'
             Expand-Archive $zip $work
@@ -177,8 +263,7 @@ jobs:
             if ($old -eq 'v1.16.2') {
               Write-Host '::warning::Der 1.16.2-Updater wurde aus der laufenden Anwendung mit deren Installationsordner als cwd gestartet. 1.16.2 -> 1.16.3 muss einmal manuell installiert werden; dieser Job prüft den externen Arbeitsordner des reparierten Updaters.'
             }
-            gh release download $old --repo "${{ github.repository }}" --pattern '*-windows-x64.zip' --dir $work
-            Expand-Archive (Get-ChildItem "$work\*-windows-x64.zip").FullName $work
+            Expand-Archive (Get-ChildItem "old\*-windows-x64.zip").FullName $work
             $install = Join-Path $work 'ECU-Studio-AI'
             "Installiert: $old -> Update auf $version"
             Copy-Item "$install\_internal\updater.ps1" "$work\updater.ps1"
@@ -213,12 +298,9 @@ jobs:
             $p = Start-Process $Setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
             if ($p.ExitCode -ne 0) { throw "Installer-Exit $($p.ExitCode): $Setup" }
           }
-          $old = gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' |
-                 Where-Object { $_ -ne $env:TAG } | Select-Object -First 1
+          $old = $env:OLD
           if ($old) {
-            $oldDir = Join-Path $env:RUNNER_TEMP 'old-setup'
-            gh release download $old --repo "${{ github.repository }}" --pattern '*-setup.exe' --pattern '*-setup.exe.sha256' --dir $oldDir
-            $oldSetup = (Get-ChildItem "$oldDir\*-setup.exe").FullName
+            $oldSetup = (Get-ChildItem "old\*-setup.exe").FullName
             if ((Get-FileHash $oldSetup -Algorithm SHA256).Hash.ToLower() -ne ((Get-Content "$oldSetup.sha256") -split '\s+')[0]) { throw "Prüfsumme $old stimmt nicht" }
             Install $oldSetup
             "Installiert: $old"
@@ -275,6 +357,13 @@ jobs:
           if ((Test-Path "$dir.backup") -or $keptAll.Count -ne 1 -or -not (Test-Path $keptOwn) -or (Get-FileHash $keptOwn).Hash -ne $ownHash) {
             throw "Eigene Datei der Sicherung nicht unverändert erhalten: $($keptAll.FullName -join ', ')" }
           "Installer-Test auf ${{ matrix.os }} bestanden (von $old)."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-update-test-${{ matrix.os }}
+          path: ledger
+          if-no-files-found: ignore
+          retention-days: 90
 
   publish-plan:
     # Dry run only (release-dry-run/**): how the tag WOULD be published, with read-only rights. Nothing is created.
@@ -321,7 +410,7 @@ jobs:
           echo "Dry run: $TAG würde mit '$flags' veröffentlicht (Latest vorher: ${latest:-keins})."
 
   publish:
-    needs: [build, update-test]
+    needs: [build, update-test, previous-release]
     # Only a pushed tag publishes; a dry-run branch stops at publish-plan.
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -329,6 +418,7 @@ jobs:
       contents: write        # create the GitHub release
       id-token: write        # build provenance attestation
       attestations: write
+      statuses: write        # validation record of the release (commit statuses release-validation/<tag>/<phase>)
     env:
       TAG: ${{ needs.build.outputs.tag }}
       REPO: ${{ github.repository }}
@@ -348,32 +438,36 @@ jobs:
           test "$TAG" = "${{ github.ref_name }}"
           python3 -m ecu_studio.tools.release_guard assets dist "$TAG" --summary "$GITHUB_STEP_SUMMARY"
           test "$(cat dist/release-channel.txt)" = "${{ needs.build.outputs.channel }}"
-      - name: Plan (stable or pre-release) and snapshot of all other releases
+      - name: Plan (stable or pre-release) and snapshot of all other releases, or resume of an open validation
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # A re-pushed tag (e.g. after a history clean-up) must not replace published downloads.
+          # An existing release is never created, edited or uploaded again (published downloads stay). Its validation
+          # record (commit statuses release-validation/<tag>/<phase>, docs/DOWNLOAD_STATISTICS.md) decides alone:
+          # fully validated -> nothing to do; validation download or update offer open -> only these run again;
+          # no record, a draft or an unconfirmed publication -> stop without any change or download.
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            echo "::notice::Release $TAG existiert bereits – Dateien bleiben unverändert."
-            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            python3 -m ecu_studio.tools.release_assets resume-plan --tag "$TAG" --sha "$GITHUB_SHA" --out "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           gh release list --repo "$REPO" --json tagName,isPrerelease,isDraft --limit 200 > releases.json
           latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
           python3 -m ecu_studio.tools.release_guard plan "$TAG" --releases releases.json --latest "$latest" --out plan.json
-          gh api --paginate "repos/$REPO/releases?per_page=100" |
-            jq -S -s --arg t "$TAG" 'add | map(select(.tag_name != $t) | {tag: .tag_name, prerelease, draft, name, assets: [.assets[] | {name, size, digest, updated_at}]}) | sort_by(.tag)' > others-before.json
-          echo "skip=false" >> "$GITHUB_OUTPUT"
+          python3 -m ecu_studio.tools.release_assets snapshot --exclude "$TAG" --out others-before.json
+          # Every phase is open (pending) before anything is created; if this fails, nothing is published.
+          python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase all --state pending --description "Veröffentlichung begonnen, Prüfung offen"
+          { echo "mode=new"; echo "create=true"; echo "download=run"; echo "offer=run"; } >> "$GITHUB_OUTPUT"
       - name: Build provenance (verifiable with "gh attestation verify")
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             dist/ECU-Studio-AI-*-windows-x64.zip
             dist/ECU-Studio-AI-*-setup.exe
       - name: Publish GitHub release (draft first, then stable or pre-release as planned)
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -393,7 +487,7 @@ jobs:
           python3 -m ecu_studio.tools.release_guard verify --plan plan.json --release view.json --latest-after "$latest" --stage draft
           gh release edit "$TAG" --repo "$REPO" --draft=false "${flags[@]}"
       - name: Verify the published release
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -405,10 +499,61 @@ jobs:
           test "$(gh release view "$TAG" --repo "$REPO" --json name --jq .name)" = "$(cat dist/release-title.txt)"
           gh release view "$TAG" --repo "$REPO" --json body --jq .body | grep -q '^## English'
           # No other release, its flags or its files changed (a candidate never touches the stable releases).
-          gh api --paginate "repos/$REPO/releases?per_page=100" |
-            jq -S -s --arg t "$TAG" 'add | map(select(.tag_name != $t) | {tag: .tag_name, prerelease, draft, name, assets: [.assets[] | {name, size, digest, updated_at}]}) | sort_by(.tag)' > others-after.json
+          python3 -m ecu_studio.tools.release_assets snapshot --exclude "$TAG" --out others-after.json
           diff others-before.json others-after.json
           for f in "ECU-Studio-AI-$version-windows-x64.zip" "ECU-Studio-AI-$version-setup.exe"; do
             gh attestation verify "dist/$f" --repo "$REPO"
           done
           echo "Release $TAG: Titel, Kennzeichnung ($(cat dist/release-channel.txt)), Latest, Release-Text (DE + EN), Dateien, Herkunftsnachweise und alle anderen Releases geprüft."
+      - name: Published files equal the built ones (GitHub digest and size, no download); publication confirmed
+        if: steps.plan.outputs.create == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ecu_studio.tools.release_assets verify-published --tag "$TAG" --dist dist --record "$GITHUB_SHA"
+      - name: Validation download - the ONE controlled public download of setup.exe and ZIP of this release
+        # Once per new release: the real public download path, compared with the SHA-256 confirmed at publication
+        # (= the build) and GitHub's digest; logged as validation-download (docs/DOWNLOAD_STATISTICS.md). Each file
+        # is recorded when validated, so a re-run after a failure fetches only the file that is still open.
+        if: steps.plan.outputs.download == 'run'
+        env:
+          GH_TOKEN: ${{ github.token }}    # only for metadata and the record; the download itself goes without a token
+        run: |
+          set -euo pipefail
+          python3 -m ecu_studio.tools.release_assets validate-download --tag "$TAG" --dist dist --record "$GITHUB_SHA" --ledger ledger/publish.jsonl --purpose "Validierungsdownload nach der Veröffentlichung von $TAG (${{ steps.plan.outputs.mode }})"
+          python3 -m ecu_studio.tools.release_assets summary ledger/publish.jsonl --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Update logic of the previous stable release (source of that tag, read-only)
+        if: steps.plan.outputs.offer == 'run' && needs.previous-release.outputs.old != ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.previous-release.outputs.old }}
+          path: old-src
+          persist-credentials: false
+          sparse-checkout: src/ecu_studio
+      - name: Real update offer for the previous stable release (live API, no download)
+        if: steps.plan.outputs.offer == 'run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -n "${{ needs.previous-release.outputs.old }}" ]; then
+            python3 -m ecu_studio.tools.release_assets offer --src old-src/src --tag "$TAG" --record "$GITHUB_SHA"
+          else
+            python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase offer --state success --description "Kein vorheriges stabiles Release: Update-Angebot nicht anwendbar"
+          fi
+      - name: Validation record - open phases failed (a re-run repeats only these, see docs/DOWNLOAD_STATISTICS.md)
+        if: failure() && (steps.plan.outputs.mode == 'new' || steps.plan.outputs.mode == 'resume')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase open --state failure --description "Fehlgeschlagen; Wiederaufnahme mit Re-run failed jobs prüft nur offene Phasen"
+      - name: Validation record of this release
+        if: always() && steps.plan.outputs.mode != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ecu_studio.tools.release_assets record --tag "$TAG" --sha "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-publish
+          path: ledger
+          if-no-files-found: ignore
+          retention-days: 90

@@ -1,0 +1,84 @@
+name: Release asset cache
+
+# Keeps verified copies of published release files in the Actions cache of the default branch, where every tag run
+# (release.yml) and every qa/** branch (installer QA) may restore them. Without it each new branch or tag would start
+# with an empty cache and download the files again: every such download raises GitHub's public download counter
+# (docs/DOWNLOAD_STATISTICS.md). A run with a cache hit downloads nothing; restoring an entry also keeps it from
+# being evicted (7 days without access), hence the schedule every 6 days (roughly: day 1 and 7 of a month, etc.).
+# Read-only rights, no pull_request trigger, no secrets except the run's own read token.
+on:
+  schedule:
+    - cron: '17 4 */6 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Older published versions the installer QA installs first (see .github/qa/installer_test.ps1 on qa/** branches).
+  # The latest stable release (setup.exe + ZIP, for release.yml's update test) is always added.
+  QA_RELEASES: '[{"tag":"v1.20.0","patterns":"*-setup.exe"},{"tag":"v1.20.1","patterns":"*-setup.exe *-windows-x64.zip"},{"tag":"v1.21.0-rc2","patterns":"*-setup.exe"}]'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Entries to keep (API only, no download)
+        id: plan
+        run: |
+          set -euo pipefail
+          latest="$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName')"
+          matrix="$(python3 -c '
+          import json, sys
+          items = json.loads(sys.argv[2])
+          if sys.argv[1]:
+              items = [i for i in items if i["tag"] != sys.argv[1]] + [{"tag": sys.argv[1], "patterns": "*-setup.exe *-windows-x64.zip"}]
+          print(json.dumps({"include": items}))' "$latest" "$QA_RELEASES")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
+
+  keep:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: src/ecu_studio
+      - name: Cache key bound to the SHA-256 of the files (API only)
+        id: key
+        run: |
+          set -euo pipefail
+          set -f     # patterns stay patterns (no globbing in the checkout)
+          args=(); for p in ${{ matrix.patterns }}; do args+=(--pattern "$p"); done
+          echo "key=$(python3 -m ecu_studio.tools.release_assets key --tag "${{ matrix.tag }}" "${args[@]}")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        continue-on-error: true    # cache unavailable: the fetch loads the files once instead
+        with:
+          path: release-cache/${{ matrix.tag }}
+          key: ${{ steps.key.outputs.key }}
+      - name: Verify the cached copy, download only if it is missing or damaged
+        run: |
+          set -euo pipefail
+          set -f
+          args=(); for p in ${{ matrix.patterns }}; do args+=(--pattern "$p"); done
+          python3 -m ecu_studio.tools.release_assets fetch --tag "${{ matrix.tag }}" "${args[@]}" --cache release-cache \
+            --ledger ledger/cache-${{ matrix.tag }}.jsonl --purpose "Cache-Pflege (main): ${{ matrix.tag }}"
+          python3 -m ecu_studio.tools.release_assets summary ledger/cache-${{ matrix.tag }}.jsonl --markdown "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ledger-cache-${{ matrix.tag }}
+          path: ledger
+          if-no-files-found: ignore
+          retention-days: 90

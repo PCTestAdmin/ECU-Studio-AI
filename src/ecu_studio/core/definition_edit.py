@@ -16,9 +16,11 @@ from .model import FORMATS, BinaryImage, MapDefinition, map_from_record
 # Fields the guided editor may change. Everything else is carried over unchanged.
 EDITABLE = ('name', 'notes', 'offset', 'rows', 'cols', 'dtype', 'endian', 'factor', 'bias', 'unit',
             'axis_x_offset', 'axis_y_offset', 'axis_x_unit', 'axis_y_unit', 'verified')
-# Changes that make an earlier review meaningless (where and how values and axes are read and scaled).
-STRUCTURAL = ('offset', 'rows', 'cols', 'dtype', 'endian', 'factor', 'bias', 'axis_x_offset', 'axis_y_offset',
-              'axes_x', 'axes_y', 'axis_x_dtype', 'axis_y_dtype', 'axis_x_step', 'axis_y_step')
+# Changes that make an earlier review meaningless (where and how values and axes are read and scaled, and in which
+# physical unit they are meant - #58: a changed unit is a different statement about the same bytes).
+STRUCTURAL = ('offset', 'rows', 'cols', 'dtype', 'endian', 'factor', 'bias', 'unit', 'axis_x_offset', 'axis_y_offset',
+              'axes_x', 'axes_y', 'axis_x_dtype', 'axis_y_dtype', 'axis_x_step', 'axis_y_step', 'axis_x_unit',
+              'axis_y_unit')
 # Set from an AxisSpec (the user's explicit choice of how a stored axis is read); shown as changes as well.
 AXIS_TYPE_FIELDS = ('axis_x_dtype', 'axis_y_dtype', 'axis_x_type_source', 'axis_y_type_source',
                     'axis_x_step', 'axis_y_step')

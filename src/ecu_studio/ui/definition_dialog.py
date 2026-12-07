@@ -46,8 +46,10 @@ class DefinitionDialog(QDialog):
         self.unit = QLineEdit(m.unit)
         self.verified = QCheckBox('Fachlich geprüft (nur nach eigener Prüfung setzen)')
         self.verified.setChecked(m.verified)
-        # Only a click by the user re-confirms a review after a structural change (see propose()).
+        # Only a click by the user re-confirms a review after a structural change (see propose()). The click
+        # confirms the draft as it is at that moment (#58): any later technical change voids it.
         self.reconfirmed = False
+        self._reconfirmed_draft = None
         self.verified.clicked.connect(self._reconfirm)
         for label, widget in (('Name', self.name), ('Beschreibung', self.notes), ('Adresse (Dateioffset)', self.offset),
                               ('Zeilen', self.rows), ('Spalten', self.cols), ('Datentyp', self.dtype),
@@ -138,8 +140,21 @@ class DefinitionDialog(QDialog):
                 'unit': self.unit.text(), 'axis_x_unit': self.axis_x['unit'].text(),
                 'axis_y_unit': self.axis_y['unit'].text(), 'verified': self.verified.isChecked()}
 
+    def _technical(self) -> tuple:
+        """Everything of the draft a review covers (all fields except name, description and the review box)."""
+        f = self.fields()
+        axes = tuple((w['offset'].text(), w['dtype'].currentText(), w['endian'].currentText(), w['factor'].value(),
+                      w['touched']) for w in (self.axis_x, self.axis_y))
+        return tuple(v for k, v in sorted(f.items()) if k not in ('name', 'notes', 'verified')) + axes
+
     def _reconfirm(self, checked):
         self.reconfirmed = bool(checked)
+        self._reconfirmed_draft = self._technical() if checked else None
+
+    def _reconfirmation_valid(self) -> bool:
+        if self.reconfirmed and self._reconfirmed_draft != self._technical():
+            self.reconfirmed, self._reconfirmed_draft = False, None     # confirmed an earlier draft
+        return self.reconfirmed
 
     def _invalidate(self, *_):
         self.proposal = None
@@ -152,7 +167,7 @@ class DefinitionDialog(QDialog):
                 raise ValueError('Adresse fehlt')
             proposal = propose(self.image, self.definition, self.fields(),
                                axis_x=self._axis_spec(self.axis_x), axis_y=self._axis_spec(self.axis_y),
-                               reconfirmed=self.reconfirmed)
+                               reconfirmed=self._reconfirmation_valid())
         except ValueError as exc:
             self.result.setText(f'<b>Nicht übernehmbar:</b> {exc}')
             self.table.clear(); self.table.setRowCount(0); self.table.setColumnCount(0)

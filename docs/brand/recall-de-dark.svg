@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="956" viewBox="0 0 1600 956" role="img" aria-label="Exakt gefundene 2D-Kennfelder – ECU Studio AI 1.21.0" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif">
+<rect width="1600" height="956" rx="28" fill="#151a23"/>
+<rect x="0.5" y="0.5" width="1599" height="955" rx="28" fill="none" stroke="rgba(255,255,255,0.10)"/>
+<text x="56" y="74" font-size="36" font-weight="650" fill="#f5f5f7" text-anchor="start" letter-spacing="-0.4">Exakt gefundene 2D-Kennfelder – ECU Studio AI 1.21.0</text>
+<text x="56" y="116" font-size="21" font-weight="400" fill="#c7c7cc" text-anchor="start">Anteil der verifizierbaren Referenzkennfelder, die mit richtiger Lage und Form gefunden werden (Recall).</text>
+<text x="56" y="148" font-size="21" font-weight="400" fill="#9c9ca3" text-anchor="start">Private A2L-Referenzdaten eines Datengebers · Entwicklungsdaten und Holdout (nur Regression) · nicht unabhängig validiert.</text>
+<rect x="56" y="180" width="20" height="20" rx="4" fill="#338ced"/>
+<text x="86" y="197" font-size="21" font-weight="400" fill="#c7c7cc" text-anchor="start">Kalibrierbereich</text>
+<rect x="308" y="180" width="20" height="20" rx="4" fill="#e76624"/>
+<text x="338" y="197" font-size="21" font-weight="400" fill="#c7c7cc" text-anchor="start">Vollflash</text>
+<line x1="436.0" y1="228" x2="436.0" y2="876" stroke="#474747" stroke-width="1"/>
+<text x="436.0" y="912" font-size="19" font-weight="400" fill="#9c9ca3" text-anchor="middle">0 %</text>
+<line x1="694.5" y1="228" x2="694.5" y2="876" stroke="#2a303a" stroke-width="1"/>
+<text x="694.5" y="912" font-size="19" font-weight="400" fill="#9c9ca3" text-anchor="middle">25 %</text>
+<line x1="953.0" y1="228" x2="953.0" y2="876" stroke="#2a303a" stroke-width="1"/>
+<text x="953.0" y="912" font-size="19" font-weight="400" fill="#9c9ca3" text-anchor="middle">50 %</text>
+<line x1="1211.5" y1="228" x2="1211.5" y2="876" stroke="#2a303a" stroke-width="1"/>
+<text x="1211.5" y="912" font-size="19" font-weight="400" fill="#9c9ca3" text-anchor="middle">75 %</text>
+<line x1="1470.0" y1="228" x2="1470.0" y2="876" stroke="#2a303a" stroke-width="1"/>
+<text x="1470.0" y="912" font-size="19" font-weight="400" fill="#9c9ca3" text-anchor="middle">100 %</text>
+<text x="414" y="273.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MEVD17.2 · N55</text>
+<text x="414" y="300.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Entwicklung</text>
+<path d="M436 250.0 H937.5041439256115 a4 4 0 0 1 4 4 V271.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="953.5041439256115" y="270.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">49 %</text>
+<path d="M436 277.0 H1325.019001414999 a4 4 0 0 1 4 4 V298.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1341.019001414999" y="297.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">86 %</text>
+<text x="414" y="353.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MSD80 · N53/N54</text>
+<text x="414" y="380.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Entwicklung</text>
+<path d="M436 330.0 H860.6019757993804 a4 4 0 0 1 4 4 V351.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="876.6019757993804" y="350.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">41 %</text>
+<path d="M436 357.0 H1412.356241593544 a4 4 0 0 1 4 4 V378.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1428.356241593544" y="377.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">95 %</text>
+<text x="414" y="433.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MEVD17.2.3 · B38</text>
+<text x="414" y="460.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 410.0 H959.0942275042445 a4 4 0 0 1 4 4 V431.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="975.0942275042445" y="430.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">51 %</text>
+<path d="M436 437.0 H1202.9356536502546 a4 4 0 0 1 4 4 V458.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1218.9356536502546" y="457.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">75 %</text>
+<text x="414" y="513.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MEVD17.2.3 · B38 I12</text>
+<text x="414" y="540.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 490.0 H938.4898354307841 a4 4 0 0 1 4 4 V511.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="954.4898354307841" y="510.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">49 %</text>
+<path d="M436 517.0 H1177.053888351081 a4 4 0 0 1 4 4 V538.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1193.053888351081" y="537.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">72 %</text>
+<text x="414" y="593.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MEVD17.2.3 · B48</text>
+<text x="414" y="620.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 570.0 H953.1925393883225 a4 4 0 0 1 4 4 V591.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="969.1925393883225" y="590.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">50 %</text>
+<path d="M436 597.0 H1191.4485634847078 a4 4 0 0 1 4 4 V618.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1207.4485634847078" y="617.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">73 %</text>
+<text x="414" y="673.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MSD80 · N43</text>
+<text x="414" y="700.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 650.0 H875.8343899346532 a4 4 0 0 1 4 4 V671.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="891.8343899346532" y="670.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">43 %</text>
+<path d="M436 677.0 H1437.5360195360195 a4 4 0 0 1 4 4 V698.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1453.5360195360195" y="697.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">97 %</text>
+<text x="414" y="753.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">MSV90 · N52</text>
+<text x="414" y="780.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 730.0 H754.1367316341829 a4 4 0 0 1 4 4 V751.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="770.1367316341829" y="750.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">31 %</text>
+<path d="M436 757.0 H1370.044954299571 a4 4 0 0 1 4 4 V778.0 a4 4 0 0 1 -4 4 H436 Z" fill="#e76624"/><text x="1386.044954299571" y="777.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">91 %</text>
+<text x="414" y="833.0" font-size="22" font-weight="600" fill="#f5f5f7" text-anchor="end">ME9 · N40</text>
+<text x="414" y="860.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="end">Holdout</text>
+<path d="M436 810.0 H849.033203125 a4 4 0 0 1 4 4 V831.0 a4 4 0 0 1 -4 4 H436 Z" fill="#338ced"/><text x="865.033203125" y="830.0" font-size="20" font-weight="600" fill="#c7c7cc" text-anchor="start">40 %</text>
+<text x="448" y="857.0" font-size="18" font-weight="400" fill="#9c9ca3" text-anchor="start">nur Kalibrierbereich</text>
+</svg>

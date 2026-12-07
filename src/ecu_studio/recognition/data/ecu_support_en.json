@@ -94,6 +94,25 @@
   "Zuordnung zu 7G-Tronic nicht durch Quelle belegt": "Assignment to 7G-Tronic not documented by a source",
   "Zuordnung zu 9G-Tronic nicht durch Quelle belegt": "Assignment to 9G-Tronic not documented by a source",
   "Zwei Signaturen im Abbild (core/profiles); im aktuellen Messbestand keine GS20-Datei.": "Two signatures in the image (core/profiles); no GS20 file in the current measurement set.",
-  "nicht angegeben": "not stated"
+  "nicht angegeben": "not stated",
+  "QP6: ohne Definition keine Namen; mit Teil-Definition bei bekannten Funktionen hohe Präzision, bei unbekannten nur falsche Namen (verdeckte Funktionen 50 %: 520 falsch). In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).": "QP6: no names without a definition; with a partial definition high precision for known functions, only wrong names for unknown ones (hidden functions 50 %: 520 wrong). Off by default in 1.21.0; can be switched on under Tools → Show function hypotheses (experimental).",
+  "QP6: wie MEVD17.2; verdeckte Funktionen 50 %: 5 803 falsche Namen. In 1.21.0 ab Werk aus; einschaltbar unter Werkzeuge → Funktionshypothesen anzeigen (experimentell).": "QP6: as MEVD17.2; hidden functions 50 %: 5 803 wrong names. Off by default in 1.21.0; can be switched on under Tools → Show function hypotheses (experimental).",
+  "TriCore-Codebelege (Interpolationsaufrufe, Direktladen, Zeigertripel): Entwicklungsdaten MEVD17.2/MSD80. Funde der in 1.21.0 neuen Codebelege (Kennlinienroutinen, nur im Code erkennbare Achsen) sind einzeln als experimentell gekennzeichnet.": "TriCore code evidence (interpolation calls, direct loads, pointer triples): development data MEVD17.2/MSD80. Finds of the code evidence new in 1.21.0 (curve routines, axes recognisable only in code) are marked experimental one by one.",
+  "BMW-Schulungsunterlage N55 (DME MEVD17.2), https://manualslib.com/manual/1590417/Bmw-N55.html?page=87": "BMW training document N55 (DME MEVD17.2), https://manualslib.com/manual/1590417/Bmw-N55.html?page=87",
+  "Bis 1.18.2 Trainingsdaten des entfernten Lernmodells; Regeln daran entwickelt.": "Training data of the removed learning model up to 1.18.2; rules were developed on it.",
+  "Community-XDF; zur Konfidenz-Kalibrierung verwendet.": "Community XDF; used for confidence calibration.",
+  "Community-XDFs (Teilreferenz).": "Community XDFs (partial reference).",
+  "EDC16-Bereiche rechnerisch implementiert; OEM-Nachweis fehlt.": "EDC16 ranges implemented by calculation; OEM evidence missing.",
+  "Firmware zum Softwarestand 4P1C2558": "Firmware of software version 4P1C2558",
+  "Korrektur gesperrt bis zum OEM-Nachweis.": "Correction locked until OEM evidence is available.",
+  "Motor N40": "Engine N40",
+  "Motor N52": "Engine N52",
+  "Motor N55": "Engine N55",
+  "Motoren B38, B48": "Engines B38, B48",
+  "Motoren N53, N54, N43": "Engines N53, N54, N43",
+  "Original-BIN + A2L": "Original BIN + A2L",
+  "Original-BIN + passende A2L": "Original BIN + matching A2L",
+  "Projektdokumentation": "Project documentation",
+  "RomRaider-Auswahl (Teilreferenz).": "RomRaider selection (partial reference)."
  }
 }
