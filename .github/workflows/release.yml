@@ -418,6 +418,7 @@ jobs:
       contents: write        # create the GitHub release
       id-token: write        # build provenance attestation
       attestations: write
+      statuses: write        # validation record of the release (commit statuses release-validation/<tag>/<phase>)
     env:
       TAG: ${{ needs.build.outputs.tag }}
       REPO: ${{ github.repository }}
@@ -437,31 +438,36 @@ jobs:
           test "$TAG" = "${{ github.ref_name }}"
           python3 -m ecu_studio.tools.release_guard assets dist "$TAG" --summary "$GITHUB_STEP_SUMMARY"
           test "$(cat dist/release-channel.txt)" = "${{ needs.build.outputs.channel }}"
-      - name: Plan (stable or pre-release) and snapshot of all other releases
+      - name: Plan (stable or pre-release) and snapshot of all other releases, or resume of an open validation
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # A re-pushed tag (e.g. after a history clean-up) must not replace published downloads.
+          # An existing release is never created, edited or uploaded again (published downloads stay). Its validation
+          # record (commit statuses release-validation/<tag>/<phase>, docs/DOWNLOAD_STATISTICS.md) decides alone:
+          # fully validated -> nothing to do; validation download or update offer open -> only these run again;
+          # no record, a draft or an unconfirmed publication -> stop without any change or download.
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            echo "::notice::Release $TAG existiert bereits – Dateien bleiben unverändert."
-            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+            python3 -m ecu_studio.tools.release_assets resume-plan --tag "$TAG" --sha "$GITHUB_SHA" --out "$GITHUB_OUTPUT" --summary "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           gh release list --repo "$REPO" --json tagName,isPrerelease,isDraft --limit 200 > releases.json
           latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
           python3 -m ecu_studio.tools.release_guard plan "$TAG" --releases releases.json --latest "$latest" --out plan.json
           python3 -m ecu_studio.tools.release_assets snapshot --exclude "$TAG" --out others-before.json
-          echo "skip=false" >> "$GITHUB_OUTPUT"
+          # Every phase is open (pending) before anything is created; if this fails, nothing is published.
+          python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase all --state pending --description "Veröffentlichung begonnen, Prüfung offen"
+          { echo "mode=new"; echo "create=true"; echo "download=run"; echo "offer=run"; } >> "$GITHUB_OUTPUT"
       - name: Build provenance (verifiable with "gh attestation verify")
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
             dist/ECU-Studio-AI-*-windows-x64.zip
             dist/ECU-Studio-AI-*-setup.exe
       - name: Publish GitHub release (draft first, then stable or pre-release as planned)
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -481,7 +487,7 @@ jobs:
           python3 -m ecu_studio.tools.release_guard verify --plan plan.json --release view.json --latest-after "$latest" --stage draft
           gh release edit "$TAG" --repo "$REPO" --draft=false "${flags[@]}"
       - name: Verify the published release
-        if: steps.plan.outputs.skip != 'true'
+        if: steps.plan.outputs.create == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -499,23 +505,24 @@ jobs:
             gh attestation verify "dist/$f" --repo "$REPO"
           done
           echo "Release $TAG: Titel, Kennzeichnung ($(cat dist/release-channel.txt)), Latest, Release-Text (DE + EN), Dateien, Herkunftsnachweise und alle anderen Releases geprüft."
-      - name: Published files equal the built ones (GitHub digest and size, no download)
-        if: steps.plan.outputs.skip != 'true'
+      - name: Published files equal the built ones (GitHub digest and size, no download); publication confirmed
+        if: steps.plan.outputs.create == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -m ecu_studio.tools.release_assets verify-published --tag "$TAG" --dist dist
+        run: python3 -m ecu_studio.tools.release_assets verify-published --tag "$TAG" --dist dist --record "$GITHUB_SHA"
       - name: Validation download - the ONE controlled public download of setup.exe and ZIP of this release
-        # Exactly once per new release (a re-pushed tag skips publishing and this step): the real public download
-        # path, compared with the build and GitHub's digest; logged as validation-download (docs/DOWNLOAD_STATISTICS.md).
-        if: steps.plan.outputs.skip != 'true'
+        # Once per new release: the real public download path, compared with the SHA-256 confirmed at publication
+        # (= the build) and GitHub's digest; logged as validation-download (docs/DOWNLOAD_STATISTICS.md). Each file
+        # is recorded when validated, so a re-run after a failure fetches only the file that is still open.
+        if: steps.plan.outputs.download == 'run'
         env:
-          GH_TOKEN: ${{ github.token }}    # only for the release metadata; the download itself goes without a token
+          GH_TOKEN: ${{ github.token }}    # only for metadata and the record; the download itself goes without a token
         run: |
           set -euo pipefail
-          python3 -m ecu_studio.tools.release_assets validate-download --tag "$TAG" --dist dist --ledger ledger/publish.jsonl --purpose "Validierungsdownload nach der Veröffentlichung von $TAG"
+          python3 -m ecu_studio.tools.release_assets validate-download --tag "$TAG" --dist dist --record "$GITHUB_SHA" --ledger ledger/publish.jsonl --purpose "Validierungsdownload nach der Veröffentlichung von $TAG (${{ steps.plan.outputs.mode }})"
           python3 -m ecu_studio.tools.release_assets summary ledger/publish.jsonl --markdown "$GITHUB_STEP_SUMMARY"
       - name: Update logic of the previous stable release (source of that tag, read-only)
-        if: steps.plan.outputs.skip != 'true' && needs.previous-release.outputs.old != ''
+        if: steps.plan.outputs.offer == 'run' && needs.previous-release.outputs.old != ''
         uses: actions/checkout@v5
         with:
           ref: ${{ needs.previous-release.outputs.old }}
@@ -523,10 +530,26 @@ jobs:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - name: Real update offer for the previous stable release (live API, no download)
-        if: steps.plan.outputs.skip != 'true' && needs.previous-release.outputs.old != ''
+        if: steps.plan.outputs.offer == 'run'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -m ecu_studio.tools.release_assets offer --src old-src/src --tag "$TAG" --dist dist
+          if [ -n "${{ needs.previous-release.outputs.old }}" ]; then
+            python3 -m ecu_studio.tools.release_assets offer --src old-src/src --tag "$TAG" --record "$GITHUB_SHA"
+          else
+            python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase offer --state success --description "Kein vorheriges stabiles Release: Update-Angebot nicht anwendbar"
+          fi
+      - name: Validation record - open phases failed (a re-run repeats only these, see docs/DOWNLOAD_STATISTICS.md)
+        if: failure() && (steps.plan.outputs.mode == 'new' || steps.plan.outputs.mode == 'resume')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ecu_studio.tools.release_assets mark --tag "$TAG" --sha "$GITHUB_SHA" --phase open --state failure --description "Fehlgeschlagen; Wiederaufnahme mit Re-run failed jobs prüft nur offene Phasen"
+      - name: Validation record of this release
+        if: always() && steps.plan.outputs.mode != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ecu_studio.tools.release_assets record --tag "$TAG" --sha "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

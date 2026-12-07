@@ -20,9 +20,22 @@ Commands:
   fetch      --tag TAG --pattern P... --cache DIR [--dest DIR] [--offline] [--ledger FILE] [--purpose TEXT]
   verify-published --tag TAG --dist DIR              published files equal the built ones (digest, no download)
   offer      --src OLD_SRC --tag TAG --dist DIR      update offer of an older version's own update logic (API only)
-  validate-download --tag TAG --dist DIR [--ledger FILE] [--purpose TEXT]
+  validate-download --tag TAG --dist DIR [--record SHA] [--ledger FILE] [--purpose TEXT]
                                                      the ONE controlled public download of setup.exe + ZIP of a new
                                                      release, compared with the build (logged as validation-download)
+  resume-plan --tag TAG --sha SHA [--out FILE] [--summary FILE]
+                                                     an existing release: what its validation record still lacks
+  mark       --tag TAG --sha SHA --phase P|all|open --state S [--description TEXT]
+                                                     write the validation record (commit status, see below)
+  record     --tag TAG --sha SHA [--summary FILE]    show the validation record
+
+Validation record of a release (docs/DOWNLOAD_STATISTICS.md): one commit status per phase on the tag's commit,
+context ``release-validation/<tag>/<phase>`` with the phases ``published`` (release created, flags, other releases,
+provenance and digests checked; its description holds the confirmed SHA-256 of setup.exe and ZIP),
+``download-setup`` and ``download-zip`` (validation download of that file) and ``offer`` (update offer of the previous
+stable release). All are set to pending before anything is created. A re-run of the release workflow repeats only the
+phases that are not 'success'; it never creates, edits or uploads anything for an existing release and never
+downloads a file whose validation is already confirmed.
   cache-check --tag TAG --pattern P... --cache DIR   offline test jobs refuse a damaged, foreign or missing cache copy
   snapshot   [--exclude TAG] --out FILE              comparable state of all other releases (API only)
   stats      [--json FILE] [--markdown FILE]         package downloads (setup.exe + Windows ZIP) per release
@@ -41,16 +54,18 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 REPOSITORY = 'PCTestAdmin/ECU-Studio-AI'
-API = 'https://api.github.com/repos/{repo}/releases'
+API_ROOT = 'https://api.github.com'
 # Isolated test environment only (tests/test_release_publish_simulation.py): a fake GitHub on this machine.
 _SANDBOX = os.environ.get('ECU_RELEASE_SANDBOX_API', '')
 if _SANDBOX.startswith(('http://127.0.0.1:', 'http://localhost:')):
-    API = _SANDBOX.rstrip('/') + '/repos/{repo}/releases'
+    API_ROOT = _SANDBOX.rstrip('/')
+API = API_ROOT + '/repos/{repo}/releases'
 KEY_VERSION = 'v1'
 LOCK_TIMEOUT = 600.0         # a parallel local run waits this long for another one's download
 STALE_LOCK = 1800.0          # a lock older than this is left over from a crashed run
@@ -294,23 +309,189 @@ def snapshot(releases: list[dict], exclude: str = '') -> list[dict]:
     return sorted(out, key=lambda r: r['tag'] or '')
 
 
+# ---- validation record of a published release (commit statuses on the tag's commit) --------------------------------
+RECORD = 'release-validation'
+PHASES = ('published', 'download-setup', 'download-zip', 'offer')
+STATES = ('pending', 'success', 'failure', 'error')
+
+
+def package_kind(name: str) -> str:
+    """'setup' or 'zip' for the two packages of a release, '' otherwise."""
+    return 'setup' if name.endswith('-setup.exe') else 'zip' if name.endswith('-windows-x64.zip') else ''
+
+
+def _packages(tag: str, meta: dict) -> dict[str, dict]:
+    """{'setup': asset, 'zip': asset}; exactly one of each or the release is not usable."""
+    packages = [a for a in meta.get('assets', []) if kind(a['name']) == 'package']
+    by_kind = {package_kind(a['name']): a for a in packages}
+    if len(packages) != 2 or set(by_kind) != {'setup', 'zip'}:
+        raise AssetError(f'{tag}: erwartet genau Setup und ZIP, gefunden {[a["name"] for a in packages]}')
+    return by_kind
+
+
+def _api(method: str, path: str, body: dict | None = None):
+    """GitHub REST call with the job's token (statuses); returns the decoded JSON."""
+    token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+    url = API_ROOT + path
+    headers = {'Accept': 'application/vnd.github+json', 'User-Agent': 'ECU-Studio-AI-release-checks'}
+    if token and url.startswith('https://api.github.com/'):
+        headers['Authorization'] = f'Bearer {token}'
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode('utf-8')
+        headers['Content-Type'] = 'application/json'
+    request = urllib.request.Request(url, data=data, method=method, headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        raw = response.read()
+    return json.loads(raw) if raw else None
+
+
+def _context(tag: str, phase: str) -> str:
+    return f'{RECORD}/{tag}/{phase}'
+
+
+def read_record(tag: str, sha: str, *, repo: str = REPOSITORY, api=None) -> dict[str, dict]:
+    """Latest status per phase of this tag on the commit: {phase: {state, description, target_url, time}}."""
+    api = api or _api
+    latest: dict[str, dict] = {}
+    page = 1
+    while True:
+        batch = api('GET', f'/repos/{repo}/commits/{sha}/statuses?per_page=100&page={page}') or []
+        for status in batch:                                       # GitHub lists the newest first
+            for phase in PHASES:
+                if status.get('context') == _context(tag, phase) and phase not in latest:
+                    latest[phase] = {'state': status.get('state', ''), 'description': status.get('description') or '',
+                                     'target_url': status.get('target_url') or '',
+                                     'time': status.get('created_at') or ''}
+        if len(batch) < 100:
+            return latest
+        page += 1
+
+
+def _run_url(repo: str) -> str:
+    run = os.environ.get('GITHUB_RUN_ID')
+    if not run:
+        return ''
+    server = os.environ.get('GITHUB_SERVER_URL', 'https://github.com')
+    return f'{server}/{repo}/actions/runs/{run}/attempts/{os.environ.get("GITHUB_RUN_ATTEMPT", "1")}'
+
+
+def mark(tag: str, sha: str, phases, state: str, description: str, *, repo: str = REPOSITORY, api=None) -> list[str]:
+    """Write the record. `phases`: a phase, a list, 'all', or 'open' (every phase not yet 'success')."""
+    api = api or _api
+    if state not in STATES:
+        raise AssetError(f'Unbekannter Status {state!r}')
+    if phases == 'all':
+        phases = list(PHASES)
+    elif phases == 'open':
+        record = read_record(tag, sha, repo=repo, api=api)
+        phases = [p for p in PHASES if record.get(p, {}).get('state') != 'success']
+    elif isinstance(phases, str):
+        phases = [phases]
+    for phase in phases:
+        if phase not in PHASES:
+            raise AssetError(f'Unbekannte Phase {phase!r}')
+        body = {'state': state, 'context': _context(tag, phase), 'description': description[:140]}
+        if _run_url(repo):
+            body['target_url'] = _run_url(repo)
+        api('POST', f'/repos/{repo}/statuses/{sha}', body)
+    return list(phases)
+
+
+def confirmed_digests(tag: str, record: dict) -> dict[str, str]:
+    """{'setup': sha256, 'zip': sha256} confirmed when the publication was verified (phase 'published')."""
+    entry = record.get('published') or {}
+    if entry.get('state') != 'success':
+        raise AssetError(f'Veröffentlichung von {tag} ist nicht bestätigt (Status {entry.get("state") or "fehlt"})')
+    found = dict(part.split('=', 1) for part in entry.get('description', '').split() if '=' in part)
+    if set(found) != {'setup', 'zip'} or any(len(v) != 64 for v in found.values()):
+        raise AssetError(f'Bestätigter Stand von {tag} ist nicht lesbar: {entry.get("description")!r}')
+    return found
+
+
+def confirm_published(tag: str, sha: str, dist: Path, *, repo: str = REPOSITORY, opener=None, api=None,
+                      meta: dict | None = None) -> list[str]:
+    """verify_published, then record phase 'published' with the confirmed SHA-256 of setup.exe and ZIP."""
+    meta = meta or release(tag, repo, opener)
+    lines = verify_published(tag, dist, repo=repo, opener=opener, meta=meta)
+    packages = _packages(tag, meta)
+    mark(tag, sha, 'published', 'success', f'setup={digest(packages["setup"])} zip={digest(packages["zip"])}',
+         repo=repo, api=api)
+    return lines + [f'Nachweis {_context(tag, "published")}: success (SHA-256 von Setup und ZIP festgehalten)']
+
+
+def resume_plan(tag: str, meta: dict, record: dict) -> dict[str, str]:
+    """What a re-run does for a release that already exists. Never creates, edits or uploads anything.
+
+    Fully validated -> mode 'done' (nothing to do, no download). Validation download or update offer not confirmed
+    -> mode 'resume' with only those checks. Refused (AssetError, nothing changed, nothing downloaded): a draft, no
+    record at all (released before the record existed, or tag moved to another commit), publication not confirmed,
+    or a package whose GitHub digest differs from the confirmed one."""
+    if meta.get('draft'):
+        raise AssetError(f'{tag} ist noch ein Entwurf – Veröffentlichung unvollständig. Keine automatische '
+                         'Wiederaufnahme; nichts geändert, nichts heruntergeladen (manuell prüfen).')
+    if not record:
+        raise AssetError(f'Release {tag} existiert, aber dieser Commit hat keinen Validierungsnachweis '
+                         f'({RECORD}/{tag}/…): nicht als validiert behandelt. Nichts geändert, nichts heruntergeladen. '
+                         'Nachprüfung: docs/DOWNLOAD_STATISTICS.md, „Wiederaufnahme“.')
+    if (record.get('published') or {}).get('state') != 'success':
+        raise AssetError(f'Veröffentlichung von {tag} wurde nicht bestätigt (Status '
+                         f'{(record.get("published") or {}).get("state") or "fehlt"}): Titel, Kennzeichnung, andere '
+                         'Releases oder Herkunftsnachweis sind ungeprüft. Keine automatische Wiederaufnahme; nichts '
+                         'geändert, nichts heruntergeladen (manuell prüfen).')
+    confirmed = confirmed_digests(tag, record)
+    for k, asset in _packages(tag, meta).items():
+        if digest(asset) != confirmed[k]:
+            raise AssetError(f'{asset["name"]}: GitHub-Digest weicht vom bei der Veröffentlichung bestätigten Stand '
+                             'ab – Datei wurde nachträglich verändert. Nichts heruntergeladen.')
+    download = any((record.get(f'download-{k}') or {}).get('state') != 'success' for k in ('setup', 'zip'))
+    offer = (record.get('offer') or {}).get('state') != 'success'
+    return {'mode': 'resume' if download or offer else 'done', 'create': 'false',
+            'download': 'run' if download else 'skip', 'offer': 'run' if offer else 'skip'}
+
+
+def record_markdown(tag: str, record: dict) -> str:
+    lines = [f'| Nachweis {tag} | Status | Beschreibung | Lauf |', '|---|---|---|---|']
+    for phase in PHASES:
+        e = record.get(phase) or {}
+        desc = e.get('description', '')
+        if phase == 'published' and 'setup=' in desc:
+            desc = ' '.join(p[:22] + '…' for p in desc.split())
+        lines.append(f'| {phase} | {e.get("state") or "–"} | {desc or "–"} | {e.get("target_url") or "–"} |')
+    return '\n'.join(lines) + '\n'
+
+
 def validate_download(tag: str, dist: Path, *, ledger: Ledger | None = None, repo: str = REPOSITORY,
-                      opener=None, meta: dict | None = None) -> list[str]:
+                      opener=None, meta: dict | None = None, record_sha: str | None = None, api=None) -> list[str]:
     """The ONE controlled download per new release: setup.exe and ZIP through the public download path, exactly as
     a user gets them (no token), compared with the built files and GitHub's digest. Logged as 'validation-download';
-    nothing is kept. Checksum files are not downloaded (their digests are compared by verify_published)."""
+    nothing is kept. Checksum files are not downloaded (their digests are compared by verify_published).
+
+    With `record_sha` (release workflow): the reference is the SHA-256 confirmed at publication (phase 'published').
+    A file whose validation is already confirmed is NOT downloaded again; each validated file is recorded at once,
+    so a re-run after a failure only fetches what is still open. The build of this run is compared when it has the
+    same bytes; after a rebuild it is only reported (the published, confirmed files are the reference)."""
     opener = opener or _opener(None)
     ledger = ledger or Ledger(None, '')
     meta = meta or release(tag, repo, _opener(os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')))
-    packages = [a for a in meta.get('assets', []) if kind(a['name']) == 'package']
-    if (len(packages) != 2 or sum(a['name'].endswith('-setup.exe') for a in packages) != 1
-            or sum(a['name'].endswith('-windows-x64.zip') for a in packages) != 1):
-        raise AssetError(f'{tag}: erwartet genau Setup und ZIP, gefunden {[a["name"] for a in packages]}')
+    packages = _packages(tag, meta)
+    record = read_record(tag, record_sha, repo=repo, api=api) if record_sha else None
+    confirmed = confirmed_digests(tag, record) if record is not None else None
     lines = []
-    for asset in sorted(packages, key=lambda a: a['name']):
-        local = Path(dist) / asset['name']
-        if not local.is_file():
-            raise AssetError(f'{asset["name"]}: nicht gebaut')
+    for k, asset in sorted(packages.items(), key=lambda item: item[1]['name']):
+        name = asset['name']
+        if record is not None and (record.get(f'download-{k}') or {}).get('state') == 'success':
+            lines.append(f'{name}: bereits validiert ({record[f"download-{k}"].get("target_url") or "früherer Lauf"}) '
+                         '– kein erneuter Download')
+            continue
+        if confirmed is not None and digest(asset) != confirmed[k]:
+            raise AssetError(f'{name}: GitHub-Digest weicht vom bei der Veröffentlichung bestätigten Stand ab – '
+                             'nicht heruntergeladen')
+        local = Path(dist) / name
+        build = sha256_file(local) if local.is_file() else None
+        if build is None and confirmed is None:
+            raise AssetError(f'{name}: nicht gebaut')
+        reference = confirmed[k] if confirmed is not None else build
         h, size = hashlib.sha256(), 0
         try:
             with opener(asset['browser_download_url'], 'application/octet-stream') as response:
@@ -319,12 +500,21 @@ def validate_download(tag: str, dist: Path, *, ledger: Ledger | None = None, rep
                     size += len(block)
         except Exception as exc:
             ledger.add(tag, asset, 'download-failed', f'Validierungsdownload: {exc}'[:300])
-            raise AssetError(f'Validierungsdownload {asset["name"]} fehlgeschlagen: {exc}') from exc
+            raise AssetError(f'Validierungsdownload {name} fehlgeschlagen: {exc}') from exc
         entry = ledger.add(tag, asset, 'validation-download')
-        if not (size == local.stat().st_size and h.hexdigest() == sha256_file(local) == digest(asset)):
-            raise AssetError(f'{asset["name"]}: über den öffentlichen Downloadweg geladene Datei weicht vom Build ab')
-        lines.append(f'{asset["name"]}: öffentlicher Download = Build = GitHub-Digest ({h.hexdigest()[:16]}…, '
-                     f'{size} Bytes, {entry["time"]})')
+        got = h.hexdigest()
+        if not (size == asset.get('size') and got == digest(asset) == reference):
+            raise AssetError(f'{name}: über den öffentlichen Downloadweg geladene Datei weicht vom Build bzw. vom '
+                             'bestätigten Veröffentlichungsstand ab')
+        if build == got:
+            text = 'öffentlicher Download = Build = GitHub-Digest'
+        else:
+            text = ('öffentlicher Download = bestätigter Veröffentlichungsstand = GitHub-Digest (Build dieses Laufs '
+                    f'neu gebaut, abweichend: {str(build)[:16]}… – nicht Referenz)')
+        lines.append(f'{name}: {text} ({got[:16]}…, {size} Bytes, {entry["time"]})')
+        if record_sha:
+            mark(tag, record_sha, f'download-{k}', 'success', f'Öffentlicher Download = bestätigter Stand {got[:16]}…',
+                 repo=repo, api=api)
     return lines
 
 
@@ -408,10 +598,11 @@ print(json.dumps(out))
 '''
 
 
-def offer_check(src: Path, tag: str, dist: Path, *, python: str = sys.executable) -> dict:
+def offer_check(src: Path, tag: str, reference, *, python: str = sys.executable) -> dict:
     """What the update logic of an installed older version (its source folder) offers now, via the live API only.
 
-    Stable tag: the stable channel must offer exactly this version, with GitHub digests equal to the built files.
+    Stable tag: the stable channel must offer exactly this version, with GitHub digests equal to the reference: the
+    build folder, or {'setup': sha256, 'zip': sha256} confirmed at publication (validation record).
     Release candidate: the stable channel must not offer it. Nothing is downloaded.
     """
     proc = subprocess.run([python, '-I', '-c', OFFER_SNIPPET, str(src)], capture_output=True, text=True, timeout=180)
@@ -429,9 +620,13 @@ def offer_check(src: Path, tag: str, dist: Path, *, python: str = sys.executable
     for field in ('archive', 'installer'):
         if out.get(field):
             name, api_digest = out[field]
-            local = Path(dist) / name
-            if not local.is_file() or api_digest != 'sha256:' + sha256_file(local):
-                raise AssetError(f'Angebotene Datei {name} stimmt nicht mit der gebauten überein')
+            if isinstance(reference, dict):
+                want = reference.get(package_kind(name))
+            else:
+                local = Path(reference) / name
+                want = sha256_file(local) if local.is_file() else None
+            if not want or api_digest != 'sha256:' + want:
+                raise AssetError(f'Angebotene Datei {name} stimmt nicht mit der gebauten bzw. bestätigten überein')
     return out
 
 
@@ -518,15 +713,31 @@ def main(argv=None) -> int:
     v = sub.add_parser('verify-published')
     v.add_argument('--tag', required=True)
     v.add_argument('--dist', type=Path, required=True)
+    v.add_argument('--record', metavar='SHA', help='record phase "published" on this commit after the check')
     o = sub.add_parser('offer')
     o.add_argument('--src', type=Path, required=True)
     o.add_argument('--tag', required=True)
-    o.add_argument('--dist', type=Path, required=True)
+    ref = o.add_mutually_exclusive_group(required=True)
+    ref.add_argument('--dist', type=Path)
+    ref.add_argument('--record', metavar='SHA', help='compare with the confirmed digests and record phase "offer"')
     d = sub.add_parser('validate-download')
     d.add_argument('--tag', required=True)
     d.add_argument('--dist', type=Path, required=True)
+    d.add_argument('--record', metavar='SHA', help='reference and record of the release workflow (commit statuses)')
     d.add_argument('--ledger', type=Path)
     d.add_argument('--purpose', default='')
+    rp = sub.add_parser('resume-plan')
+    mk = sub.add_parser('mark')
+    rc = sub.add_parser('record')
+    for p in (rp, mk, rc):
+        p.add_argument('--tag', required=True)
+        p.add_argument('--sha', required=True)
+    rp.add_argument('--out', type=Path, help='append key=value lines (GITHUB_OUTPUT)')
+    for p in (rp, rc):
+        p.add_argument('--summary', type=Path, help='append the record as markdown')
+    mk.add_argument('--phase', required=True, help=f'{", ".join(PHASES)}, all or open')
+    mk.add_argument('--state', required=True, choices=STATES)
+    mk.add_argument('--description', default='')
     c = sub.add_parser('cache-check')
     c.add_argument('--tag', required=True)
     c.add_argument('--pattern', action='append', required=True)
@@ -540,7 +751,7 @@ def main(argv=None) -> int:
     m = sub.add_parser('summary')
     m.add_argument('ledgers', type=Path, nargs='+')
     m.add_argument('--markdown', type=Path)
-    for p in (k, f, v, s, d, c, n):
+    for p in (k, f, v, o, s, d, c, n, rp, mk, rc):
         p.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY') or REPOSITORY)
     a = ap.parse_args(argv)
     try:
@@ -552,11 +763,46 @@ def main(argv=None) -> int:
             for name, sha in files.items():
                 print(f'{a.tag} {name} {sha}')
         elif a.cmd == 'verify-published':
-            for line in verify_published(a.tag, a.dist, repo=a.repo):
+            lines = (confirm_published(a.tag, a.record, a.dist, repo=a.repo) if a.record
+                     else verify_published(a.tag, a.dist, repo=a.repo))
+            for line in lines:
                 print(line)
         elif a.cmd == 'validate-download':
-            for line in validate_download(a.tag, a.dist, ledger=Ledger(a.ledger, a.purpose, a.repo), repo=a.repo):
+            for line in validate_download(a.tag, a.dist, ledger=Ledger(a.ledger, a.purpose, a.repo), repo=a.repo,
+                                          record_sha=a.record):
                 print(line)
+        elif a.cmd == 'resume-plan':
+            record = read_record(a.tag, a.sha, repo=a.repo)
+            if a.summary:
+                with open(a.summary, 'a', encoding='utf-8') as out:
+                    out.write(f'### {a.tag} existiert bereits – Validierungsnachweis\n\n{record_markdown(a.tag, record)}\n')
+            try:
+                meta = release(a.tag, a.repo)
+            except urllib.error.HTTPError as exc:      # the API does not list drafts under /tags/
+                if exc.code != 404:
+                    raise
+                meta = {'draft': True}
+            plan = resume_plan(a.tag, meta, record)
+            text = ''.join(f'{key}={value}\n' for key, value in plan.items())
+            if a.out:
+                with open(a.out, 'a', encoding='utf-8') as out:
+                    out.write(text)
+            print(text, end='')
+            if plan['mode'] == 'done':
+                print(f'::notice::Release {a.tag} ist vollständig validiert – nichts zu tun, kein Download.')
+            else:
+                todo = [x for x in ('download', 'offer') if plan[x] == 'run']
+                print(f'::notice::Release {a.tag}: Wiederaufnahme nur der offenen Prüfungen ({", ".join(todo)}); '
+                      'nichts wird erstellt, geändert oder hochgeladen.')
+        elif a.cmd == 'mark':
+            done = mark(a.tag, a.sha, a.phase, a.state, a.description, repo=a.repo)
+            print(f'{a.tag}: {", ".join(done) or "keine offene Phase"} -> {a.state}')
+        elif a.cmd == 'record':
+            text = record_markdown(a.tag, read_record(a.tag, a.sha, repo=a.repo))
+            if a.summary:
+                with open(a.summary, 'a', encoding='utf-8') as out:
+                    out.write(text + '\n')
+            print(text, end='')
         elif a.cmd == 'cache-check':
             for line in cache_check(a.tag, a.pattern, a.cache, repo=a.repo):
                 print(line)
@@ -564,8 +810,14 @@ def main(argv=None) -> int:
             text = json.dumps(snapshot(all_releases(a.repo), a.exclude), indent=1, sort_keys=True)
             a.out.write_text(text + '\n', encoding='utf-8')
         elif a.cmd == 'offer':
-            out = offer_check(a.src, a.tag, a.dist)
+            if a.record:
+                out = offer_check(a.src, a.tag, confirmed_digests(a.tag, read_record(a.tag, a.record, repo=a.repo)))
+            else:
+                out = offer_check(a.src, a.tag, a.dist)
             print(f"Installierte Version {out['installed']}: neueste {out['latest']}, angeboten: {out['offered']}")
+            if a.record:
+                mark(a.tag, a.record, 'offer', 'success', f"{out['installed']} -> neueste {out['latest']}, angeboten: "
+                     f"{out['offered']} (erwartet)", repo=a.repo)
         elif a.cmd == 'stats':
             st = package_stats(all_releases(a.repo))
             if a.json:
@@ -581,7 +833,7 @@ def main(argv=None) -> int:
                 with open(a.markdown, 'a', encoding='utf-8') as out:
                     out.write(text)
             print(text, end='')
-    except AssetError as exc:
+    except (AssetError, urllib.error.URLError) as exc:
         print(f'Fehler: {exc}', file=sys.stderr)
         return 1
     return 0

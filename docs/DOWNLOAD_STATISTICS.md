@@ -116,7 +116,7 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    bekommt (ohne Token). Beide Dateien müssen Byte für Byte dem Build und GitHubs Digest entsprechen. Gespeichert
    wird nichts. Die Prüfsummendateien werden dabei nicht geladen, ihre Digests prüft `verify-published`. Im
    Protokoll stehen diese Abrufe als `validation-download`, getrennt von den Test-Downloads (Artefakt
-   `ledger-publish`). Ein erneut gepushter Tag veröffentlicht nichts und lädt deshalb auch nichts.
+   `ledger-publish`). Eine bereits bestätigte Datei wird nie ein zweites Mal geladen (Regel 10).
 8. **Ausfall des Caches.** Jeder Cache-Schritt läuft mit `continue-on-error`, ein nicht erreichbarer Cache-Dienst
    bricht also keinen Lauf ab. Wie sich die Jobs bei den einzelnen Cache-Zuständen verhalten, steht in der Tabelle
    unten.
@@ -125,6 +125,64 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    QA-Zweig zu kopieren. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
    Ein Test der normalen Testsuite schlägt fehl, sobald ein Testgerüst wieder selbst herunterlädt oder eine Vorversion
    verwendet, die der Abrufjob nicht holt.
+10. **Validierungsnachweis statt „Release existiert“.** Ob eine Veröffentlichung vollständig geprüft ist, steht im
+    Validierungsnachweis des Releases, nicht in seiner bloßen Existenz. Details im Abschnitt
+    [Wiederaufnahme](#wiederaufnahme-nach-unvollständiger-validierung).
+
+### Wiederaufnahme nach unvollständiger Validierung
+
+Der Veröffentlichungsjob hält jede Phase als Commit-Status auf dem Commit des Tags fest. Der Kontext lautet
+`release-validation/<tag>/<phase>`, und der Link führt zum jeweiligen Lauf und Versuch. Sichtbar ist das auf GitHub
+beim Commit und über `release_assets record`.
+
+| Phase | gesetzt auf `success` nach | Beschreibung im Status |
+|---|---|---|
+| `published` | Entwurf, Veröffentlichung, Release-Guard, unveränderte andere Releases, Herkunftsnachweis und Digest-Vergleich mit dem Build | vollständige SHA-256 von Setup und ZIP (bestätigter Stand) |
+| `download-setup`, `download-zip` | Validierungsdownload dieser Datei, gleich dem bestätigten Stand und GitHubs Digest | Anfang der SHA-256 |
+| `offer` | reales Update-Angebot der vorherigen stabilen Version, angebotene Digests gleich dem bestätigten Stand | angebotene und installierte Version |
+
+Bevor irgendetwas angelegt wird, stehen alle vier Phasen auf `pending`. Lässt sich das nicht setzen, wird nichts
+veröffentlicht. Schlägt ein späterer Schritt fehl, setzt der Job alle noch offenen Phasen auf `failure`.
+
+Ein erneuter Lauf für ein bestehendes Release, etwa über „Re-run failed jobs“, legt nichts an, ändert nichts und
+lädt nichts hoch. `release_assets resume-plan` entscheidet allein anhand des Nachweises:
+
+| Nachweis | Verhalten des erneuten Laufs | Downloads |
+|---|---|---|
+| alle Phasen `success` | nichts zu tun, Lauf erfolgreich | 0 |
+| `published` bestätigt, Validierungsdownload offen | lädt nur die noch nicht bestätigte Datei, danach Prüfung des Update-Angebots, falls offen | nur die offene Datei |
+| `published` bestätigt, nur `offer` offen | prüft nur das Update-Angebot | 0 |
+| Digest einer Datei weicht vom bestätigten Stand ab | Abbruch: Datei wurde nachträglich verändert | 0 |
+| `published` nicht bestätigt (`pending` oder `failure`) | Abbruch: Titel, Kennzeichnung, andere Releases oder Herkunft sind ungeprüft, also manuell prüfen | 0 |
+| Release ist noch ein Entwurf | Abbruch, manuell prüfen | 0 |
+| kein Nachweis (Release vor dieser Änderung veröffentlicht, z. B. v1.21.0, oder Tag auf anderen Commit verschoben) | Abbruch: „nicht als validiert behandelt“ | 0 |
+
+Bezugspunkt bei der Wiederaufnahme ist der bei `published` festgehaltene Stand und nicht der Build des neuen
+Versuchs. Bei „Re-run failed jobs“ ist das Build-Artefakt dasselbe, der Vergleich mit dem Build gelingt also
+zusätzlich. Bei einem vollständig neuen Lauf wird neu gebaut. Ein abweichender Neubau wird dann nur gemeldet und nie
+hochgeladen.
+
+Zur Nachprüfung eines Releases ohne Nachweis gibt es keinen automatischen Weg. Erst nach einer manuellen Prüfung kann
+der Eigentümer mit `release_assets mark` einen Nachweis setzen. Dabei muss die Beschreibung von `published` die
+geprüften SHA-256 tragen. Erst danach holt ein erneuter Lauf die offenen Phasen nach. Jeder Statuswechsel bleibt
+in der Statusliste des Commits sichtbar.
+
+### Übernahme des Caches zwischen `main`, Tags und QA-Zweigen
+
+GitHub lässt einen Lauf Caches seines eigenen Zweigs oder Tags und des Standardzweigs `main` lesen. Einträge anderer
+Zweige sind für ihn nicht sichtbar. Damit ein Eintrag übernommen wird, müssen Schlüssel **und** Pfad
+übereinstimmen, denn die Cache-Version hängt vom Pfad ab. Außerdem laufen alle beteiligten Jobs auf `ubuntu-latest`,
+mit derselben Kompression.
+
+| Eintrag | Pfad | Schlüssel aus | angelegt von | gelesen von |
+|---|---|---|---|---|
+| letzte stabile Version, Setup + ZIP | `release-cache/<tag>` | `release_assets key --pattern '*-setup.exe' --pattern '*-windows-x64.zip'` | `release-asset-cache.yml` (main) | `release.yml`, Job `previous-release` (Tags, `release-dry-run/**`) |
+| v1.20.0 Setup, v1.20.1 Setup + ZIP, v1.21.0-rc2 Setup | `release-cache/<tag>` | gleiche Muster wie in `installer-qa.yml` | `release-asset-cache.yml` (main) | `installer-qa.yml`, Job `previous-releases` (`qa/**`) |
+
+Ein Test vergleicht Muster und Pfade der drei Workflows. Der Schlüssel enthält die `.sha256`-Dateien, die `select`
+zu jedem Paket hinzufügt, und ist von der Reihenfolge der Muster unabhängig. Bis `release-asset-cache.yml` auf
+`main` liegt und einmal gelaufen ist, gibt es dort keine Einträge. Jeder neue Tag oder Zweig lädt die Vorversion
+dann einmal und legt einen Eintrag nur für sich an.
 
 ### Verhalten bei Cache-Zuständen
 
@@ -154,16 +212,22 @@ nachweislich die Nachbildung ist. Geprüfte Abläufe:
 |---|---|
 | stabile Version | Entwurf, dann veröffentlicht und „Latest“; andere Releases unverändert; genau 2 Downloads (Validierung von Setup und ZIP); die Vorversion bekommt die neue Version angeboten |
 | Release Candidate | Pre-Release, „Latest“ unverändert; genau 2 Validierungsdownloads; der stabile Kanal bietet ihn nicht an |
-| erneut gepushter Tag | nichts angelegt, nichts geändert, kein Download |
+| erneuter Lauf nach vollständiger Validierung | nichts angelegt, nichts geändert, kein Download, Lauf erfolgreich |
+| Validierungsdownload der ZIP scheitert (502), dann „Re-run failed jobs“ | 1. Versuch: Setup bestätigt, ZIP und Angebot `failure`; 2. Versuch: nur die ZIP geladen, dann Angebot geprüft; insgesamt je Paket 1 Download, Release-Dateien unverändert |
+| Update-Angebot scheitert (API liefert noch die alte Version), dann erneuter Lauf | 2. Versuch prüft nur das Angebot, 0 Downloads |
+| Wiederaufnahme nach vollständigem Neubau (andere Bytes) | Bezug ist der bestätigte Stand; nur die offene Datei geladen; Neubau nur gemeldet |
+| bestehendes Release ohne Nachweis (z. B. erneut gepushter Tag von v1.21.0) | Abbruch „nicht als validiert behandelt“, nichts geändert, kein Download, kein Status gesetzt |
+| Veröffentlichung nicht bestätigt (anderes Release während der Veröffentlichung verändert), dann erneuter Lauf | 1. Versuch scheitert vor dem Validierungsdownload, alle Phasen `failure`; 2. Versuch: Abbruch, kein Download |
+| Datei nach der Bestätigung auf GitHub ersetzt | erneuter Lauf bricht ab, kein Download |
+| übrig gebliebener Entwurf | Abbruch, kein Download |
 | auf dem Downloadweg veränderte Datei | Validierungsdownload schlägt fehl |
-| ein anderes Release ändert sich während der Veröffentlichung | Prüfung schlägt vor dem Validierungsdownload fehl |
 
 ### Sicherheitsgrenzen
 
 - Keiner dieser Workflows läuft bei `pull_request`. Caches aus Pull Requests sind bei GitHub ohnehin auf den PR
   beschränkt und können keinen Eintrag von `main` oder eines Tags ersetzen.
-- Für Abruf und Prüfung reichen Leserechte (`contents: read`). Schreibrechte hat nur der Veröffentlichungsjob, und
-  der verwendet keinen Cache.
+- Für Abruf und Prüfung reichen Leserechte (`contents: read`). Schreibrechte hat nur der Veröffentlichungsjob
+  (Release, Herkunftsnachweis, Commit-Status des Validierungsnachweises), und der verwendet keinen Cache.
 - Eine Kopie aus Cache oder Artefakt gilt erst nach der erneuten Prüfung gegen GitHubs Digest als gültig. Ein
   manipulierter Cache führt deshalb zu einem Fehlschlag oder einem neuen Abruf, nie zu einer ungeprüften Datei.
 - Unverändert bleiben alle bisherigen Prüfungen: Firmware-Schutz, Versionsprüfungen, Installer-, Update-,
@@ -228,7 +292,10 @@ verweigert“. Das gilt jetzt als „belegt“, ein Regressionstest deckt den Fa
 - Ältere `qa/**`-Zweige mit dem früheren Testgerüst laden weiterhin selbst, falls jemand sie erneut pusht. Sie
   werden nicht mehr verwendet.
 - Der Validierungsdownload jeder neuen Veröffentlichung erhöht den Zähler um je 1 für Setup und ZIP. Er steht im
-  Protokoll und ist so herausrechenbar.
+  Protokoll und ist so herausrechenbar. Ob ein abgebrochener Download bei GitHub mitgezählt wurde, lässt sich nicht
+  feststellen. Er steht als `download-failed` im Protokoll.
+- Den Validierungsnachweis kann jeder mit Schreibrecht auf Commit-Status setzen. Er ist ein nachvollziehbares
+  Protokoll, kein Schutz gegen Personen mit Schreibrechten im Repository.
 - Die isolierte Prüfung bildet GitHub nach. Ob GitHub selbst sich so verhält, zeigt erst die nächste echte
   Veröffentlichung, deren Protokoll die Schritte einzeln belegt.
 - Downloads echter Nutzer durch den Updater des Programms sind echte Downloads und bleiben unverändert.

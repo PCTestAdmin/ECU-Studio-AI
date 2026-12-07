@@ -194,7 +194,9 @@ class FakeGitHub:
         self.files.mkdir(parents=True)
         self.lock = threading.Lock()
         self.serve_instead: dict[str, bytes] = {}
-        self._save({'releases': releases, 'latest': latest, 'attested': [], 'downloads': []})
+        self.fail_downloads: dict[str, int] = {}      # file name -> number of requests that fail (502, not counted)
+        self.stale_latest: list[str] = []             # tags the update API answers before the real latest (lag)
+        self._save({'releases': releases, 'latest': latest, 'attested': [], 'downloads': [], 'statuses': []})
         handler = self._handler()
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
         self.base = f'http://127.0.0.1:{self.server.server_address[1]}'
@@ -220,15 +222,38 @@ class FakeGitHub:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def do_POST(self):
+                with sim.lock:
+                    state = sim.state()
+                    m = re.match(r'^/repos/[^/]+/[^/]+/statuses/([0-9a-f]{40})$', self.path)
+                    if not m:
+                        return self._send(404, b'{}')
+                    body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                    if body.get('state') not in ('pending', 'success', 'failure', 'error') or \
+                            len(body.get('description', '')) > 140:
+                        return self._send(422, b'{}')
+                    body.update(sha=m.group(1), id=len(state['statuses']) + 1,
+                                created_at=datetime.now(timezone.utc).isoformat(timespec='seconds'))
+                    state['statuses'].insert(0, body)                  # newest first, as GitHub lists them
+                    sim._save(state)
+                    return self._send(201, json.dumps(body).encode())
+
             def do_GET(self):
                 with sim.lock:
                     state = sim.state()
                     path = self.path
+                    m = re.match(r'^/repos/[^/]+/[^/]+/commits/([0-9a-f]{40})/statuses\?.*page=(\d+)', path)
+                    if m:
+                        found = [s for s in state['statuses'] if s['sha'] == m.group(1)]
+                        return self._send(200, json.dumps(found if m.group(2) == '1' else []).encode())
                     if path.startswith('/download/'):
                         _, _, tag, name = path.split('/', 3)
                         target = sim.files / tag / name
                         if not target.is_file():
                             return self._send(404, b'{}')
+                        if sim.fail_downloads.get(name):
+                            sim.fail_downloads[name] -= 1
+                            return self._send(502, b'bad gateway')
                         state['downloads'].append(f'{tag}/{name}')
                         for r in state['releases']:
                             for a in r['assets']:
@@ -246,10 +271,11 @@ class FakeGitHub:
                         page = int(m_page.group(1)) if m_page else 1
                         return self._send(200, json.dumps(state['releases'] if page == 1 else []).encode())
                     if rest == '/latest':
-                        r = next((r for r in state['releases'] if r['tag_name'] == state['latest']), None)
+                        latest = sim.stale_latest.pop(0) if sim.stale_latest else state['latest']
+                        r = next((r for r in state['releases'] if r['tag_name'] == latest), None)
                         return self._send(200 if r else 404, json.dumps(r or {}).encode())
-                    if rest.startswith('/tags/'):
-                        r = next((r for r in state['releases'] if r['tag_name'] == rest[6:]), None)
+                    if rest.startswith('/tags/'):                      # like GitHub: drafts are not found here
+                        r = next((r for r in state['releases'] if r['tag_name'] == rest[6:] and not r['draft']), None)
                         return self._send(200 if r else 404, json.dumps(r or {}).encode())
                     return self._send(404, b'{}')
         return Handler
@@ -273,21 +299,22 @@ def _release(base: str, files_dir: Path, tag: str, prerelease=False) -> dict:
             'assets': assets, 'published_at': '2026-11-01T10:00:00Z'}
 
 
-def _package_files(version: str) -> dict[str, bytes]:
-    files = {f'ECU-Studio-AI-{version}-setup.exe': f'SETUP {version} '.encode() * 300,
-             f'ECU-Studio-AI-{version}-windows-x64.zip': f'ZIP {version} '.encode() * 500}
+def _package_files(version: str, build: str = '') -> dict[str, bytes]:
+    """`build` != '': a rebuild of the same version with other bytes (the build is not bit-reproducible)."""
+    files = {f'ECU-Studio-AI-{version}-setup.exe': f'SETUP {version}{build} '.encode() * 300,
+             f'ECU-Studio-AI-{version}-windows-x64.zip': f'ZIP {version}{build} '.encode() * 500}
     for name, data in list(files.items()):
         files[name + '.sha256'] = f'{hashlib.sha256(data).hexdigest()}  {name}'.encode('ascii')
     return files
 
 
-def _dist(work: Path, tag: str) -> Path:
+def _dist(work: Path, tag: str, build: str = '') -> Path:
     """The workflow artifact `package` as the build job leaves it."""
     version = tag[1:]
     rc = '-rc' in version
     dist = work / 'dist'
     dist.mkdir()
-    for name, data in _package_files(version).items():
+    for name, data in _package_files(version, build).items():
         (dist / name).write_bytes(data)
     (dist / 'release-title.txt').write_text(f'ECU Studio AI {tag}' + (' (Vorabversion / Pre-release)' if rc else ''),
                                             encoding='utf-8')
@@ -302,89 +329,140 @@ def _posix(path) -> str:
     return str(path).replace('\\', '/')
 
 
-def run_publish_job(tmp_path: Path, tag: str, existing: list[tuple[str, bool]], latest: str, *,
-                    old: str, tamper_download: bool = False, tamper_other: bool = False):
-    work = tmp_path / 'ws'
-    work.mkdir()
-    gh = FakeGitHub(tmp_path / 'github', [], latest)
-    state = gh.state()
-    state['releases'] = [_release(gh.base, gh.files, t, pre) for t, pre in existing]
-    state['tamper_other_on_create'] = tamper_other
-    gh._save(state)
-    if tamper_download:
-        gh.serve_instead[f'ECU-Studio-AI-{tag[1:]}-setup.exe'] = b'manipulated on the way' * 50
-    _dist(work, tag)
-    bin_dir = tmp_path / 'bin'
-    bin_dir.mkdir()
-    (tmp_path / 'fake_gh.py').write_text(FAKE_GH, encoding='utf-8')
-    py = _posix(sys.executable)
-    # Output as on the Linux runner: Windows Python would end lines with CR LF (mapfile would read '--latest\r').
-    lf = '\nset -o pipefail\n{cmd} | tr -d "\\r"\n'
-    (bin_dir / 'gh').write_text('#!/bin/bash' + lf.format(cmd=f'"{py}" "{_posix(tmp_path / "fake_gh.py")}" "$@"'),
-                                encoding='utf-8', newline='\n')
-    (bin_dir / 'python3').write_text('#!/bin/bash' + lf.format(cmd=f'"{py}" "$@"'), encoding='utf-8', newline='\n')
-    summary, output = work / 'summary.md', work / 'output.txt'
-    env = {k: v for k, v in os.environ.items() if not k.startswith(('GH_', 'GITHUB_', 'PYTHON'))}
-    env.update({'TAG': tag, 'REPO': REPO, 'GITHUB_REPOSITORY': REPO, 'PYTHONPATH': str(ROOT / 'src'),
-                'GH_TOKEN': 'sandbox-dummy-token', 'GH_CONFIG_DIR': str(tmp_path / 'gh-config'),
-                'GH_PROMPT_DISABLED': '1', 'ECU_RELEASE_SANDBOX_API': gh.base, 'SIM_STATE': str(gh.state_path),
-                'SIM_FILES': str(gh.files), 'GITHUB_STEP_SUMMARY': str(summary), 'PYTHONUTF8': '1'})
-    env['PATH'] = _posix(bin_dir) + os.pathsep + env.get('PATH', '')
-    probe = subprocess.run([BASH, '-c', f'export PATH="{_posix(bin_dir)}:$PATH"; command -v gh'], env=env,
-                           capture_output=True, text=True)
-    assert probe.stdout.strip().endswith('/bin/gh'), f'gh is not the fake: {probe.stdout!r}'   # never the real gh
-    channel = 'prerelease' if '-rc' in tag else 'stable'
-    exprs = {'${{ github.ref_name }}': tag, '${{ needs.build.outputs.channel }}': channel,
-             '${{ needs.previous-release.outputs.old }}': old, '${{ github.token }}': 'sandbox-dummy-token'}
-    outputs: dict[str, dict] = {}
-    log = []
-    failed = None
-    for step in publish_steps():
-        cond = step.get('if', '')
-        if cond and cond != 'always()':
-            expr = cond.replace("steps.plan.outputs.skip", repr(outputs.get('plan', {}).get('skip', '')))
-            expr = expr.replace('needs.previous-release.outputs.old', repr(old)).replace('&&', 'and')
-            if failed or not eval(expr, {}):          # only literals and comparisons after substitution
+SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'      # the tag's commit (GITHUB_SHA)
+
+
+def _condition(cond: str, outputs: dict, old: str, failed) -> bool:
+    """`if:` as GitHub evaluates it: without a status function an implicit success() applies."""
+    if not cond:
+        return not failed
+    expr = re.sub(r'steps\.([\w-]+)\.outputs\.([\w-]+)',
+                  lambda m: repr(outputs.get(m.group(1), {}).get(m.group(2), '')), cond)
+    expr = expr.replace('needs.previous-release.outputs.old', repr(old))
+    status = any(f in expr for f in ('always()', 'failure()', 'success()', 'cancelled()'))
+    expr = (expr.replace('always()', 'True').replace('failure()', repr(bool(failed)))
+            .replace('success()', repr(not failed)).replace('cancelled()', 'False')
+            .replace('&&', ' and ').replace('||', ' or '))
+    assert re.fullmatch(r"[\w\s'()=!.\-/]*", expr), expr          # only literals and comparisons are evaluated
+    result = bool(eval(expr, {}))
+    return result if status else result and not failed
+
+
+class Sandbox:
+    """One fake GitHub; the publish job can run several times against it (re-runs of the same tag)."""
+
+    def __init__(self, tmp_path: Path, existing: list[tuple[str, bool]], latest: str):
+        self.tmp = tmp_path
+        self.gh = FakeGitHub(tmp_path / 'github', [], latest)
+        state = self.gh.state()
+        state['releases'] = [_release(self.gh.base, self.gh.files, t, pre) for t, pre in existing]
+        self.gh._save(state)
+        self.bin = tmp_path / 'bin'
+        self.bin.mkdir()
+        (tmp_path / 'fake_gh.py').write_text(FAKE_GH, encoding='utf-8')
+        py = _posix(sys.executable)
+        # Output as on the Linux runner: Windows Python would end lines with CR LF (mapfile would read '--latest\r').
+        lf = '\nset -o pipefail\n{cmd} | tr -d "\\r"\n'
+        (self.bin / 'gh').write_text('#!/bin/bash' + lf.format(cmd=f'"{py}" "{_posix(tmp_path / "fake_gh.py")}" "$@"'),
+                                     encoding='utf-8', newline='\n')
+        (self.bin / 'python3').write_text('#!/bin/bash' + lf.format(cmd=f'"{py}" "$@"'), encoding='utf-8',
+                                          newline='\n')
+        self.attempts = 0
+
+    def statuses(self) -> dict[str, str]:
+        """Latest state per context (as GitHub shows it on the commit)."""
+        latest: dict[str, str] = {}
+        for s in self.gh.state()['statuses']:
+            latest.setdefault(s['context'], s['state'])
+        return latest
+
+    def attempt(self, tag: str, *, old: str, build: str = '') -> dict:
+        """One attempt of the publish job on a fresh runner: workspace with the `package` artifact (the same bytes
+        on "Re-run failed jobs", other bytes after a full rebuild: `build`)."""
+        self.attempts += 1
+        work = self.tmp / f'ws{self.attempts}'
+        work.mkdir()
+        _dist(work, tag, build)
+        summary, output = work / 'summary.md', work / 'output.txt'
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('GH_', 'GITHUB_', 'PYTHON'))}
+        env.update({'TAG': tag, 'REPO': REPO, 'GITHUB_REPOSITORY': REPO, 'PYTHONPATH': str(ROOT / 'src'),
+                    'GITHUB_SHA': SHA, 'GITHUB_RUN_ID': '777', 'GITHUB_RUN_ATTEMPT': str(self.attempts),
+                    'GITHUB_SERVER_URL': 'https://sandbox.invalid',
+                    'GH_TOKEN': 'sandbox-dummy-token', 'GH_CONFIG_DIR': str(self.tmp / 'gh-config'),
+                    'GH_PROMPT_DISABLED': '1', 'ECU_RELEASE_SANDBOX_API': self.gh.base,
+                    'SIM_STATE': str(self.gh.state_path), 'SIM_FILES': str(self.gh.files),
+                    'GITHUB_STEP_SUMMARY': str(summary), 'PYTHONUTF8': '1'})
+        env['PATH'] = _posix(self.bin) + os.pathsep + env.get('PATH', '')
+        probe = subprocess.run([BASH, '-c', f'export PATH="{_posix(self.bin)}:$PATH"; command -v gh'], env=env,
+                               capture_output=True, text=True)
+        assert probe.stdout.strip().endswith('/bin/gh'), f'gh is not the fake: {probe.stdout!r}'   # never the real gh
+        channel = 'prerelease' if '-rc' in tag else 'stable'
+        exprs = {'${{ github.ref_name }}': tag, '${{ needs.build.outputs.channel }}': channel,
+                 '${{ needs.previous-release.outputs.old }}': old, '${{ github.token }}': 'sandbox-dummy-token'}
+        outputs: dict[str, dict] = {}
+        log = []
+        failed = None
+        before = len(self.gh.state()['downloads'])
+        for step in publish_steps():
+            if not _condition(step.get('if', ''), outputs, old, failed):
                 log.append(('skipped', step.get('name') or step.get('uses')))
                 continue
-        elif failed and cond != 'always()':
-            continue
-        uses = step.get('uses', '')
-        if uses.startswith('actions/attest-build-provenance'):
-            st = gh.state()
-            for f in (work / 'dist').glob('ECU-Studio-AI-*'):
-                if f.name.endswith(('-setup.exe', '-windows-x64.zip')):
-                    st['attested'].append(hashlib.sha256(f.read_bytes()).hexdigest())
-            gh._save(st)
-            log.append(('attested', 'dist'))
-            continue
-        if uses.startswith('actions/checkout') and step.get('with', {}).get('path') == 'old-src':
-            pkg = work / 'old-src' / 'src' / 'ecu_studio'
-            (pkg / 'core').mkdir(parents=True)
-            (pkg / '__init__.py').write_text(f'__version__ = {old[1:]!r}\n', encoding='utf-8')
-            (pkg / 'core' / '__init__.py').write_text('', encoding='utf-8')
-            (pkg / 'core' / 'updates.py').write_text(OLD_UPDATES, encoding='utf-8')
-            log.append(('checkout', old))
-            continue
-        if uses:
-            continue                                  # checkout of the source, artifacts: provided by the sandbox
-        script = step['run']
-        for k, v in exprs.items():
-            script = script.replace(k, v)
-        assert '${{' not in script, script
-        output.write_text('', encoding='utf-8')
-        proc = subprocess.run([BASH, '-c', f'export PATH="{_posix(bin_dir)}:$PATH"\n' + script], cwd=work,
-                              env=dict(env, GITHUB_OUTPUT=str(output)), capture_output=True, text=True,
-                              encoding='utf-8', errors='replace', timeout=300)
-        log.append((step.get('name', '')[:60], proc.returncode, proc.stdout[-2000:], proc.stderr[-2000:]))
-        if step.get('id'):
-            outputs[step['id']] = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines()
-                                       if '=' in line)
-        if proc.returncode != 0:
-            failed = log[-1]
-    result = {'failed': failed, 'log': log, 'state': gh.state(), 'work': work}
-    gh.close()
-    return result
+            uses = step.get('uses', '')
+            if uses.startswith('actions/attest-build-provenance'):
+                st = self.gh.state()
+                for f in (work / 'dist').glob('ECU-Studio-AI-*'):
+                    if f.name.endswith(('-setup.exe', '-windows-x64.zip')):
+                        st['attested'].append(hashlib.sha256(f.read_bytes()).hexdigest())
+                self.gh._save(st)
+                log.append(('attested', 'dist'))
+                continue
+            if uses.startswith('actions/checkout') and step.get('with', {}).get('path') == 'old-src':
+                pkg = work / 'old-src' / 'src' / 'ecu_studio'
+                (pkg / 'core').mkdir(parents=True)
+                (pkg / '__init__.py').write_text(f'__version__ = {old[1:]!r}\n', encoding='utf-8')
+                (pkg / 'core' / '__init__.py').write_text('', encoding='utf-8')
+                (pkg / 'core' / 'updates.py').write_text(OLD_UPDATES, encoding='utf-8')
+                log.append(('checkout', old))
+                continue
+            if uses:
+                continue                                  # checkout of the source, artifacts: provided by the sandbox
+            script = step['run']
+            for k, v in exprs.items():
+                script = script.replace(k, v)
+            script = re.sub(r'\$\{\{ steps\.([\w-]+)\.outputs\.([\w-]+) \}\}',
+                            lambda m: outputs.get(m.group(1), {}).get(m.group(2), ''), script)
+            assert '${{' not in script, script
+            output.write_text('', encoding='utf-8')
+            proc = subprocess.run([BASH, '-c', f'export PATH="{_posix(self.bin)}:$PATH"\n' + script], cwd=work,
+                                  env=dict(env, GITHUB_OUTPUT=str(output)), capture_output=True, text=True,
+                                  encoding='utf-8', errors='replace', timeout=300)
+            log.append((step.get('name', '')[:60], proc.returncode, proc.stdout[-3000:], proc.stderr[-3000:]))
+            if step.get('id'):
+                outputs[step['id']] = dict(line.split('=', 1) for line in
+                                           output.read_text(encoding='utf-8').splitlines() if '=' in line)
+            if proc.returncode != 0 and not failed:
+                failed = log[-1]
+        state = self.gh.state()
+        return {'failed': failed, 'log': log, 'state': state, 'work': work, 'outputs': outputs,
+                'downloads': sorted(state['downloads'][before:]),
+                'summary': summary.read_text(encoding='utf-8') if summary.is_file() else ''}
+
+    def close(self):
+        self.gh.close()
+
+
+def run_publish_job(tmp_path: Path, tag: str, existing: list[tuple[str, bool]], latest: str, *,
+                    old: str, tamper_download: bool = False, tamper_other: bool = False):
+    sandbox = Sandbox(tmp_path, existing, latest)
+    state = sandbox.gh.state()
+    state['tamper_other_on_create'] = tamper_other
+    sandbox.gh._save(state)
+    if tamper_download:
+        sandbox.gh.serve_instead[f'ECU-Studio-AI-{tag[1:]}-setup.exe'] = b'manipulated on the way' * 50
+    try:
+        return sandbox.attempt(tag, old=old)
+    finally:
+        sandbox.close()
 
 
 def _downloads(result) -> list[str]:
@@ -425,18 +503,10 @@ def test_release_candidate_stays_off_the_stable_channel_in_the_sandbox(tmp_path)
     assert 'Installierte Version 9.8.0: neueste 9.8.0' in '\n'.join(str(x) for x in r['log'])
 
 
-def test_a_re_pushed_tag_changes_nothing_and_downloads_nothing(tmp_path):
-    r = run_publish_job(tmp_path, 'v9.8.0', [('v9.8.0', False)], 'v9.8.0', old='v9.7.0')
-    assert r['failed'] is None, r['failed']
-    assert _downloads(r) == [] and len(r['state']['releases']) == 1
-    assert not any(c[:2] in (['release', 'create'], ['release', 'edit']) for c in r['state']['gh_calls'])
-    assert sum(1 for x in r['log'] if x[0] == 'skipped') >= 6
-
-
 def test_a_file_that_differs_on_the_public_download_path_fails_the_release(tmp_path):
     r = run_publish_job(tmp_path, 'v9.9.0', [('v9.8.0', False)], 'v9.8.0', old='v9.8.0', tamper_download=True)
     assert r['failed'] is not None and r['failed'][0].startswith('Validation download')
-    assert 'weicht vom Build ab' in r['failed'][3]
+    assert 'weicht vom Build bzw. vom bestätigten Veröffentlichungsstand ab' in r['failed'][3]
 
 
 def test_a_change_to_another_release_during_publishing_fails_the_release(tmp_path):
@@ -444,3 +514,163 @@ def test_a_change_to_another_release_during_publishing_fails_the_release(tmp_pat
                         tamper_other=True)
     assert r['failed'] is not None and r['failed'][0].startswith('Verify the published release')
     assert _downloads(r) == []                       # stops before the validation download
+
+
+# ---- re-runs: the validation record decides, never the mere existence of the release --------------------------------
+PHASES = ('published', 'download-setup', 'download-zip', 'offer')
+SETUP, ZIP = 'ECU-Studio-AI-9.9.0-setup.exe', 'ECU-Studio-AI-9.9.0-windows-x64.zip'
+
+
+def _ctx(phase, tag='v9.9.0'):
+    return f'release-validation/{tag}/{phase}'
+
+
+def _release_changes(state, since: int) -> list:
+    return [c[:2] for c in state['gh_calls'][since:] if c[:2] in (['release', 'create'], ['release', 'edit'])]
+
+
+def _assets(state, tag='v9.9.0'):
+    r = next(x for x in state['releases'] if x['tag_name'] == tag)
+    return [(a['name'], a['digest'], a['updated_at']) for a in r['assets']]
+
+
+def _text(result) -> str:
+    return '\n'.join(str(x) for x in result['log'])
+
+
+def test_a_complete_release_is_recorded_and_a_re_run_does_nothing(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False)], 'v9.8.0')
+    try:
+        first = sb.attempt('v9.9.0', old='v9.8.0')
+        assert first['failed'] is None, first['failed']
+        assert sb.statuses() == {_ctx(p): 'success' for p in PHASES}
+        published = next(s for s in first['state']['statuses'] if s['context'] == _ctx('published'))
+        files = _package_files('9.9.0')
+        assert published['description'] == (f'setup={hashlib.sha256(files[SETUP]).hexdigest()} '
+                                             f'zip={hashlib.sha256(files[ZIP]).hexdigest()}')
+        assert published['target_url'].endswith('/actions/runs/777/attempts/1')
+        # every phase was pending before the release was created
+        order = [(s['context'], s['state']) for s in reversed(first['state']['statuses'])]
+        assert order[:4] == [(_ctx(p), 'pending') for p in PHASES]
+        calls = len(first['state']['gh_calls'])
+        again = sb.attempt('v9.9.0', old='v9.8.0')
+        assert again['failed'] is None, again['failed']
+        assert again['outputs']['plan'] == {'mode': 'done', 'create': 'false', 'download': 'skip', 'offer': 'skip'}
+        assert again['downloads'] == [] and _release_changes(again['state'], calls) == []
+        assert 'vollständig validiert' in _text(again) and '| download-zip | success |' in again['summary']
+    finally:
+        sb.close()
+
+
+def test_a_failed_validation_download_is_resumed_for_the_open_file_only(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False)], 'v9.8.0')
+    try:
+        sb.gh.fail_downloads[ZIP] = 1                    # the ZIP request fails once (e.g. 502 from the CDN)
+        first = sb.attempt('v9.9.0', old='v9.8.0')
+        assert first['failed'] is not None and first['failed'][0].startswith('Validation download')
+        assert first['downloads'] == [f'v9.9.0/{SETUP}']
+        assert sb.statuses() == {_ctx('published'): 'success', _ctx('download-setup'): 'success',
+                                 _ctx('download-zip'): 'failure', _ctx('offer'): 'failure'}
+        assets, calls = _assets(first['state']), len(first['state']['gh_calls'])
+        # "Re-run failed jobs": same build artifact; only the ZIP is downloaded, then the update offer is checked
+        second = sb.attempt('v9.9.0', old='v9.8.0')
+        assert second['failed'] is None, second['failed']
+        assert second['outputs']['plan'] == {'mode': 'resume', 'create': 'false', 'download': 'run', 'offer': 'run'}
+        assert second['downloads'] == [f'v9.9.0/{ZIP}']
+        assert sb.statuses() == {_ctx(p): 'success' for p in PHASES}
+        assert _release_changes(second['state'], calls) == [] and _assets(second['state']) == assets
+        assert f'{SETUP}: bereits validiert' in _text(second)
+        # in total: one public download per package, the failed request is logged in the first ledger
+        assert sorted(second['state']['downloads']) == [f'v9.9.0/{SETUP}', f'v9.9.0/{ZIP}']
+        events = [json.loads(l)['event'] for l in (first['work'] / 'ledger' / 'publish.jsonl').read_text(
+            encoding='utf-8').splitlines()]
+        assert events == ['validation-download', 'download-failed']
+    finally:
+        sb.close()
+
+
+def test_a_failed_update_offer_check_is_resumed_without_any_download(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False)], 'v9.8.0')
+    try:
+        sb.gh.stale_latest = ['v9.8.0']                  # the update API still answers the old version once
+        first = sb.attempt('v9.9.0', old='v9.8.0')
+        assert first['failed'] is not None and first['failed'][0].startswith('Real update offer')
+        assert 'nicht angeboten' in first['failed'][3] and len(first['downloads']) == 2
+        assert sb.statuses()[_ctx('offer')] == 'failure' and sb.statuses()[_ctx('download-zip')] == 'success'
+        second = sb.attempt('v9.9.0', old='v9.8.0')
+        assert second['failed'] is None, second['failed']
+        assert second['outputs']['plan'] == {'mode': 'resume', 'create': 'false', 'download': 'skip', 'offer': 'run'}
+        assert second['downloads'] == [] and sb.statuses() == {_ctx(p): 'success' for p in PHASES}
+        assert 'Installierte Version 9.8.0: neueste 9.9.0, angeboten: True' in _text(second)
+    finally:
+        sb.close()
+
+
+def test_a_resume_after_a_full_rebuild_checks_against_the_confirmed_published_files(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False)], 'v9.8.0')
+    try:
+        sb.gh.fail_downloads[ZIP] = 1
+        first = sb.attempt('v9.9.0', old='v9.8.0')
+        assets = _assets(first['state'])
+        second = sb.attempt('v9.9.0', old='v9.8.0', build='-rebuilt')      # other bytes than the published ones
+        assert second['failed'] is None, second['failed']
+        assert second['downloads'] == [f'v9.9.0/{ZIP}'] and _assets(second['state']) == assets
+        assert 'neu gebaut' in _text(second) and sb.statuses() == {_ctx(p): 'success' for p in PHASES}
+    finally:
+        sb.close()
+
+
+def test_an_existing_release_without_a_validation_record_is_not_treated_as_validated(tmp_path):
+    # e.g. a re-pushed tag of a release published before the record existed (v1.21.0)
+    r = run_publish_job(tmp_path, 'v9.8.0', [('v9.8.0', False)], 'v9.8.0', old='v9.7.0')
+    assert r['failed'] is not None and r['failed'][0].startswith('Plan')
+    assert 'keinen Validierungsnachweis' in r['failed'][3] and 'nicht als validiert' in r['failed'][3]
+    assert _downloads(r) == [] and len(r['state']['releases']) == 1 and r['state']['statuses'] == []
+    assert _release_changes(r['state'], 0) == []
+
+
+def test_an_unconfirmed_publication_is_not_resumed_automatically(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False), ('v9.7.0', False)], 'v9.8.0')
+    try:
+        state = sb.gh.state()
+        state['tamper_other_on_create'] = True
+        sb.gh._save(state)
+        first = sb.attempt('v9.9.0', old='v9.8.0')
+        assert first['failed'][0].startswith('Verify the published release')
+        assert sb.statuses() == {_ctx(p): 'failure' for p in PHASES}
+        second = sb.attempt('v9.9.0', old='v9.8.0')
+        assert second['failed'] is not None and second['failed'][0].startswith('Plan')
+        assert 'nicht bestätigt' in second['failed'][3]
+        assert second['state']['downloads'] == [] and _release_changes(second['state'], len(first['state']['gh_calls'])) == []
+    finally:
+        sb.close()
+
+
+def test_a_package_changed_after_confirmation_is_refused_without_download(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False)], 'v9.8.0')
+    try:
+        sb.gh.fail_downloads[ZIP] = 1
+        sb.attempt('v9.9.0', old='v9.8.0')
+        state = sb.gh.state()
+        zip_asset = next(a for r in state['releases'] if r['tag_name'] == 'v9.9.0' for a in r['assets']
+                         if a['name'] == ZIP)
+        zip_asset['digest'] = 'sha256:' + 'f' * 64                  # replaced on GitHub after the confirmation
+        sb.gh._save(state)
+        second = sb.attempt('v9.9.0', old='v9.8.0')
+        assert second['failed'] is not None and second['failed'][0].startswith('Plan')
+        assert 'nachträglich verändert' in second['failed'][3] and second['downloads'] == []
+    finally:
+        sb.close()
+
+
+def test_a_left_over_draft_is_not_resumed(tmp_path):
+    sb = Sandbox(tmp_path, [('v9.8.0', False), ('v9.9.0', False)], 'v9.8.0')
+    try:
+        state = sb.gh.state()
+        next(r for r in state['releases'] if r['tag_name'] == 'v9.9.0')['draft'] = True
+        sb.gh._save(state)
+        r = sb.attempt('v9.9.0', old='v9.8.0')
+        assert r['failed'] is not None and r['failed'][0].startswith('Plan') and 'Entwurf' in r['failed'][3]
+        assert r['downloads'] == [] and _release_changes(r['state'], 0) == []
+    finally:
+        sb.close()

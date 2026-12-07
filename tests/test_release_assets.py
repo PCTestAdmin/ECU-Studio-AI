@@ -370,7 +370,7 @@ def test_validation_download_refuses_a_public_file_that_differs_from_the_build(t
     files = _files('9.1.0')
     gh = FakeGitHub([_release('v9.1.0', files)], served={f'{DL}/v9.1.0/ECU-Studio-AI-9.1.0-setup.exe': b'X' * 500})
     gh.add_files('v9.1.0', files)
-    with pytest.raises(ra.AssetError, match='weicht vom Build ab'):
+    with pytest.raises(ra.AssetError, match='weicht vom Build'):
         ra.validate_download('v9.1.0', _dist_of(tmp_path, '9.1.0', files), opener=gh, meta=gh.releases['v9.1.0'])
     gh2 = _github('9.1.0')
     gh2.fail.add(f'{DL}/v9.1.0/ECU-Studio-AI-9.1.0-setup.exe')
@@ -411,3 +411,96 @@ def test_snapshot_of_other_releases_ignores_the_new_tag_and_sorts(tmp_path):
     changed = json.loads(json.dumps(a))
     changed['assets'][0]['digest'] = 'sha256:' + '0' * 64
     assert ra.snapshot([changed]) != ra.snapshot([a])
+
+
+# ---- validation record (commit statuses) and resume plan ------------------------------------------------------------
+class FakeStatuses:
+    """GitHub's commit status API: POST /statuses/{sha}, GET /commits/{sha}/statuses (newest first)."""
+
+    def __init__(self):
+        self.items = []
+
+    def __call__(self, method, path, body=None):
+        if method == 'POST':
+            sha = path.rsplit('/', 1)[1]
+            self.items.insert(0, dict(body, sha=sha))
+            return body
+        sha = path.split('/commits/')[1].split('/')[0]
+        return [s for s in self.items if s['sha'] == sha] if 'page=1' in path else []
+
+
+SHA = '0123456789abcdef0123456789abcdef01234567'
+
+
+def _confirm(api, tag, files, phases=('published',)):
+    setup = next(hashlib.sha256(v).hexdigest() for k, v in files.items() if k.endswith('-setup.exe'))
+    zipd = next(hashlib.sha256(v).hexdigest() for k, v in files.items() if k.endswith('-windows-x64.zip'))
+    ra.mark(tag, SHA, 'all', 'pending', 'begonnen', api=api)
+    for phase in phases:
+        ra.mark(tag, SHA, phase, 'success', f'setup={setup} zip={zipd}' if phase == 'published' else 'ok', api=api)
+
+
+def test_record_is_read_per_tag_and_phase_newest_first():
+    api = FakeStatuses()
+    ra.mark('v9.1.0', SHA, 'all', 'pending', 'x', api=api)
+    ra.mark('v9.1.0', SHA, 'download-zip', 'failure', 'kaputt', api=api)
+    ra.mark('v9.0.0', SHA, 'offer', 'success', 'anderes Tag', api=api)
+    rec = ra.read_record('v9.1.0', SHA, api=api)
+    assert {p: e['state'] for p, e in rec.items()} == {'published': 'pending', 'download-setup': 'pending',
+                                                        'download-zip': 'failure', 'offer': 'pending'}
+    assert ra.mark('v9.1.0', SHA, 'open', 'failure', 'y', api=api) == list(ra.PHASES)
+    with pytest.raises(ra.AssetError):
+        ra.mark('v9.1.0', SHA, 'irgendwas', 'success', '', api=api)
+    assert all(len(s['description']) <= 140 for s in api.items)
+
+
+def test_resume_plan_decides_by_the_record_never_by_existence():
+    files = _files('9.1.0')
+    meta = _release('v9.1.0', files)
+    api = FakeStatuses()
+    with pytest.raises(ra.AssetError, match='keinen Validierungsnachweis'):          # released before the record
+        ra.resume_plan('v9.1.0', meta, ra.read_record('v9.1.0', SHA, api=api))
+    ra.mark('v9.1.0', SHA, 'all', 'pending', 'begonnen', api=api)
+    with pytest.raises(ra.AssetError, match='nicht bestätigt'):                      # publication not confirmed
+        ra.resume_plan('v9.1.0', meta, ra.read_record('v9.1.0', SHA, api=api))
+    with pytest.raises(ra.AssetError, match='Entwurf'):
+        ra.resume_plan('v9.1.0', {'draft': True}, ra.read_record('v9.1.0', SHA, api=api))
+    _confirm(api, 'v9.1.0', files)
+    assert ra.resume_plan('v9.1.0', meta, ra.read_record('v9.1.0', SHA, api=api)) == {
+        'mode': 'resume', 'create': 'false', 'download': 'run', 'offer': 'run'}
+    for phase in ('download-setup', 'download-zip'):
+        ra.mark('v9.1.0', SHA, phase, 'success', 'ok', api=api)
+    assert ra.resume_plan('v9.1.0', meta, ra.read_record('v9.1.0', SHA, api=api))['download'] == 'skip'
+    ra.mark('v9.1.0', SHA, 'offer', 'success', 'ok', api=api)
+    assert ra.resume_plan('v9.1.0', meta, ra.read_record('v9.1.0', SHA, api=api))['mode'] == 'done'
+    changed = _release('v9.1.0', _files('9.1.0', zipdata=b'other' * 99))
+    with pytest.raises(ra.AssetError, match='nachträglich verändert'):
+        ra.resume_plan('v9.1.0', changed, ra.read_record('v9.1.0', SHA, api=api))
+
+
+def test_validation_download_with_record_skips_confirmed_files_and_records_each_file(tmp_path):
+    files = _files('9.1.0')
+    gh = FakeGitHub([_release('v9.1.0', files)])
+    gh.add_files('v9.1.0', files)
+    api = FakeStatuses()
+    _confirm(api, 'v9.1.0', files, phases=('published', 'download-setup'))
+    lines = ra.validate_download('v9.1.0', tmp_path / 'no-build', opener=gh, meta=gh.releases['v9.1.0'],
+                                 record_sha=SHA, api=api)
+    assert gh.downloads == ['ECU-Studio-AI-9.1.0-windows-x64.zip']                 # setup already validated
+    assert 'bereits validiert' in lines[0] and 'bestätigter Veröffentlichungsstand' in lines[1]
+    assert ra.read_record('v9.1.0', SHA, api=api)['download-zip']['state'] == 'success'
+    # a digest that differs from the confirmed one is refused BEFORE any download
+    api2 = FakeStatuses()
+    _confirm(api2, 'v9.1.0', _files('9.1.0', setup=b'confirmed' * 50))
+    with pytest.raises(ra.AssetError, match='nicht heruntergeladen'):
+        ra.validate_download('v9.1.0', tmp_path, opener=gh, meta=gh.releases['v9.1.0'], record_sha=SHA, api=api2)
+    assert gh.downloads == ['ECU-Studio-AI-9.1.0-windows-x64.zip']
+
+
+def test_offer_check_accepts_the_confirmed_digests_as_reference(tmp_path):
+    dist, d = _dist(tmp_path, '9.1.0')
+    zd, sd = d['ECU-Studio-AI-9.1.0-windows-x64.zip'], d['ECU-Studio-AI-9.1.0-setup.exe']
+    confirmed = {'zip': zd[7:], 'setup': sd[7:]}
+    assert ra.offer_check(_old_src(tmp_path / 'a', '9.0.0', '9.1.0', zd, sd), 'v9.1.0', confirmed)['offered']
+    with pytest.raises(ra.AssetError, match='bestätigten'):
+        ra.offer_check(_old_src(tmp_path / 'b', '9.0.0', '9.1.0', zd, sd), 'v9.1.0', {'zip': '0' * 64, 'setup': sd[7:]})

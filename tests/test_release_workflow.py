@@ -183,7 +183,8 @@ def test_exactly_one_validation_download_per_new_release_after_all_digest_checks
     assert WORKFLOW.count('release_assets validate-download') == 1 and 'release_assets validate-download' in pub
     step = pub[pub.index('Validation download'):]
     step = step[:step.index('\n      - ')]
-    assert "if: steps.plan.outputs.skip != 'true'" in step and '--ledger ledger/publish.jsonl' in step
+    assert "if: steps.plan.outputs.download == 'run'" in step and '--ledger ledger/publish.jsonl' in step
+    assert '--record "$GITHUB_SHA"' in step
     assert pub.index('gh attestation verify') < pub.index('release_assets verify-published') \
         < pub.index('release_assets validate-download') < pub.index('release_assets offer')
     assert 'name: ledger-publish' in pub
@@ -225,3 +226,45 @@ def test_readme_shows_no_download_number_or_badge():
         assert 'shields.io/github/downloads' not in text, path.name
         assert not re.search(r'(?i)(paket|package)\s*downloads', text), path.name
         assert not re.search(r'(?i)downloads?\D{0,60}\b\d{3,}\b', text), path.name
+
+
+def test_an_existing_release_is_resumed_only_by_its_validation_record():
+    # docs/DOWNLOAD_STATISTICS.md "Wiederaufnahme": the existence of a release never counts as successful validation.
+    pub = _job('publish')
+    assert 'statuses: write' in pub and 'skip=true' not in pub and 'steps.plan.outputs.skip' not in pub
+    plan = pub[pub.index('id: plan'):]
+    plan = plan[:plan.index('\n      - ')]
+    assert 'release_assets resume-plan --tag "$TAG" --sha "$GITHUB_SHA"' in plan
+    # every phase is pending BEFORE anything is created
+    assert plan.index('--phase all --state pending') < pub.index('gh release create')
+    for name in ('Build provenance', 'Publish GitHub release', 'Verify the published release',
+                 'Published files equal the built ones'):
+        step = pub[pub.index(name):]
+        step = step[:step.index('\n      - ')]
+        assert "if: steps.plan.outputs.create == 'true'" in step, name
+    assert 'verify-published --tag "$TAG" --dist dist --record "$GITHUB_SHA"' in pub
+    assert 'offer --src old-src/src --tag "$TAG" --record "$GITHUB_SHA"' in pub
+    assert "if: failure() && (steps.plan.outputs.mode == 'new' || steps.plan.outputs.mode == 'resume')" in pub
+    assert '--phase open --state failure' in pub
+
+
+def test_cache_entries_seeded_on_main_are_exactly_the_ones_tags_and_qa_branches_restore():
+    # A run may restore caches of its own ref and of main; key AND path must match (the cache version depends on the
+    # path), and all jobs run on ubuntu-latest (same compression). docs/DOWNLOAD_STATISTICS.md, "Übernahme des Caches".
+    seed = (ROOT / '.github' / 'workflows' / 'release-asset-cache.yml').read_text(encoding='utf-8')
+    qa = (ROOT / '.github' / 'workflows' / 'installer-qa.yml').read_text(encoding='utf-8')
+    seeded = {i['tag']: sorted(i['patterns'].split())
+              for i in json.loads(re.search(r"QA_RELEASES: '(\[.*\])'", seed).group(1))}
+    assert '"patterns": "*-setup.exe *-windows-x64.zip"}]' in seed          # plus the latest stable release
+    assert 'path: release-cache/${{ matrix.tag }}' in seed and 'runs-on: ubuntu-latest' in seed
+    prev = _job('previous-release')
+    key_line = prev[prev.index('release_assets key'):].split('\n')[0]
+    assert sorted(re.findall(r"--pattern '([^']+)'", key_line)) == ['*-setup.exe', '*-windows-x64.zip']
+    assert 'path: release-cache/${{ steps.old.outputs.old }}' in prev and 'runs-on: ubuntu-latest' in prev
+    keys = re.findall(r'echo "(\w+)=\$\(k (v[\w.\-]+) (.*?)\)"', qa)
+    assert {tag for _, tag, _ in keys} == set(seeded)
+    for var, tag, patterns in keys:
+        assert sorted(re.findall(r"--pattern '([^']+)'", patterns)) == seeded[tag], tag
+        assert f'path: release-cache/{tag}\n          key: ${{{{ steps.keys.outputs.{var} }}}}' in qa, tag
+    qa_job = qa[qa.index('\n  previous-releases:\n'):]
+    assert qa_job[:qa_job.index('steps:')].count('runs-on: ubuntu-latest') == 1
