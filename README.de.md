@@ -69,9 +69,8 @@ zentrale Schreibprüfung, den Flash-Preflight, den Zwillings-Check und belegte C
 
 ## Beweis statt Bauchgefühl
 
-Die meisten Werkzeuge suchen nach „glatten Flächen“. ECU Studio AI fragt zuerst: **Wo greift der Programmcode auf
-Daten zu, und mit welchen Achsen?** Jeder Fund wird nach seiner stärksten Beweisart eingestuft. Die App zeigt die
-Art des Belegs, nie eine Wahrscheinlichkeit.
+ECU Studio AI beginnt mit einer Frage: **Wo greift der Programmcode auf Daten zu, und mit welchen Achsen?** Jeder
+Fund wird nach seiner stärksten Beweisart eingestuft. Die App zeigt die Art des Belegs, nie eine Wahrscheinlichkeit.
 
 | Belegstufe | Was dahintersteht | Was gefunden wird |
 |---|---|---|
@@ -89,6 +88,51 @@ Wahrscheinlichkeit und nicht unabhängig validiert.</sub>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/architecture-de-dark.svg">
   <img alt="Wie eine Datei durch ECU Studio AI läuft: laden, identifizieren, Belege sammeln, prüfen, absichern. Alles läuft lokal." src="docs/brand/architecture-de-light.svg" width="100%">
 </picture>
+
+<br>
+
+## Lokale KI, die Regeln entscheiden
+
+Alles läuft auf deinem PC, und das Programm arbeitet vollständig offline. Firmware, Definitionen und Projekte
+verlassen deinen Rechner nicht; es gibt keinen Cloud-Dienst, kein Konto und keine Telemetrie. Das Netz wird nur auf
+deinen Wunsch genutzt: für die Update-Prüfung (die automatische Prüfung ist ab Werk aus) und, auf Anfrage, für eine
+öffentliche Open-Source-Definition mit festgelegtem Hash. Hochgeladen wird nie etwas.
+
+Die Erkennung ist **zuerst regelbasiert**. Zwei kleine lokale Modelle, als einfache JSON-Dateien mitgeliefert und auf
+deinem PC ausgewertet, helfen nur dabei, die Funde der Regeln sinnvoll zu ordnen:
+
+| Teil | Was er tut | Trainiert auf | Was er nie tut |
+|---|---|---|---|
+| **Regelbasierte Erkennung** | findet Code-Verweise, Datensätze mit Achsen und Datenmuster und vergibt die Belegstufe | – (feste Regeln) | – |
+| **Strukturprüfung** | ergänzt einen ausdrücklich *ungeprüften* KI-Strukturwert und kann Strukturkandidaten geringfügig umsortieren | nur im Projekt synthetisch erzeugte Flächen | ein plausibles Kennfeld entfernen, ein Kennfeld benennen oder seine Belegstufe ändern |
+| **Kalibrier-Ranker** | reiht Strukturvorschläge nach ihrer Geometrie | offene Kalibriervorgaben aus rusEFI (GPL-3.0, Quellen beiliegend) | ein Kennfeld, eine Steuergerätefamilie oder eine Abstimmung bestätigen |
+
+Keines der Modelle wurde an zurückgehaltener Hersteller-Firmware geprüft, und für ihr Training wurden keine privaten
+Firmware- oder Referenzdaten verwendet ([Modellkarte](docs/MODELLKARTE.md)). Ein KI-Vorschlag gibt nie einen
+Schreibvorgang frei: Jede Änderung läuft weiter durch die zentrale Schreibprüfung und deine eigene Prüfung.
+
+**Funktionshypothesen sind optional und ab Werk aus.** Sie schlagen je Tabelle einen Funktionsnamen aus ihren
+Beziehungen zu anderen Tabellen vor, brauchen Anker aus einer Definition und sind deutlich als experimentell
+gekennzeichnet. Einschalten unter *Werkzeuge → Funktionshypothesen anzeigen (experimentell)*.
+
+<br>
+
+## Smart Map Transfer
+
+Übertrage deine Änderungen von einem Softwarestand auf einen Schwesterstand, Zelle für Zelle und unter deiner
+Kontrolle.
+
+- **Änderungen statt Adressen:** Übertragen wird die physikalische Änderung jeder Zelle (ORI → MOD des
+  Quellprojekts), nie eine blinde Kopie von Bytes an derselben Adresse.
+- **Nur belegte Paare:** Übertragbar ist ein Kennfeld nur, wenn Quell- und Zieldefinition bestätigt sind und die
+  Achsen passen. Dateien, die keine Schwesterstände sind, werden mit Begründung abgelehnt.
+- **Vorschau vor der Freigabe:** jede Zelle mit altem und neuem Wert. Interpolation auf andere Achsen nur auf
+  Wunsch, mit Prüfung von Einheit und Wertebereich.
+- **Umkehrbar:** Die Übertragung ist ein rückgängig machbarer Schritt im Projektverlauf. Sie ist nie eine
+  Flashfreigabe.
+
+Zu finden unter *Werkzeuge → AI Smart Map Transfer …*. Liegen die Kennfelder in den Ständen an anderen Stellen,
+paart *Werkzeuge → Softwarestände: Kennfelder mathematisch abgleichen …* sie zuerst.
 
 <br>
 
@@ -112,6 +156,30 @@ Wahrscheinlichkeit und nicht unabhängig validiert.</sub>
 </td>
 </tr>
 </table>
+
+<details>
+<summary><b>Mehr: 2D-Bearbeitung, Hex-Editor und Smart Map Transfer</b></summary>
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/screens/de-dark-edit.png">
+  <img alt="2D-Bearbeitung: ein Zellblock über den geprüften Schreibweg angehoben, geändertes Kennfeld im Katalog markiert" src="docs/brand/screens/de-light-edit.png" width="100%">
+</picture>
+<p align="center"><b>2D-Bearbeitung</b><br><sub>Zellen oder ganze Blöcke im eigenen Tab des Kennfelds bearbeiten; jeder Schreibvorgang läuft durch die zentrale Schreibprüfung und ist rückgängig machbar.</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/screens/de-dark-hex.png">
+  <img alt="Hex-Editor mit hervorgehobenen geänderten Bytes" src="docs/brand/screens/de-light-hex.png" width="100%">
+</picture>
+<p align="center"><b>Hex-Editor</b><br><sub>Jedes geänderte Byte hervorgehoben, gegenüber dem unveränderten Original.</sub></p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/screens/de-dark-transfer.png">
+  <img alt="Smart Map Transfer: Vorschau jeder Zelle vor der Freigabe der Übertragung" src="docs/brand/screens/de-light-transfer.png" width="100%">
+</picture>
+<p align="center"><b>Smart Map Transfer</b><br><sub>Quelle ORI und MOD, Ziel vorher und nachher, Zelle für Zelle, bevor du freigibst.</sub></p>
+
+</details>
 
 <details>
 <summary><b>Mehr: kurze Clips des Programms in Aktion</b></summary>
@@ -142,7 +210,7 @@ am Release-Stand und identisch mit 1.21.0-rc2.
 | Daten | Abbilder | verifizierbare 2D-Kennfelder | exakt gefunden | Datentyp richtig (unter exakten) |
 |---|---:|---:|---:|---:|
 | Entwicklungsdaten | 58 | 52 508 | 35 276 (67,2 %) | 96,2 % |
-| Holdout, nur Regression | 105 | 91 370 | 56 688 (62,0 %) | 93,1 % |
+| Historischer Holdout, nur Regressionsprüfung | 105 | 91 370 | 56 688 (62,0 %) | 93,1 % |
 
 > [!IMPORTANT]
 > Alle Werte stammen aus den **privaten Referenzdaten eines Datengebers** und sind **nicht unabhängig validiert**.
@@ -161,21 +229,25 @@ falsche Familie) ergeben keinen Fund; eine Datei aus reinen Rampen ergibt einen.
 Stand der [Support-Matrix](docs/ECU_SUPPORT_MATRIX.md), geprüft für **1.21.0**. Eine aufgeführte Familie heißt
 **nicht**, dass ihre Kennfelder zuverlässig erkannt werden.
 
-| Klasse | Familien | Exakt erkannte 2D-Kennfelder (1.21.0) |
+**Entwicklungsdaten** wurden bei der Entwicklung der Erkennungsregeln verwendet. Der **historische Holdout** wurde
+dabei zurückgehalten und dient seit seiner ersten Messung nur noch als Regressionsprüfung. Beide stammen aus den
+privaten Referenzen eines Datengebers; veröffentlicht werden nur Zählwerte.
+
+| Daten | Familien | Exakt erkannte 2D-Kennfelder (1.21.0) |
 |---|---|---|
-| **Auf Entwicklungsdaten gemessen** | Bosch MEVD17.2 (BMW N55) · TriCore | Vollflash 8 545 / 9 894 · Kalibrierbereich 4 837 / 9 894 |
-| | Bosch MEVD17.2.3 (BMW B38/B48)¹ · TriCore | Vollflash 17 356 / 23 511 · Kalibrierbereich 11 874 / 23 511 |
-| | Siemens MSD80 (BMW N43/N53/N54)¹ · TriCore | Vollflash 23 564 / 24 622 · Kalibrierbereich 11 492 / 27 360 |
-| | Siemens MSV90 (BMW N52)¹ · TriCore | Vollflash 9 727 / 10 722 · Kalibrierbereich 4 156 / 13 340 |
-| | Bosch ME9 (BMW N40)¹ · PowerPC | Kalibrierbereich 413 / 1 024 |
-| | Siemens MS43 · C167 | 197 / 367, Präzision 78 % (Community-XDF) |
+| **Entwicklungsdaten** | Bosch MEVD17.2 (BMW N55) · TriCore | Vollflash 8 545 / 9 894 · Kalibrierbereich 4 837 / 9 894 |
+| | Siemens MSD80 (BMW N53/N54) · TriCore | Vollflash 14 803 / 15 613 · Kalibrierbereich 7 091 / 17 107 |
+| | Siemens MS43 · C167 | 197 / 367, Präzision 78 % (öffentliche Community-XDF) |
+| **Historischer Holdout** (nur Regressionsprüfung) | Bosch MEVD17.2.3 (BMW B38/B48) · TriCore | Vollflash 17 356 / 23 511 · Kalibrierbereich 11 874 / 23 511 |
+| | Siemens MSD80 (BMW N43) · TriCore | Vollflash 8 761 / 9 009 · Kalibrierbereich 4 401 / 10 253 |
+| | Siemens MSV90 (BMW N52) · TriCore | Vollflash 9 727 / 10 722 · Kalibrierbereich 4 156 / 13 340 |
+| | Bosch ME9 (BMW N40) · PowerPC | Kalibrierbereich 413 / 1 024 |
 | **Regression** | Siemens MS42 · C167 | 22 / 213, Präzision 71 %; Erkennung gering |
-| **Historisch gemessen** | Bosch EDC17CP09, EDC16C31/C35, ME9.2.1, MED9.1, MED17.1.62, ME7/ME7.5, M4.4 · Siemens MSD85, MS45 · BMW MSS54 · Denso SH-2 (Subaru) · GM P01 · Hyundai/Kia SIM2K · Speeduino | gemessen am 21.10.2026 (1.15/1.16); Referenzpaare liegen nicht mehr vor, nicht wiederholt |
+| **In früheren Versionen gemessen** | Bosch EDC17CP09, EDC16C31/C35, ME9.2.1, MED9.1, MED17.1.62, ME7/ME7.5, M4.4 · Siemens MSD85, MS45 · BMW MSS54 · Denso SH-2 (Subaru) · GM P01 · Hyundai/Kia SIM2K · Speeduino | gemessen am 21.10.2026 (1.15/1.16); Referenzpaare liegen nicht mehr vor, nicht wiederholt |
 | **Nur Identifikation** | weitere Bosch EDC17, EDC16C34, MED17.5/17.7, MEVD17.4.6, MG1, MD1 · Continental Simos, SID · Siemens MSD81/MSV70/MSV80 | Familie aus Kennungen benennbar; Erkennung **nicht gemessen** |
 | **Nicht getestet** | Delco Multec S („D98…“) · Siemens MSS60 | keine rechtlich nutzbaren Referenzpaare |
 
-<sub>¹ Teilweise Holdout eines Datengebers, nur als Regression genutzt. Nichts davon ist unabhängig validiert. Private
-Referenzen; veröffentlicht werden nur Zählwerte. In der App: <b>Hilfe → Unterstützte Steuergeräte …</b></sub>
+<sub>Nichts davon ist unabhängig validiert. In der App: <b>Hilfe → Unterstützte Steuergeräte …</b></sub>
 
 > Du hast ein Original mit passender, rechtmäßig nutzbarer Definition? Genau solche Messungen bringen das Projekt
 > weiter, siehe [CONTRIBUTING.md](CONTRIBUTING.md). Bitte **keine Original-Firmware hochladen**.
@@ -194,7 +266,8 @@ Referenzen; veröffentlicht werden nur Zählwerte. In der App: <b>Hilfe → Unte
 - Belegstufe je Fund
 - Dubletten und Überwachungskopien markiert
 - Softwarestand-Vergleich mit Namensübertragung
-- Funktionsgraph (experimentell, ab Werk aus) und Signal-Tracing
+- Smart Map Transfer zwischen Schwesterständen, mit Zellvorschau
+- Funktionsgraph (experimentell, öffnet nur auf Aufruf), Funktionshypothesen (experimentell, ab Werk aus) und Signal-Tracing
 
 </td>
 <td width="33%" valign="top">

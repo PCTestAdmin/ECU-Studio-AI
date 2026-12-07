@@ -7,8 +7,9 @@ nothing from private reference sets). Every per-user location (settings, project
 redirected to a temporary folder, so the user's layout, preferences, projects and the registry stay untouched.
 Each language runs in its own process, because the translation patches Qt for the rest of the process.
 
-Output per theme (light, dark): {lang}-{theme}-workspace.png, -3d.png, -support.png, framed with
-rounded corners and a soft shadow on a transparent background so they sit well on light and dark GitHub pages.
+Output per theme (light, dark): {lang}-{theme}-workspace.png, -3d.png, -edit.png (2D editing), -hex.png,
+-transfer.png (Smart Map Transfer preview) and -support.png, framed with rounded corners and a soft shadow on a
+transparent background so they sit well on light and dark GitHub pages. Nothing in the window is hidden.
 """
 from __future__ import annotations
 import argparse
@@ -76,8 +77,7 @@ def render(out: Path, lang: str) -> None:
     from ecu_studio.core.showcase import generate_showcase
     from ecu_studio.ui.main_window import Window
     source = generate_showcase(str(work))
-    image = BinaryImage.from_file(str(source))
-    maps = scan_calibration_candidates(image, use_definitions=True)
+    maps = scan_calibration_candidates(BinaryImage.from_file(str(source)), use_definitions=True)
     out.mkdir(parents=True, exist_ok=True)
 
     def save(widget, name):
@@ -93,19 +93,21 @@ def render(out: Path, lang: str) -> None:
                 win.on_map_selection()
                 return
 
+    from dataclasses import replace
+    from ecu_studio.core.edit_guard import silent_approval, update_positions
+    from ecu_studio.core.editing import plan_surface_edit
+    from ecu_studio.core.smart_transfer import FirmwareIdentity, plan_transfer
+    from ecu_studio.core.workflows import apply_batch
+    from ecu_studio.ui.next_dialogs import SmartTransferDialog
+
     for theme in ('light', 'dark'):
+        image = BinaryImage.from_file(str(source))            # fresh per theme: the edits below change it
         win = Window()
         win.resize(WIDTH, HEIGHT)
         win.set_theme(theme)
         win.load_state(image, list(maps), [], '', None)
         win.show()
-        # The right-hand properties panel is hidden (View menu): the catalogue already names each find's evidence,
-        # and the panel's long analysis text is not fully translated yet.
-        from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QDockWidget
-        for dock in win.findChildren(QDockWidget):
-            if win.dockWidgetArea(dock) == Qt.DockWidgetArea.RightDockWidgetArea:
-                dock.hide()
+        # Every panel stays as the program shows it (nothing hidden for the pictures).
         select(win, lambda m: m.rows == 16 and m.cols == 16)
         win.tabs.setCurrentWidget(win.view2d)
         save(win, 'workspace')
@@ -113,6 +115,46 @@ def render(out: Path, lang: str) -> None:
         win.view3d.yaw, win.view3d.pitch = win.view3d.yaw + 28, win.view3d.pitch + 4
         win.view3d.update()
         save(win, '3d')
+
+        # 2D editing: a block of cells raised through the guarded write path, shown in the map's own editor tab.
+        selected = win.selected
+        cells = [(r, c) for r in range(5, 10) for c in range(6, 12)]
+        preview = plan_surface_edit(image, selected, 'add', cells=cells, amount=6)
+        apply_batch(image, preview, approval=silent_approval(image, selected, update_positions(preview.updates)))
+        win.on_edited()
+        win.select_map(selected)
+        win.open_map_tab()
+        pane = win.map_editors[-1]
+        from PySide6.QtCore import QItemSelection, QItemSelectionModel
+        block = QItemSelection(pane.model.index(5, 6), pane.model.index(9, 11))
+        pane.table.selectionModel().select(block, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        pane.table.scrollTo(pane.model.index(11, 12))
+        pane.table.scrollTo(pane.model.index(3, 4))
+        save(win, 'edit')
+        win.goto_first_edit()                                  # hex editor at the first changed byte
+        save(win, 'hex')
+
+        # Smart Map Transfer: the change above (ORI -> MOD) onto a sister version, as a preview before approval.
+        target = BinaryImage.from_file(str(source))
+        reviewed = replace(selected, verified=True)
+        id_source = FirmwareIdentity(image.digest, 'Showcase', 'HW-1', 'SW-A', 'synthetic demo pair', True)
+        id_target = replace(id_source, sha256=target.digest, software='SW-B')
+        plan = plan_transfer(image, target, [reviewed], [reviewed], source_identity=id_source,
+                             target_identity=id_target)
+        dialog = SmartTransferDialog(win)
+        dialog.source, dialog.source_maps = image, [reviewed]
+        dialog.source_name.setText('showcase_synthetisch.bin · ORI → MOD')
+        for field, text in ((dialog.family, 'Showcase (synthetic)'), (dialog.hardware_source, 'HW-1'),
+                            (dialog.hardware_target, 'HW-1'), (dialog.software_source, 'SW-A'),
+                            (dialog.software_target, 'SW-B'), (dialog.evidence, 'synthetic demo pair')):
+            field.setText(text)
+        dialog.reviewed.setChecked(True)
+        dialog.show_plan(plan)
+        dialog.maps_view.selectRow(0)
+        dialog.resize(1180, 860)
+        dialog.show()
+        save(dialog, 'transfer')
+        dialog.reject()
 
         original_exec = QDialog.exec
 
