@@ -43,6 +43,17 @@
     ohne Tag, Release oder Anfrage an GitHub.
   - **Installer-QA:** Das Testgerüst liegt jetzt im Entwicklungszweig (läuft weiterhin nur auf `qa/**`);
     `installer_test.ps1` verlangt `-ReleaseCache` und lädt selbst nichts.
+- **README neu gestaltet:** englische Hauptseite und vollständige deutsche Fassung (`README.de.md`) mit Banner,
+  echten Programmansichten (synthetische Daten, hell/dunkel), Ablaufgrafik, Ergebnisgrafik der 1.21.0-Messung und
+  Steuergeräteklassen. Einheitliches Bildmaterial unter `docs/brand` mit Erzeugungsskripten, neues Vorschaubild
+  `docs/images/social-preview.png` (ersetzt die überholte Angabe „gemessene Konfidenz“). Keine Downloadzahl;
+  Programmcode unverändert.
+  - Abschnitte „Lokale KI, die Regeln entscheiden“ (die beiden ausgelieferten Modelle mit Trainingsdaten und Rolle,
+    Funktionshypothesen standardmäßig aus, Netzwerkzugriffe nur auf Anforderung) und „Smart Map Transfer“.
+  - Aufklappbereich mit 2D-Bearbeitung, Hex-Editor und Smart-Map-Transfer-Vorschau; alle Programmansichten neu
+    erzeugt, ohne ausgeblendete Bereiche (`render_screens.py`). Die englische Fassung nennt offen, dass 1.21.0 in
+    einzelnen Analysetexten und Dialogen noch Deutsch zeigt.
+  - Steuergerätetabelle trennt Entwicklungsdaten und historischen Holdout; keine Vergleiche mit anderen Programmen.
 
 ## 1.21.0 (03.12.2026) – stabile Version
 
