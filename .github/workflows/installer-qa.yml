@@ -5,8 +5,8 @@ name: Installer QA (release candidate)
 # all installer jobs as an artifact; installer_test.ps1 verifies them again offline and never downloads a release.
 # Before: every mode on every runner downloaded its old version (20 packages + 20 checksum files per run).
 # From 1.22 (single-branch policy, only main is permanent): no qa/** branches any more. The harness runs MANUALLY
-# ("Run workflow" on main) on a fixed commit (input sha, 40 hex characters); a run on main may restore the caches
-# of main, so the published older versions come from the verified cache.
+# ("Run workflow" on main) on the commit it was started on (input sha, 40 hex characters, must equal it); a run on
+# main may restore the caches of main, so the published older versions come from the verified cache.
 # tests/test_release_workflow.py fails if any harness downloads a release itself.
 
 # 1.21.0 Stable: CANDIDATE is the unchanged release state 1.21.0 (qa_version.py only adds the QA marker module), NEXT
@@ -33,7 +33,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: 'Commit (40 Hex-Zeichen), der als Kandidat geprüft wird'
+        description: 'Commit (40 Hex-Zeichen), auf dem der Lauf gestartet wird (Kontrolle)'
         required: true
         type: string
       candidate:
@@ -65,10 +65,11 @@ jobs:
         shell: bash
         env:
           SHA: ${{ inputs.sha }}
-        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }'
+        # The run checks out the commit it was started on (never a commit named by an input: no untrusted code in
+        # the cache scope of main, CodeQL cache poisoning); sha proves that this is exactly the commit to be tested.
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - name: Cache keys bound to the SHA-256 of the files (API only, no download)
@@ -128,10 +129,11 @@ jobs:
         shell: bash
         env:
           SHA: ${{ inputs.sha }}
-        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }'
+        # The run checks out the commit it was started on (never a commit named by an input: no untrusted code in
+        # the cache scope of main, CodeQL cache poisoning); sha proves that this is exactly the commit to be tested.
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         id: py
@@ -183,7 +185,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: |
             .github/qa

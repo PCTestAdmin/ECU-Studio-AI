@@ -2,14 +2,14 @@ name: Security
 
 # S6/S8: supply chain and security regression checks. Never publishes anything, never downloads release assets
 # (download counters, docs/DOWNLOAD_STATISTICS.md), only reads the repository.
-#   - manual run on a fixed commit (input sha, 40 hex characters) - the commit is checked out exactly;
+#   - manual run on the commit it was started on (input sha, 40 hex characters, must equal it);
 #   - weekly on main (new advisories for unchanged locked versions);
 #   - pull requests that change dependencies or workflows (dependency review).
 on:
   workflow_dispatch:
     inputs:
       sha:
-        description: 'Commit (40 Hex-Zeichen), der geprüft wird'
+        description: 'Commit (40 Hex-Zeichen), auf dem der Lauf gestartet wird (Kontrolle)'
         required: true
         type: string
   schedule:
@@ -29,26 +29,17 @@ jobs:
     name: pip-audit and SBOM
     runs-on: ubuntu-latest
     steps:
-      - name: Commit to check
-        id: commit
+      - name: Commit to check (manual run)
+        if: github.event_name == 'workflow_dispatch'
         env:
           SHA: ${{ inputs.sha }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
-            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }
-            echo "ref=$SHA" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          fi
+        # Checks out the commit the run was started on, never one named by an input (CodeQL cache poisoning).
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ steps.commit.outputs.ref }}
           persist-credentials: false
       - name: Checked out exactly this commit
-        env:
-          REF: ${{ steps.commit.outputs.ref }}
-        run: test "$(git rev-parse HEAD)" = "$REF"
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: '3.12'
@@ -63,7 +54,7 @@ jobs:
         run: cyclonedx-py requirements packaging/requirements-lock-windows.txt --output-reproducible --output-format JSON --output-file sbom-release-runtime.cdx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: sbom-${{ steps.commit.outputs.ref }}
+          name: sbom-${{ github.sha }}
           path: sbom-release-runtime.cdx.json
           retention-days: 30
 
@@ -73,22 +64,15 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - name: Commit to check
-        id: commit
+      - name: Commit to check (manual run)
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           SHA: ${{ inputs.sha }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
-            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }
-            echo "ref=$SHA" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          fi
+        # Checks out the commit the run was started on, never one named by an input (CodeQL cache poisoning).
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ steps.commit.outputs.ref }}
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:

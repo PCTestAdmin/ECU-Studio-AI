@@ -121,8 +121,8 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    bricht also keinen Lauf ab. Wie sich die Jobs bei den einzelnen Cache-Zuständen verhalten, steht in der Tabelle
    unten.
 9. **Installer-QA nur mit Cache.** Das Testgerüst (`.github/qa`, `installer-qa.yml`) liegt auf `main` und läuft
-   ab 1.22 nur noch manuell („Run workflow“ auf `main`) auf einem festen Commit (Eingabe `sha`); es gibt keine
-   `qa/**`-Zweige mehr. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
+   ab 1.22 nur noch manuell („Run workflow“ auf `main`) auf dem Commit, auf dem der Lauf gestartet wurde (Eingabe
+   `sha` als Kontrolle); es gibt keine `qa/**`-Zweige mehr. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
    Ein Test der normalen Testsuite schlägt fehl, sobald ein Testgerüst wieder selbst herunterlädt oder eine Vorversion
    verwendet, die der Abrufjob nicht holt.
 10. **Validierungsnachweis statt „Release existiert“.** Ob eine Veröffentlichung vollständig geprüft ist, steht im

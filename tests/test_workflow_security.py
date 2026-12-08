@@ -64,17 +64,20 @@ def test_only_a_pushed_tag_publishes():
 
 
 @pytest.mark.parametrize('name', ['installer-qa.yml', 'release.yml', 'security.yml'])
-def test_manual_runs_check_out_a_fixed_commit(name):
+def test_manual_runs_are_bound_to_the_commit_they_were_started_on(name):
+    """A manual run tests exactly one commit: the one it was started on (main or a tag). The input sha must equal it,
+    so the run proves which commit was tested and fails if main moved on. No checkout of a commit named by an input:
+    that would run untrusted code in the cache scope of main (CodeQL actions/cache-poisoning)."""
     text = TEXT[name]
     assert re.search(r'workflow_dispatch:\n    inputs:\n      sha:', text)
-    assert re.search(r'\^\[0-9a-f\]\{40\}\$', text), 'sha must be validated as a full commit'
+    assert '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]]' in text
     checkouts = re.findall(r'uses: actions/checkout@\S+.*\n        with:\n((?:          .*\n)+)', text)
-    if name == 'release.yml':          # the publish job checks out the pushed tag; the offer test an old release
-        text_wo_publish = text[:text.index('\n  publish:\n')]
-        checkouts = re.findall(r'uses: actions/checkout@\S+.*\n        with:\n((?:          .*\n)+)', text_wo_publish)
     assert checkouts
     for block in checkouts:
-        assert re.search(r'ref: \$\{\{ (inputs\.sha|steps\.commit\.outputs\.ref) \}\}', block), (name, block)
+        refs = re.findall(r'ref: (.*)', block)
+        # only the publish job of a pushed tag checks out the previous release (offer test)
+        assert refs in ([], ['${{ needs.previous-release.outputs.old }}']), (name, block)
+        assert 'inputs.' not in block and 'steps.commit' not in block, (name, block)
 
 
 @pytest.mark.parametrize('name', sorted(TEXT))

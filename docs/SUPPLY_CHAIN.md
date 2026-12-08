@@ -34,8 +34,10 @@ Nicht gesperrt sind `pip install --upgrade pip` auf den Runnern und das Build-Ba
 - **Veröffentlichen** kann nur ein gepushter Tag `v*.*.*` (`github.event_name == 'push'`). Ein Push nach `main`
   startet den Release-Workflow nicht. Ein manueller Lauf veröffentlicht nie, auch wenn er auf einem Tag gestartet
   wird.
-- **Testläufe auf festem Commit** („Run workflow“ auf `main`, Eingabe `sha` mit 40 Hex-Zeichen; Zweignamen werden
-  abgelehnt):
+- **Testläufe auf festem Commit** („Run workflow“ auf `main` oder einem Tag). Der Lauf prüft genau den Commit, auf
+  dem er gestartet wurde. Die Eingabe `sha` (40 Hex-Zeichen) muss diesem Commit entsprechen; ist `main`
+  inzwischen weiter, bricht der Lauf ab. Ein über die Eingabe genannter fremder Commit wird nie ausgecheckt, denn
+  er liefe sonst als nicht vertrauenswürdiger Code im Cache-Bereich von `main` (CodeQL „Cache Poisoning“):
   - `installer-qa.yml`: Installer-, Update- und Rollback-QA (Eingaben `candidate`/`next` für die Testversionen
     auf dem Runner).
   - `release.yml`: Probelauf bis `publish-plan`.

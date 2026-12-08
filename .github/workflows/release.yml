@@ -10,8 +10,8 @@ name: Release
 # checks the draft, publishes, and checks again that "Latest" and all other releases are unchanged). The program's
 # stable update channel never offers a candidate; only the test channel the user switched on does.
 #
-# Dry run (from 1.22, replaces the release-dry-run/** branches): a MANUAL run ("Run workflow") on a fixed commit
-# (input sha, 40 hex characters) runs everything for the version in that commit EXCEPT publishing (no tag, no
+# Dry run (from 1.22, replaces the release-dry-run/** branches): a MANUAL run ("Run workflow" on main) on the commit
+# it was started on (input sha, 40 hex characters, must equal it) runs everything for the version in that commit EXCEPT publishing (no tag, no
 # release, no attestation): the job publish-plan prints, with read-only rights, exactly how the tag would be
 # published (pre-release flags, title, files with SHA-256). Only a PUSHED tag publishes - a manual run never does,
 # not even when it is started on a tag (github.event_name gates the publish job).
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: 'Commit (40 Hex-Zeichen) für den Probelauf – veröffentlicht nie'
+        description: 'Commit (40 Hex-Zeichen), auf dem der Probelauf gestartet wird – veröffentlicht nie'
         required: true
         type: string
 
@@ -40,10 +40,11 @@ jobs:
         shell: bash
         env:
           SHA: ${{ inputs.sha }}
-        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }'
+        # The run checks out the commit it was started on (never a commit named by an input: no untrusted code in
+        # the cache scope of main, CodeQL cache poisoning); sha proves that this is exactly the commit to be tested.
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}           # empty on a tag push: the tag itself
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         id: py
@@ -168,7 +169,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - name: Last published stable release (API only, no download)
@@ -237,7 +237,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
@@ -392,7 +391,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
-          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
