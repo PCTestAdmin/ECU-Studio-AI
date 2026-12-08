@@ -10,13 +10,20 @@ name: Release
 # checks the draft, publishes, and checks again that "Latest" and all other releases are unchanged). The program's
 # stable update channel never offers a candidate; only the test channel the user switched on does.
 #
-# Dry run: pushing a branch release-dry-run/** runs everything for the version in the source EXCEPT publishing
-# (no tag, no release, no attestation): the job publish-plan prints, with read-only rights, exactly how the tag
-# would be published (pre-release flags, title, files with SHA-256). That proves changes to this workflow first.
+# Dry run (from 1.22, replaces the release-dry-run/** branches): a MANUAL run ("Run workflow") on a fixed commit
+# (input sha, 40 hex characters) runs everything for the version in that commit EXCEPT publishing (no tag, no
+# release, no attestation): the job publish-plan prints, with read-only rights, exactly how the tag would be
+# published (pre-release flags, title, files with SHA-256). Only a PUSHED tag publishes - a manual run never does,
+# not even when it is started on a tag (github.event_name gates the publish job).
 on:
   push:
     tags: ['v*.*.*']
-    branches: ['release-dry-run/**']
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit (40 Hex-Zeichen) für den Probelauf – veröffentlicht nie'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -28,10 +35,17 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
       channel: ${{ steps.tag.outputs.channel }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Dry run commit (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          SHA: ${{ inputs.sha }}
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }'
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
+          ref: ${{ inputs.sha }}           # empty on a tag push: the tag itself
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         id: py
         with:
           python-version: '3.13'
@@ -48,7 +62,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --no-deps -e .
-          if ("${{ github.ref_type }}" -eq 'tag') { $tag = "${{ github.ref_name }}" }
+          if ("${{ github.event_name }}" -eq 'push' -and "${{ github.ref_type }}" -eq 'tag') { $tag = "${{ github.ref_name }}" }
           else { $tag = 'v' + (python -c "import ecu_studio; print(ecu_studio.__version__)").Trim() }
           # Only v1.2.3 or v1.2.3-rcN; the channel and the Windows file version follow from it (core/app_version.py).
           $channel = (python -m ecu_studio.core.app_version $tag channel)
@@ -123,7 +137,7 @@ jobs:
           $version = "${{ steps.tag.outputs.tag }}".TrimStart('v')
           python -m ecu_studio.tools.sign_release sign "dist/ECU-Studio-AI-$version-windows-x64.zip" "dist/ECU-Studio-AI-$version-setup.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Signatur fehlgeschlagen' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: package
           path: |
@@ -152,15 +166,16 @@ jobs:
     outputs:
       old: ${{ steps.old.outputs.old }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
+          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
       - name: Last published stable release (API only, no download)
         id: old
         run: |
           set -euo pipefail
-          if [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = push ] && [ "${{ github.ref_type }}" = tag ]; then tag="${{ github.ref_name }}"
           else tag="v$(python3 -c 'import ecu_studio; print(ecu_studio.__version__)')"; fi
           old="$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | awk -v t="$tag" '$0 != t { print; exit }')"
           echo "old=$old" >> "$GITHUB_OUTPUT"
@@ -170,7 +185,7 @@ jobs:
           echo "Neue Version $tag, vorherige stabile Version: ${old:-keine}"
       - name: Cache of published files (key bound to their SHA-256)
         if: steps.old.outputs.old != ''
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         continue-on-error: true    # cache service unavailable: the fetch below loads the files once instead
         with:
           # Same path and key as in release-asset-cache.yml (main), whose entries every tag run may restore.
@@ -190,13 +205,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m ecu_studio.tools.release_assets cache-check --tag "${{ steps.old.outputs.old }}" --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: steps.old.outputs.old != ''
         with:
           name: previous-release
           path: release-cache
           retention-days: 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: ledger-previous-release
@@ -220,15 +235,16 @@ jobs:
       TAG: ${{ needs.build.outputs.tag }}
       OLD: ${{ needs.previous-release.outputs.old }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
+          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: package
           path: new
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         if: env.OLD != ''
         with:
           name: previous-release
@@ -357,7 +373,7 @@ jobs:
           if ((Test-Path "$dir.backup") -or $keptAll.Count -ne 1 -or -not (Test-Path $keptOwn) -or (Get-FileHash $keptOwn).Hash -ne $ownHash) {
             throw "Eigene Datei der Sicherung nicht unverändert erhalten: $($keptAll.FullName -join ', ')" }
           "Installer-Test auf ${{ matrix.os }} bestanden (von $old)."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: ledger-update-test-${{ matrix.os }}
@@ -366,19 +382,20 @@ jobs:
           retention-days: 90
 
   publish-plan:
-    # Dry run only (release-dry-run/**): how the tag WOULD be published, with read-only rights. Nothing is created.
+    # Dry run only (manual run on a fixed commit): how the tag WOULD be published, with read-only rights. Nothing is created.
     needs: [build, update-test]
-    if: github.ref_type != 'tag'
+    if: github.event_name != 'push' || github.ref_type != 'tag'
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.build.outputs.tag }}
       REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
+          ref: ${{ inputs.sha }}
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: package
           path: dist
@@ -411,8 +428,8 @@ jobs:
 
   publish:
     needs: [build, update-test, previous-release]
-    # Only a pushed tag publishes; a dry-run branch stops at publish-plan.
-    if: github.ref_type == 'tag'
+    # Only a pushed tag publishes; a manual dry run (even one started on a tag) stops at publish-plan.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write        # create the GitHub release
@@ -424,11 +441,11 @@ jobs:
       REPO: ${{ github.repository }}
       PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: package
           path: dist
@@ -461,7 +478,7 @@ jobs:
           { echo "mode=new"; echo "create=true"; echo "download=run"; echo "offer=run"; } >> "$GITHUB_OUTPUT"
       - name: Build provenance (verifiable with "gh attestation verify")
         if: steps.plan.outputs.create == 'true'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be  # v2.4.0
         with:
           subject-path: |
             dist/ECU-Studio-AI-*-windows-x64.zip
@@ -523,7 +540,7 @@ jobs:
           python3 -m ecu_studio.tools.release_assets summary ledger/publish.jsonl --markdown "$GITHUB_STEP_SUMMARY"
       - name: Update logic of the previous stable release (source of that tag, read-only)
         if: steps.plan.outputs.offer == 'run' && needs.previous-release.outputs.old != ''
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
           ref: ${{ needs.previous-release.outputs.old }}
           path: old-src
@@ -550,7 +567,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -m ecu_studio.tools.release_assets record --tag "$TAG" --sha "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:
           name: ledger-publish

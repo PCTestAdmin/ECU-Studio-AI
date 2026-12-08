@@ -1,5 +1,12 @@
 ## Unveröffentlicht (Entwicklung 1.22.0)
 
+- **Sicherheit: Lieferkette und Workflows (S6):** Alle GitHub Actions sind auf Commit-SHAs festgelegt. Release-Build
+  und CI-Tests installieren Abhängigkeiten nur aus Lock-Dateien mit SHA-256 (`--require-hashes`). Der neue Workflow
+  `security.yml` (manuell auf festem Commit, wöchentlich, bei Pull Requests mit Abhängigkeitsänderungen) führt
+  pip-audit aus, erzeugt eine CycloneDX-SBOM, startet die Sicherheitstests und prüft Abhängigkeiten in Pull Requests.
+  Installer-QA und Release-Probelauf laufen nur noch manuell auf einem festen Commit statt auf `qa/**`- und
+  `release-dry-run/**`-Zweigen. Veröffentlichen kann ausschließlich ein gepushter Tag. Stand 08.12.2026: pip-audit
+  findet keine bekannten Schwachstellen. Dokumentation: `docs/SUPPLY_CHAIN.md`; Tests: `tests/test_workflow_security.py`.
 - **CodeQL #6 (py/redos):** Das Muster für C/C++-Deklarationen im Korpus-Werkzeug `tools/open_corpus.py` lässt
   Leerzeichen in `[ ]` nur noch auf eine Weise zu; vorher wuchs die Laufzeit bei `int 0[` gefolgt von wiederholtem
   ` ][` exponentiell (5,4 s bei 24 Wiederholungen). Gleiche Treffer wie vorher; nur Entwicklungswerkzeug, nicht im

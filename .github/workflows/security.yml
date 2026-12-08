@@ -1,0 +1,113 @@
+name: Security
+
+# S6/S8: supply chain and security regression checks. Never publishes anything, never downloads release assets
+# (download counters, docs/DOWNLOAD_STATISTICS.md), only reads the repository.
+#   - manual run on a fixed commit (input sha, 40 hex characters) - the commit is checked out exactly;
+#   - weekly on main (new advisories for unchanged locked versions);
+#   - pull requests that change dependencies or workflows (dependency review).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit (40 Hex-Zeichen), der geprüft wird'
+        required: true
+        type: string
+  schedule:
+    - cron: '17 5 * * 1'
+  pull_request:
+    paths:
+      - 'pyproject.toml'
+      - 'requirements/**'
+      - 'packaging/requirements-lock-windows.txt'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: pip-audit and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Commit to check
+        id: commit
+        env:
+          SHA: ${{ inputs.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }
+            echo "ref=$SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+        with:
+          ref: ${{ steps.commit.outputs.ref }}
+          persist-credentials: false
+      - name: Checked out exactly this commit
+        env:
+          REF: ${{ steps.commit.outputs.ref }}
+        run: test "$(git rev-parse HEAD)" = "$REF"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --require-hashes -r requirements/security-tools-lock-linux-py312.txt
+      - name: Known vulnerabilities in the locked dependencies (release build and CI tests)
+        run: |
+          for lock in packaging/requirements-lock-windows.txt requirements/test-lock-windows-py311.txt requirements/test-lock-windows-py312.txt; do
+            echo "== $lock"
+            pip-audit --requirement "$lock" --require-hashes --disable-pip --progress-spinner off
+          done
+      - name: SBOM (CycloneDX) of the release runtime
+        run: cyclonedx-py requirements packaging/requirements-lock-windows.txt --output-reproducible --output-format JSON --output-file sbom-release-runtime.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: sbom-${{ steps.commit.outputs.ref }}
+          path: sbom-release-runtime.cdx.json
+          retention-days: 30
+
+  security-tests:
+    name: Security regression tests
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Commit to check
+        id: commit
+        shell: bash
+        env:
+          SHA: ${{ inputs.sha }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss ein vollständiger Commit (40 Hex-Zeichen) sein"; exit 1; }
+            echo "ref=$SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+        with:
+          ref: ${{ steps.commit.outputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: '3.12'
+      - run: python -I src/ecu_studio/tools/firmware_guard.py tree HEAD
+      - run: python -m pip install --require-hashes -r requirements/test-lock-windows-py312.txt
+      - run: python -m pip install --no-deps -e .
+      - name: Security tests (tests/test_security_*.py and the ReDoS regression)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(tests/test_security_*.py tests/test_open_corpus_regex.py tests/test_signing.py tests/test_update_signature.py)
+          python -m pytest -q -rf "${files[@]}"
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48  # v4.9.0
+        with:
+          fail-on-severity: high

@@ -104,8 +104,8 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    und, wo das erlaubt ist, einmal neu geladen. Downloads landen erst in einer temporären Datei und werden nur nach
    bestandener Prüfung übernommen. Parallele Jobs auf derselben Maschine teilen sich die Kopie über eine Sperre.
 5. **Cache-Pflege auf `main`** (`release-asset-cache.yml`, alle 6 Tage und manuell): Der Workflow hält die letzte
-   stabile Version und die Vorversionen der Installer-QA im Cache des Standardzweigs. Tags und `qa/**`-Zweige
-   dürfen von dort lesen. Ein Lauf mit Treffer lädt nichts, und jeder Zugriff verhindert die Verdrängung nach
+   stabile Version und die Vorversionen der Installer-QA im Cache des Standardzweigs. Tags und manuelle Läufe auf
+   `main` (Installer-QA, Probelauf, ab 1.22 statt `qa/**`- und `release-dry-run/**`-Zweigen) dürfen von dort lesen. Ein Lauf mit Treffer lädt nichts, und jeder Zugriff verhindert die Verdrängung nach
    7 Tagen.
 6. **Protokoll statt Telemetrie.** Jeder eigene Abruf, Treffer, verworfene Eintrag und Fehlschlag wird als
    JSON-Zeile festgehalten: Zeit, Repository, Version, Datei, Art, Ereignis, Bytes, Workflow, Job, Lauf und Zweck.
@@ -120,9 +120,9 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
 8. **Ausfall des Caches.** Jeder Cache-Schritt läuft mit `continue-on-error`, ein nicht erreichbarer Cache-Dienst
    bricht also keinen Lauf ab. Wie sich die Jobs bei den einzelnen Cache-Zuständen verhalten, steht in der Tabelle
    unten.
-9. **Installer-QA nur mit Cache.** Das Testgerüst (`.github/qa`, `installer-qa.yml`) liegt jetzt im
-   Entwicklungszweig und läuft weiterhin nur auf `qa/**`. Neue QA-Zweige gehen davon aus, statt einen älteren
-   QA-Zweig zu kopieren. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
+9. **Installer-QA nur mit Cache.** Das Testgerüst (`.github/qa`, `installer-qa.yml`) liegt auf `main` und läuft
+   ab 1.22 nur noch manuell („Run workflow“ auf `main`) auf einem festen Commit (Eingabe `sha`); es gibt keine
+   `qa/**`-Zweige mehr. `installer_test.ps1` verlangt `-ReleaseCache` zwingend und lädt selbst nie ein Release.
    Ein Test der normalen Testsuite schlägt fehl, sobald ein Testgerüst wieder selbst herunterlädt oder eine Vorversion
    verwendet, die der Abrufjob nicht holt.
 10. **Validierungsnachweis statt „Release existiert“.** Ob eine Veröffentlichung vollständig geprüft ist, steht im
