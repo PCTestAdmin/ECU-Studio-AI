@@ -10,6 +10,15 @@ on:
   schedule:
     - cron: '17 4 */6 * *'
   workflow_dispatch:
+    inputs:
+      export:
+        # Hands the verified cached copies to a protected private test environment as a short-lived artifact (1 day)
+        # instead of a fresh download there: an artifact download does not count as a release download. The files
+        # are the published ones (public anyway); nothing else is exported.
+        description: 'Geprüfte Cache-Kopien zusätzlich als Artefakt (1 Tag) bereitstellen'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -75,6 +84,14 @@ jobs:
           python3 -m ecu_studio.tools.release_assets fetch --tag "${{ matrix.tag }}" "${args[@]}" --cache release-cache \
             --ledger ledger/cache-${{ matrix.tag }}.jsonl --purpose "Cache-Pflege (main): ${{ matrix.tag }}"
           python3 -m ecu_studio.tools.release_assets summary ledger/cache-${{ matrix.tag }}.jsonl --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Export the verified copy (manual run with export only)
+        if: github.event_name == 'workflow_dispatch' && inputs.export
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: release-cache-${{ matrix.tag }}
+          path: release-cache/${{ matrix.tag }}
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: always()
         with:

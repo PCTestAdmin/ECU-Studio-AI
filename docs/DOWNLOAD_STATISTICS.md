@@ -107,6 +107,8 @@ eigene Zahl bei jeder Datei unter dem öffentlichen Wert.
    stabile Version und die Vorversionen der Installer-QA im Cache des Standardzweigs. Tags und manuelle Läufe auf
    `main` (Installer-QA, Probelauf, ab 1.22 statt `qa/**`- und `release-dry-run/**`-Zweigen) dürfen von dort lesen. Ein Lauf mit Treffer lädt nichts, und jeder Zugriff verhindert die Verdrängung nach
    7 Tagen.
+   Ein manueller Lauf mit `export` stellt die geprüften Kopien zusätzlich für einen Tag als Workflow-Artefakt bereit
+   (z. B. für eine private, geschützte Testumgebung). Der Abruf eines Artefakts zählt nicht als Release-Download.
 6. **Protokoll statt Telemetrie.** Jeder eigene Abruf, Treffer, verworfene Eintrag und Fehlschlag wird als
    JSON-Zeile festgehalten: Zeit, Repository, Version, Datei, Art, Ereignis, Bytes, Workflow, Job, Lauf und Zweck.
    Die Zusammenfassung steht im Job-Summary, die Protokolle bleiben 90 Tage als Artefakte `ledger-*` erhalten. Es

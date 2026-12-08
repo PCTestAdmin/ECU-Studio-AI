@@ -171,6 +171,12 @@ def test_no_workflow_downloads_release_files_directly():
     assert 'schedule:' in seed and 'workflow_dispatch:' in seed and 'contents: read' in seed
     assert 'path: release-cache/${{ matrix.tag }}' in seed and 'release_assets key' in seed
     assert 'contents: write' not in seed and 'secrets.' not in seed
+    # Export only on request in a manual run, only the verified cache directory, kept for one day.
+    export = seed[seed.index('Export the verified copy'):]
+    export = export[:export.index('\n      - ')]
+    assert "if: github.event_name == 'workflow_dispatch' && inputs.export" in export
+    assert 'path: release-cache/${{ matrix.tag }}' in export and 'retention-days: 1' in export
+    assert seed.index('release_assets fetch') < seed.index('Export the verified copy')
     # A failing or unavailable Actions cache never fails a run: the fetch loads the files once instead.
     for path in (ROOT / '.github' / 'workflows').glob('*.yml'):
         lines = path.read_text(encoding='utf-8').splitlines()
