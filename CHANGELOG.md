@@ -1,5 +1,9 @@
 ## Unveröffentlicht (Entwicklung 1.22.0)
 
+- **CodeQL #6 (py/redos):** Das Muster für C/C++-Deklarationen im Korpus-Werkzeug `tools/open_corpus.py` lässt
+  Leerzeichen in `[ ]` nur noch auf eine Weise zu; vorher wuchs die Laufzeit bei `int 0[` gefolgt von wiederholtem
+  ` ][` exponentiell (5,4 s bei 24 Wiederholungen). Gleiche Treffer wie vorher; nur Entwicklungswerkzeug, nicht im
+  Programm 1.21.0 (`tests/test_open_corpus_regex.py`).
 - **Fehlerbehebungen 1.22 (Issues #32, #33, #38, #40, #41, #53):**
   - **„Unterstützte Steuergeräte“ auf Englisch (#53, aus 1.21.0 übernommen):** Zusätzlich zur 1.21-Korrektur werden
     in der neuen Übersicht auch Steuergerätehersteller („nicht angegeben“), Architektur, Getriebebaureihe,

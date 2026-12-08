@@ -50,7 +50,7 @@ GROUPS = (  # engine group from a file/tune name (first match); used for grouped
     ('polaris', r'slingshot|polaris'), ('gy6', r'gy6|139qmb'), ('test', r'test_engine|test-|unit_test|test_data|testdata'),
 )
 _CPP_DECL = re.compile(r'(?:static\s+)?(?:const\s+)?(?:constexpr\s+)?(u?int(?:8|16|32)_t|float|double|int|short|char|scaled_channel<[^>]+>)'
-                       r'\s+(\w+)\s*((?:\[\s*\w*\s*\])+)\s*=\s*\{')
+                       r'\s+(\w+)\s*((?:\[\s*(?:\w+\s*)?\])+)\s*=\s*\{')   # one way to match spaces in [ ] (no ReDoS)
 _NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?f?')
 _MSQ_CONST = re.compile(r'<constant([^>]*)>([^<]*)</constant>', re.S)
 _ATTR = re.compile(r'(\w+)="([^"]*)"')
