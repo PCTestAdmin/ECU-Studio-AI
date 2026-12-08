@@ -23,7 +23,8 @@ $check = & $python -c "import sys,struct;print(sys.version_info[:2]==(3,13) and 
 if ($check -ne 'True') {
     throw '.venv-build ist nicht CPython 3.13 x64. Ordner .venv-build löschen und erneut starten.'
 }
-& $python -m pip install -r (Join-Path $PSScriptRoot 'packaging\requirements-lock-windows.txt')
+# S6: exact versions with SHA-256 only (packaging/requirements-lock-windows.txt); a changed package aborts the build.
+& $python -m pip install --require-hashes -r (Join-Path $PSScriptRoot 'packaging\requirements-lock-windows.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Abhängigkeiten konnten nicht installiert werden.' }
 & $python -m pip install --no-deps -e .
 if ($LASTEXITCODE -ne 0) { throw 'Projekt konnte nicht installiert werden.' }

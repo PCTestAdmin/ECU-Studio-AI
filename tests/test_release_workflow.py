@@ -120,9 +120,10 @@ def test_published_release_notes_of_1_20_0_build_the_published_body():
 
 
 def test_workflow_gates():
-    # Only a pushed tag publishes; dry-run branches build and test but never publish.
-    assert "tags: ['v*.*.*']" in WORKFLOW and "branches: ['release-dry-run/**']" in WORKFLOW
-    assert "if: github.ref_type == 'tag'" in WORKFLOW
+    # Only a pushed tag publishes; a manual dry run on a fixed commit builds and tests but never publishes
+    # (S6: no release-dry-run/** branches any more; a manual run started on a tag does not publish either).
+    assert "tags: ['v*.*.*']" in WORKFLOW and 'workflow_dispatch:' in WORKFLOW and 'branches:' not in WORKFLOW
+    assert "if: github.event_name == 'push' && github.ref_type == 'tag'" in _job('publish')
     # Firmware guard, model block, version checks, installer test, checksums and provenance before/after publishing.
     assert 'firmware_guard.py tree HEAD' in WORKFLOW
     assert '-m ecu_studio.tools.withdrawn' in WORKFLOW
@@ -145,7 +146,7 @@ def test_release_workflow_downloads_published_files_at_most_once():
     # Every download of a release file raises GitHub's public counter (docs/DOWNLOAD_STATISTICS.md).
     assert WORKFLOW.count('gh release download') == 0 and 'browser_download_url' not in WORKFLOW
     prev = _job('previous-release')
-    assert 'actions/cache@v4' in prev and 'release_assets key' in prev and 'release_assets fetch' in prev
+    assert 'actions/cache@' in prev and 'release_assets key' in prev and 'release_assets fetch' in prev
     assert '--ledger ledger/previous-release.jsonl' in prev and 'contents: read' in prev
     assert '--exclude-pre-releases' in prev and not re.search(r'^\s*pull_request(_target)?:', WORKFLOW, re.M)
     upd = _job('update-test')
@@ -194,9 +195,9 @@ def test_exactly_one_validation_download_per_new_release_after_all_digest_checks
 
 
 def test_installer_qa_harness_always_uses_the_verified_cache():
-    # The canonical harness lives here (it only runs on qa/** branches); new QA branches start from it.
+    # The canonical harness lives on main and runs only manually on a fixed commit (S6, no qa/** branches).
     qa = (ROOT / '.github' / 'workflows' / 'installer-qa.yml').read_text(encoding='utf-8')
-    assert "branches: ['qa/**']" in qa and not re.search(r'^\s*pull_request(_target)?:', qa, re.M)
+    assert 'workflow_dispatch:' in qa and not re.search(r'^\s*(push|pull_request(_target)?):', qa, re.M)
     assert '\n  previous-releases:\n' in qa and 'needs: [build, previous-releases]' in qa
     assert '-ReleaseCache "$PWD\\release-cache"' in qa and 'release_assets cache-check' in qa
     script = (ROOT / '.github' / 'qa' / 'installer_test.ps1').read_text(encoding='utf-8-sig')

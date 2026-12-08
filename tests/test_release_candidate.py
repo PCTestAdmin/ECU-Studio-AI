@@ -385,7 +385,7 @@ def test_workflow_publishes_a_candidate_only_as_pre_release_after_the_guard():
     assert 'release_guard assets dist' in publish and 'gh attestation verify' in publish
     # The dry run plans with read-only rights and never creates anything.
     plan_job = WORKFLOW[WORKFLOW.index('\n  publish-plan:\n'):WORKFLOW.index('\n  publish:\n')]
-    assert "if: github.ref_type != 'tag'" in plan_job and 'permissions' not in plan_job
+    assert "if: github.event_name != 'push' || github.ref_type != 'tag'" in plan_job and 'permissions' not in plan_job
     assert 'gh release create' not in plan_job.replace('`gh release create', '') and 'gh release edit $TAG' in plan_job
     # The tag decides the channel, file version and PEP 440 metadata before anything is built.
     assert 'app_version $tag channel' in WORKFLOW and 'app_version $tag windows' in WORKFLOW
