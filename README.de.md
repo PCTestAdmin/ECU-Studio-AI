@@ -15,6 +15,11 @@
 
 <sub>Version 1.21.0 &nbsp;·&nbsp; Windows 10 und 11 &nbsp;·&nbsp; Installer oder portable ZIP, kein Python nötig &nbsp;·&nbsp; Deutsch und Englisch &nbsp;·&nbsp; GPL-3.0</sub>
 
+**100 % kostenlos und Open Source.** Für Download und Nutzung brauchst du weder Passwort noch Lizenzschlüssel,
+kostenpflichtige Aktivierung oder Abonnement. Die GitHub-Anmeldung ist freiwillig und nur für Community-Funktionen vorgesehen.
+
+[Offizielle Downloads](https://github.com/PCTestAdmin/ECU-Studio-AI/releases) · [Vorschau auf 1.22](docs/PREVIEW_1.22.de.md) · [Roadmap](ROADMAP.md)
+
 <br>
 
 <picture>
@@ -370,10 +375,15 @@ build_exe_windows.bat      :: Windows-Paket bauen (ZIP + Installer, mit Tests)
 [Dokumentation](docs/README.md) · [Release-Ablauf](docs/RELEASE.md) · [Beispiele](examples/README.md) ·
 [Changelog](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-<a href="ROADMAP.md"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="Roadmap: veröffentlicht 1.21.0 (stabil), danach 1.22.0" src="docs/images/roadmap-light.svg" width="100%">
-</picture></a>
+## Ausblick auf 1.22
+
+Das Community Center zeigt vor dem Teilen, welche Angaben in einer öffentlichen Meldung stehen würden.
+Die Vorschau enthält eine Beispielmeldung in der hellen und die Übersicht in der dunklen Ansicht.
+
+Im synthetischen Test erkannte der experimentelle Tiefenscan 482 von 1.357 Kennfeldern exakt.
+486 weitere Vorschläge verfehlten das exakte Layout. Die Messung erlaubt keine Aussage zur Trefferquote auf realen Steuergeräten.
+
+[Community Center, Messergebnisse und Grenzen der Auswertung](docs/PREVIEW_1.22.de.md) · [Roadmap](ROADMAP.md)
 
 <br>
 
