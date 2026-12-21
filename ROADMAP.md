@@ -1,11 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="ECU Studio AI Roadmap: veröffentlicht 1.21.0 (stabil), 1.22.0 pausiert bis nach 1.21.0, danach geplant" src="docs/images/roadmap-light.svg" width="100%">
-</picture>
-
-<br><br>
+[English · 1.22 roadmap](docs/PREVIEW_1.22.md#roadmap) · [Community Center und Benchmarks](docs/PREVIEW_1.22.de.md)
 
 [![Aktuelle Version](https://img.shields.io/github/v/release/PCTestAdmin/ECU-Studio-AI?label=aktuelle%20Version&style=for-the-badge&color=1a7f37)](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/latest)
 &nbsp;
@@ -17,14 +12,12 @@
 
 # Roadmap
 
-Stand: 02.12.2026. Diese Seite beschreibt, was veröffentlicht ist, was in Entwicklung ist und was als Nächstes
-geplant ist. Grundlage sind Code, Tags, [CHANGELOG](CHANGELOG.md), Release Notes, Pull Requests, Tests und
-Prüfberichte.
+Aktualisiert am 19. Dezember 2026. Version 1.21.0 ist die stabile Ausgabe. Für 1.22 gibt es noch keinen Veröffentlichungstermin.
 
 | | Version | Status |
 |---|---|---|
 | 🟢 | **[1.21.0](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0)** · 03.12.2026 | **aktuelle stabile Version**: Inhalt der Vorabversionen rc1 und rc2, Stabilitätskorrekturen, Funktionshypothesen ab Werk aus, TriCore-Codebelege je Fund als experimentell gekennzeichnet ([Release Notes](docs/RELEASE_NOTES_1.21.0.md), [Freigabe](docs/STABLE_1.21.0.md)) |
-| ⏸️ | **1.22.0** | **pausiert** bis zur Veröffentlichung von 1.21.0 stabil; nicht veröffentlicht (siehe [D](#d-plan)) |
+| 🟠 | **1.22.0** | In Entwicklung · [Arbeitsplan](#d-plan) · [Vorschau](docs/PREVIEW_1.22.de.md) |
 | | **[1.20.1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.20.1)** · 14.11.2026 | vorherige stabile Version ([Release Notes](docs/RELEASE_NOTES_1.20.1.md)) |
 | | **[1.21.0-rc1](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc1)** · 20.11.2026, **[1.21.0-rc2](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/tag/v1.21.0-rc2)** · 29.11.2026 | Vorabversionen (GitHub-Pre-Release), durch 1.21.0 abgelöst ([rc1](docs/RELEASE_NOTES_1.21.0-rc1.md), [rc2](docs/RELEASE_NOTES_1.21.0-rc2.md)) |
 
@@ -43,7 +36,7 @@ gemessen und veröffentlicht ist.
 |---|---|
 | ✅ **veröffentlicht** | In einem GitHub-Release enthalten |
 | 🧪 **Vorabversion** | In einer veröffentlichten Vorabversion enthalten (GitHub-Pre-Release, nie „Latest“), noch in keinem stabilen Release (derzeit keiner: rc1 und rc2 sind in 1.21.0 enthalten) |
-| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit: 1.22-Entwicklung, pausiert) |
+| 🟠 **implementiert, nicht veröffentlicht** | Im Entwicklungszweig umgesetzt und getestet, in keinem Release und keiner Vorabversion (derzeit: 1.22-Entwicklung) |
 | ⚗️ **experimentell** | Ausdrücklich als ungeprüft/experimentell gekennzeichnet (veröffentlicht oder nicht); Ergebnisse sind Vorschläge |
 | 🟡 **teilweise** | Veröffentlicht, deckt aber nur einen Teil ab (welcher, steht in der Zeile) |
 | 📋 **geplant** | Noch nicht begonnen oder ohne lauffähigen Stand |
@@ -331,11 +324,19 @@ Warnung angezeigt wird.
 | Unabhängige Validierung | ❌ nicht vorhanden; nicht ausreichend belegte Funktionen sind experimentell gekennzeichnet oder ab Werk aus |
 | Veröffentlichung | nur nach ausdrücklicher Freigabe |
 
-### 1.22.0 und später (Reihenfolge = Priorität, ohne Termine)
+### 1.22.0 in Entwicklung
 
-**Pausiert bis zur Veröffentlichung von 1.21.0 stabil.** Der Entwicklungszweig der nächsten Generation ist nicht
-veröffentlicht. Eine Einbindung von ECU Map Core ist nicht vorgesehen; die zugehörigen Issues (#31, #34–#37) bleiben
-als zurückgestellte Aufgaben offen.
+| Schwerpunkt | Bisheriger Stand | Nächste Prüfung |
+|---|---|---|
+| Russische Sprachunterstützung | Als dritte Sprache geplant | Oberfläche, Installer und Sicherheitsdialoge übersetzen. Anleitungen und Bildschirmaufnahmen auf Russisch ergänzen |
+| Community Center | Lokale Entwürfe mit Vorschau und freiwilliger GitHub-Anmeldung | Anmeldung mit einem externen Konto und Übermittlung einer freigegebenen Meldung separat prüfen |
+| Kennfelder und Achsen | v113 bleibt Standard. Lesart-Suche und Tiefenscan sind ab Werk aus | Mehr exakte Treffer bei gleichbleibender oder geringerer Zahl von Fehlfunden. Auch die Zuordnung von X- und Y-Achsen prüfen |
+| Steuergeräte | MEVD17, MSV90 und MSD80 stehen im Fokus | Namensvarianten und Datenlayouts getrennt prüfen. Neue Familien nur mit geeigneten Referenzen höher einstufen |
+| Bewertung und Laufzeit | [Erste synthetische Ergebnisse](docs/PREVIEW_1.22.de.md) | Testdaten vorab trennen, Konfidenzwerte prüfen und Zeit- sowie Speicherbedarf messen |
+
+### Längerfristige Arbeiten
+
+Die Einbindung von ECU Map Core bleibt zurückgestellt (#31, #34–#37).
 
 Themen: KI-Modelle und Training nur mit rechtmäßig nutzbaren Daten (nie mit privaten Daten des Datengebers), mehr
 Referenzen, EDC16/EDC17/MED17, MD1/MG1, Simos/SID, Getriebesteuergeräte, Funktionsidentifikation, gemeinsame Achsen

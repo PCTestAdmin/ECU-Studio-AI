@@ -15,6 +15,11 @@
 
 <sub>Version 1.21.0 &nbsp;·&nbsp; Windows 10 and 11 &nbsp;·&nbsp; installer or portable ZIP, no Python needed &nbsp;·&nbsp; English and German &nbsp;·&nbsp; GPL-3.0</sub>
 
+**100% free and open source.** Download and use ECU Studio AI without a password, license key,
+paid activation or subscription. GitHub sign-in is optional and only for community features.
+
+[Official downloads](https://github.com/PCTestAdmin/ECU-Studio-AI/releases) · [1.22 preview](docs/PREVIEW_1.22.md) · [Roadmap](docs/PREVIEW_1.22.md#roadmap)
+
 <br>
 
 <picture>
@@ -369,10 +374,15 @@ build_exe_windows.bat      :: build the Windows package (ZIP + installer, with t
 [Documentation](docs/README.md) · [Release process](docs/RELEASE.md) · [Examples](examples/README.md) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-<a href="ROADMAP.md"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/roadmap-dark.svg">
-  <img alt="Roadmap: 1.21.0 released (stable), 1.22.0 planned" src="docs/images/roadmap-light.svg" width="100%">
-</picture></a>
+## Looking ahead to 1.22
+
+The Community Center lets you review the contents of a public report before sharing it.
+The preview shows the overview in dark mode and a sample report in light mode.
+
+In a synthetic test, the experimental deep scan found 482 of 1,357 maps exactly.
+Another 486 proposals missed the exact layout. These figures cannot predict performance on real ECUs.
+
+[Community Center, results and limitations](docs/PREVIEW_1.22.md) · [Roadmap](docs/PREVIEW_1.22.md#roadmap)
 
 <br>
 
