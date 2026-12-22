@@ -374,13 +374,17 @@ build_exe_windows.bat      :: build the Windows package (ZIP + installer, with t
 [Documentation](docs/README.md) · [Release process](docs/RELEASE.md) · [Examples](examples/README.md) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-## Looking ahead to 1.22
+## Preview of 1.22 · not yet released
 
-The Community Center lets you review the contents of a public report before sharing it.
-The preview shows the overview in dark mode and a sample report in light mode.
+The stable release, 1.21.0, supports German and English. A Russian interface is available in development.
+The translation started as a machine-generated draft. Some terms have been revised, and expert review is pending.
 
-In a synthetic test, the experimental deep scan found 482 of 1,357 maps exactly.
-Another 486 proposals missed the exact layout. These figures cannot predict performance on real ECUs.
+In the Community Center you can edit a draft locally and inspect the complete JSON preview.
+Signing in to GitHub is optional. Anyone can read a report published as a GitHub issue.
+
+v113 remains the default. Experimental layout search and deep scan are off by default.
+On a new synthetic benchmark, the deep scan found the same number of exact matches in dev3 and dev4.
+Calibration improved. Performance on real firmware remains unproven.
 
 [Community Center, results and limitations](docs/PREVIEW_1.22.md) · [Roadmap](docs/PREVIEW_1.22.md#roadmap)
 

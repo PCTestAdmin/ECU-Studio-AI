@@ -2,7 +2,22 @@
 
 [English](PREVIEW_1.22.md) · [Roadmap](../ROADMAP.md) · [Offizielle Downloads](https://github.com/PCTestAdmin/ECU-Studio-AI/releases)
 
-Diese Vorschau zeigt Arbeiten an 1.22. Die Aufnahmen zeigen dev1, die Messungen vergleichen dev1 und dev2. Die stabile Ausgabe ist weiterhin 1.21.0.
+**1.22 ist noch nicht veröffentlicht.** Die stabile Version ist 1.21.0. Die Bilder zeigen dev1.
+Die russische Oberfläche einschließlich Installer ist in Arbeit. Die maschinell vorbereitete Übersetzung
+benötigt noch eine fachliche Prüfung durch Muttersprachler. Im Community Center zeigen Zeichenzähler die Eingabegrenzen an.
+
+### Messung im Dezember 2026
+
+Auf 96 neuen synthetischen Bildern fanden die Tiefenscans von dev3 und dev4 jeweils 515 von 1.436
+Referenzkennfeldern exakt. Beide lieferten 490 Fehlfunde. Von 320 exakten Treffern mit zwei verknüpften
+Achsen waren 232 Achsenpaare richtig zugeordnet.
+
+Der erwartete Kalibrierungsfehler der Offline-Auswertung sank von 0,096 auf 0,068.
+Er misst, wie weit die prognostizierten Trefferquoten in zehn Gruppen im Mittel von den beobachteten
+Quoten abweichen. Kleinere Werte sind besser. Die Kalibrierung verwendete 48 getrennte Bilder.
+Im zusätzlichen Zeitvergleich war dev4 rund 0,6 % langsamer. Die gemessene Python-Speicherspitze stieg
+auf sechs Testbildern von 3,84 auf 4,45 MiB. Der ältere Vergleich unten verwendet andere Bilder.
+Beide Tests erlauben keine Aussage zur Genauigkeit auf realer Firmware.
 
 ## Community Center
 

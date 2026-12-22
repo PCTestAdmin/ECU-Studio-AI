@@ -12,7 +12,7 @@
 
 # Roadmap
 
-Aktualisiert am 19. Dezember 2026. Version 1.21.0 ist die stabile Ausgabe. Für 1.22 gibt es noch keinen Veröffentlichungstermin.
+Aktualisiert am 22. Dezember 2026. Version 1.21.0 ist die stabile Ausgabe. Für 1.22 gibt es noch keinen Veröffentlichungstermin.
 
 | | Version | Status |
 |---|---|---|
@@ -324,15 +324,15 @@ Warnung angezeigt wird.
 | Unabhängige Validierung | ❌ nicht vorhanden; nicht ausreichend belegte Funktionen sind experimentell gekennzeichnet oder ab Werk aus |
 | Veröffentlichung | nur nach ausdrücklicher Freigabe |
 
-### 1.22.0 in Entwicklung
+### 1.22.0 in Entwicklung · noch nicht veröffentlicht
 
 | Schwerpunkt | Bisheriger Stand | Nächste Prüfung |
 |---|---|---|
-| Russische Sprachunterstützung | Als dritte Sprache geplant | Oberfläche, Installer und Sicherheitsdialoge übersetzen. Anleitungen und Bildschirmaufnahmen auf Russisch ergänzen |
-| Community Center | Lokale Entwürfe mit Vorschau und freiwilliger GitHub-Anmeldung | Anmeldung mit einem externen Konto und Übermittlung einer freigegebenen Meldung separat prüfen |
+| Russische Sprachunterstützung | Oberfläche, Installer und Anleitung liegen als Entwürfe vor | Maschinell vorbereitete Übersetzung und Fachbegriffe mit Muttersprachlern prüfen |
+| Community Center | Lokale Entwürfe mit Zeichenzählern, vollständiger JSON-Vorschau und freiwilliger GitHub-Anmeldung | Anmeldung mit einem externen Konto und Übermittlung einer freigegebenen Meldung separat prüfen |
 | Kennfelder und Achsen | v113 bleibt Standard. Lesart-Suche und Tiefenscan sind ab Werk aus | Mehr exakte Treffer bei gleichbleibender oder geringerer Zahl von Fehlfunden. Auch die Zuordnung von X- und Y-Achsen prüfen |
 | Steuergeräte | MEVD17, MSV90 und MSD80 stehen im Fokus | Namensvarianten und Datenlayouts getrennt prüfen. Neue Familien nur mit geeigneten Referenzen höher einstufen |
-| Bewertung und Laufzeit | [Erste synthetische Ergebnisse](docs/PREVIEW_1.22.de.md) | Testdaten vorab trennen, Konfidenzwerte prüfen und Zeit- sowie Speicherbedarf messen |
+| Bewertung und Laufzeit | [Messung dev3 und dev4](docs/PREVIEW_1.22.de.md) mit gleicher Trefferzahl und kleinerem Kalibrierungsfehler | Speicherbedarf und Laufzeit untersuchen. Ergebnisse an unabhängigen Daten prüfen |
 
 ### Längerfristige Arbeiten
 

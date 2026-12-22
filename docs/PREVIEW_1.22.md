@@ -2,11 +2,23 @@
 
 [Deutsch](PREVIEW_1.22.de.md) · [Official downloads](https://github.com/PCTestAdmin/ECU-Studio-AI/releases)
 
-This page previews work on 1.22. The screenshots show dev1 and the measurements compare dev1 and dev2. The stable version remains 1.21.0.
+**1.22 has not been released.** The stable version is 1.21.0. Screenshots show dev1.
+The Community Center now shows character counts while you edit a draft.
+
+### December 2026 benchmark
+
+On 96 new synthetic images, both dev3 and dev4 deep scans matched 515 of 1,436 reference maps exactly
+and returned 490 false detections. Of 320 exact matches with two linked axes, 232 had both axes assigned correctly.
+
+Expected calibration error fell from 0.096 to 0.068 in the offline analysis. This measures the weighted
+gap between predicted and observed hit rates across ten groups. Lower is better. Calibration used 48 separate
+images. In a separate timing comparison, dev4 was about 0.6% slower. Peak traced Python allocations on six
+test images rose from 3.84 to 4.45 MiB. The earlier comparison below uses different images.
+Neither benchmark predicts accuracy on real firmware.
 
 ## Roadmap
 
-- Add Russian as a third language for the interface, installer, safety dialogs, guides and screenshots.
+- Review the Russian interface, installer, safety dialogs and guides with native speakers. The first draft was machine translated.
 - Test GitHub sign-in with an external account and separately verify submission of an approved report.
 - Find more exact maps while keeping false detections level or lower. Check X and Y axis assignments separately.
 - Evaluate MEVD17, MSV90 and MSD80 identifiers and data layouts separately. Support ratings require suitable reference data.
