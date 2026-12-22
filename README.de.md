@@ -375,13 +375,17 @@ build_exe_windows.bat      :: Windows-Paket bauen (ZIP + Installer, mit Tests)
 [Dokumentation](docs/README.md) · [Release-Ablauf](docs/RELEASE.md) · [Beispiele](examples/README.md) ·
 [Changelog](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md) · [Roadmap](ROADMAP.md)
 
-## Ausblick auf 1.22
+## Vorschau auf 1.22 · noch nicht veröffentlicht
 
-Das Community Center zeigt vor dem Teilen, welche Angaben in einer öffentlichen Meldung stehen würden.
-Die Vorschau enthält eine Beispielmeldung in der hellen und die Übersicht in der dunklen Ansicht.
+Die stabile Version 1.21.0 bietet Deutsch und Englisch. Im Entwicklungsstand gibt es eine russische Oberfläche.
+Die Übersetzung wurde maschinell vorbereitet und teilweise überarbeitet. Die fachsprachliche Prüfung steht noch aus.
 
-Im synthetischen Test erkannte der experimentelle Tiefenscan 482 von 1.357 Kennfeldern exakt.
-486 weitere Vorschläge verfehlten das exakte Layout. Die Messung erlaubt keine Aussage zur Trefferquote auf realen Steuergeräten.
+Im Community Center kannst du einen Entwurf lokal bearbeiten und die vollständige JSON-Vorschau prüfen.
+Die Anmeldung bei GitHub ist freiwillig. Eine als Issue veröffentlichte Meldung ist öffentlich sichtbar.
+
+v113 bleibt das Standardmodell. Die experimentelle Lesart-Suche und der Tiefenscan sind standardmäßig aus.
+In einer neuen synthetischen Testreihe blieb die Trefferzahl des Tiefenscans von dev3 zu dev4 gleich.
+Die Kalibrierung verbesserte sich. Wie gut das auf realer Firmware funktioniert, bleibt offen.
 
 [Community Center, Messergebnisse und Grenzen der Auswertung](docs/PREVIEW_1.22.de.md) · [Roadmap](ROADMAP.md)
 
