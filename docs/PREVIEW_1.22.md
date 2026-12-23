@@ -5,7 +5,24 @@
 **1.22 has not been released.** The stable version is 1.21.0. Screenshots show dev1.
 The Community Center now shows character counts while you edit a draft.
 
-### December 2026 benchmark
+### 23 December 2026 · dev5 and dev6
+
+Both development builds matched 483 of 1,385 reference maps exactly in the optional deep scan.
+A match requires the same offset, cell width and dimensions. Swapping rows and columns still counts
+as the same layout. Only 226 of the 287 linked axis pairs matched the reference.
+The scans returned 470 false positives and missed 902 maps. Precision was 50.68%, recall was 34.87%
+and F1 was 41.32%. The default model remains v113.
+
+In the baseline scan, offline expected calibration error (ECE) fell from 0.01801 to 0.01690.
+The Brier score rose from 0.10655 to 0.10675. It measures the mean squared difference between
+individual probabilities and observed outcomes. Lower values are better for both measures,
+so the results are mixed.
+
+This series used 96 new synthetic test images and 48 separate calibration images. Earlier series
+used different inputs. These figures cannot establish accuracy on real ECUs or fitness for flashing.
+A Turkish translation is being tested separately and remains disabled in the application.
+
+### Earlier December 2026 benchmark · dev3 and dev4
 
 On 96 new synthetic images, both dev3 and dev4 deep scans matched 515 of 1,436 reference maps exactly
 and returned 490 false detections. Of 320 exact matches with two linked axes, 232 had both axes assigned correctly.
