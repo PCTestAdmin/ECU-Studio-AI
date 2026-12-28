@@ -6,7 +6,25 @@
 Die russische Oberfläche einschließlich Installer ist in Arbeit. Die maschinell vorbereitete Übersetzung
 benötigt noch eine fachliche Prüfung durch Muttersprachler. Im Community Center zeigen Zeichenzähler die Eingabegrenzen an.
 
-### Messung im Dezember 2026
+### Stand vom 23. Dezember 2026 · dev5 und dev6
+
+Beide Entwicklungsstände fanden beim optionalen Tiefenscan 483 von 1.385 Referenzkennfeldern exakt.
+Dabei zählen Startadresse, Zellbreite und beide Dimensionen. Vertauschte Zeilen und Spalten gelten
+als dasselbe Layout. Nur 226 der 287 verknüpften Achsenpaare stimmten mit der Referenz überein.
+470 weitere Vorschläge waren Fehlfunde, 902 Kennfelder fehlten. Die Präzision lag bei 50,68 %, der Recall
+bei 34,87 % und der F1-Wert bei 41,32 %. Das Standardmodell bleibt v113.
+
+Im Basismodus sank der mittlere Kalibrierungsfehler der Offline-Auswertung (ECE) von 0,01801 auf 0,01690.
+Der Brier-Score stieg von 0,10655 auf 0,10675. Er bewertet die quadratische Abweichung jeder einzelnen
+Wahrscheinlichkeit vom tatsächlichen Ergebnis. Bei beiden Maßen sind kleinere Werte besser.
+Die Ergebnisse zeigen daher keine durchgängige Verbesserung.
+
+Die 96 synthetischen Testbilder dieser Reihe unterscheiden sich von den früheren Reihen.
+Für die Kalibrierung dienten 48 separate Bilder. Daraus lässt sich keine Trefferquote für echte
+Steuergeräte und keine Freigabe zum Schreiben einer Firmware ableiten.
+Eine türkische Übersetzung wird separat erprobt. Sie ist im Programm deaktiviert.
+
+### Frühere Messung im Dezember 2026 · dev3 und dev4
 
 Auf 96 neuen synthetischen Bildern fanden die Tiefenscans von dev3 und dev4 jeweils 515 von 1.436
 Referenzkennfeldern exakt. Beide lieferten 490 Fehlfunde. Von 320 exakten Treffern mit zwei verknüpften

@@ -12,7 +12,7 @@
 
 # Roadmap
 
-Aktualisiert am 22. Dezember 2026. Version 1.21.0 ist die stabile Ausgabe. Für 1.22 gibt es noch keinen Veröffentlichungstermin.
+Aktualisiert am 23. Dezember 2026. Version 1.21.0 ist die stabile Ausgabe. Für 1.22 gibt es noch keinen Veröffentlichungstermin.
 
 | | Version | Status |
 |---|---|---|
@@ -332,7 +332,9 @@ Warnung angezeigt wird.
 | Community Center | Lokale Entwürfe mit Zeichenzählern, vollständiger JSON-Vorschau und freiwilliger GitHub-Anmeldung | Anmeldung mit einem externen Konto und Übermittlung einer freigegebenen Meldung separat prüfen |
 | Kennfelder und Achsen | v113 bleibt Standard. Lesart-Suche und Tiefenscan sind ab Werk aus | Mehr exakte Treffer bei gleichbleibender oder geringerer Zahl von Fehlfunden. Auch die Zuordnung von X- und Y-Achsen prüfen |
 | Steuergeräte | MEVD17, MSV90 und MSD80 stehen im Fokus | Namensvarianten und Datenlayouts getrennt prüfen. Neue Familien nur mit geeigneten Referenzen höher einstufen |
-| Bewertung und Laufzeit | [Messung dev3 und dev4](docs/PREVIEW_1.22.de.md) mit gleicher Trefferzahl und kleinerem Kalibrierungsfehler | Speicherbedarf und Laufzeit untersuchen. Ergebnisse an unabhängigen Daten prüfen |
+| Türkische Sprachunterstützung | Separater Testentwurf, im Programm deaktiviert | Fachsprache, dynamische Meldungen, Installation und Bedienung mit Muttersprachlern prüfen |
+| Bewertung und Laufzeit | [Vergleich dev5 und dev6](docs/PREVIEW_1.22.de.md) mit unveränderter Trefferzahl und unterschiedlichen Ergebnissen für zwei Kalibrierungsmaße | Auf weiteren unabhängigen Daten prüfen, wie gut die geschätzten Trefferwahrscheinlichkeiten stimmen |
+| Integritätsbericht | Entwurf mit getrennten Angaben zu Identifikation, Prüfbereichen und Signaturen | Mit unabhängigen Referenzen prüfen, welche Bereiche tatsächlich abgedeckt sind |
 
 ### Längerfristige Arbeiten
 
