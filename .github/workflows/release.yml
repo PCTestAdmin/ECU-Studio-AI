@@ -43,10 +43,10 @@ jobs:
         # The run checks out the commit it was started on (never a commit named by an input: no untrusted code in
         # the cache scope of main, CodeQL cache poisoning); sha proves that this is exactly the commit to be tested.
         run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ && "$SHA" == "$GITHUB_SHA" ]] || { echo "::error::sha muss der Commit sein, auf dem der Lauf gestartet wurde ($GITHUB_SHA)"; exit 1; }'
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         id: py
         with:
           python-version: '3.13'
@@ -138,7 +138,7 @@ jobs:
           $version = "${{ steps.tag.outputs.tag }}".TrimStart('v')
           python -m ecu_studio.tools.sign_release sign "dist/ECU-Studio-AI-$version-windows-x64.zip" "dist/ECU-Studio-AI-$version-setup.exe"
           if ($LASTEXITCODE -ne 0) { throw 'Signatur fehlgeschlagen' }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package
           path: |
@@ -167,7 +167,7 @@ jobs:
     outputs:
       old: ${{ steps.old.outputs.old }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
@@ -185,7 +185,7 @@ jobs:
           echo "Neue Version $tag, vorherige stabile Version: ${old:-keine}"
       - name: Cache of published files (key bound to their SHA-256)
         if: steps.old.outputs.old != ''
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         continue-on-error: true    # cache service unavailable: the fetch below loads the files once instead
         with:
           # Same path and key as in release-asset-cache.yml (main), whose entries every tag run may restore.
@@ -205,13 +205,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m ecu_studio.tools.release_assets cache-check --tag "${{ steps.old.outputs.old }}" --pattern '*-setup.exe' --pattern '*-windows-x64.zip' --cache release-cache | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.old.outputs.old != ''
         with:
           name: previous-release
           path: release-cache
           retention-days: 1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: ledger-previous-release
@@ -235,15 +235,15 @@ jobs:
       TAG: ${{ needs.build.outputs.tag }}
       OLD: ${{ needs.previous-release.outputs.old }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: package
           path: new
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         if: env.OLD != ''
         with:
           name: previous-release
@@ -372,7 +372,7 @@ jobs:
           if ((Test-Path "$dir.backup") -or $keptAll.Count -ne 1 -or -not (Test-Path $keptOwn) -or (Get-FileHash $keptOwn).Hash -ne $ownHash) {
             throw "Eigene Datei der Sicherung nicht unverändert erhalten: $($keptAll.FullName -join ', ')" }
           "Installer-Test auf ${{ matrix.os }} bestanden (von $old)."
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: ledger-update-test-${{ matrix.os }}
@@ -389,11 +389,11 @@ jobs:
       TAG: ${{ needs.build.outputs.tag }}
       REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: package
           path: dist
@@ -439,11 +439,11 @@ jobs:
       REPO: ${{ github.repository }}
       PYTHONPATH: src
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: src/ecu_studio
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: package
           path: dist
@@ -476,7 +476,7 @@ jobs:
           { echo "mode=new"; echo "create=true"; echo "download=run"; echo "offer=run"; } >> "$GITHUB_OUTPUT"
       - name: Build provenance (verifiable with "gh attestation verify")
         if: steps.plan.outputs.create == 'true'
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be  # v2.4.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
             dist/ECU-Studio-AI-*-windows-x64.zip
@@ -538,7 +538,7 @@ jobs:
           python3 -m ecu_studio.tools.release_assets summary ledger/publish.jsonl --markdown "$GITHUB_STEP_SUMMARY"
       - name: Update logic of the previous stable release (source of that tag, read-only)
         if: steps.plan.outputs.offer == 'run' && needs.previous-release.outputs.old != ''
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: ${{ needs.previous-release.outputs.old }}
           path: old-src
@@ -565,7 +565,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -m ecu_studio.tools.release_assets record --tag "$TAG" --sha "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: ledger-publish
