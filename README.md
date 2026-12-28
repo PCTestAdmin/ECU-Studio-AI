@@ -11,7 +11,8 @@
 
 **[Download for Windows ›](https://github.com/PCTestAdmin/ECU-Studio-AI/releases/latest)** &nbsp;&nbsp;&nbsp;
 [What's new in 1.21.0 ›](docs/RELEASE_NOTES_1.21.0.md) &nbsp;&nbsp;&nbsp;
-[Supported ECUs ›](docs/ECU_SUPPORT_MATRIX.md)
+[Supported ECUs ›](docs/ECU_SUPPORT_MATRIX.md) &nbsp;&nbsp;&nbsp;
+[Join our Discord ›](https://discord.gg/tBRdp2Sxkb)
 
 <sub>Version 1.21.0 &nbsp;·&nbsp; Windows 10 and 11 &nbsp;·&nbsp; installer or portable ZIP, no Python needed &nbsp;·&nbsp; English and German &nbsp;·&nbsp; GPL-3.0</sub>
 
